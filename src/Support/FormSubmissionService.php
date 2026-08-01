@@ -56,7 +56,7 @@ final class FormSubmissionService
             ];
         }
 
-        unset($input[$honeypot], $input['_token']);
+        unset($input[$honeypot], $input['_token'], $input['_resolved'], $input['resolved']);
 
         try {
             $payload = $this->validate($form, $input);
@@ -72,7 +72,8 @@ final class FormSubmissionService
             ];
         }
 
-        $resolved = $this->enrichResolved($form, $payload, is_array($input['_resolved'] ?? null) ? $input['_resolved'] : []);
+        // Always resolve server-side — never trust client meta for gates.
+        $resolved = $this->enrichResolved($form, $payload);
 
         $checkResult = $this->checks->evaluate(
             $form,
@@ -127,6 +128,7 @@ final class FormSubmissionService
     {
         $rules = [];
         $attributes = [];
+        $allowed = [];
 
         foreach ($form->fields() as $field) {
             if (! is_array($field) || empty($field['name'])) {
@@ -134,23 +136,49 @@ final class FormSubmissionService
             }
 
             $name = (string) $field['name'];
+            if (! preg_match('/^[a-zA-Z0-9_.-]{1,64}$/', $name)) {
+                continue;
+            }
+
+            $allowed[] = $name;
             $fieldRules = is_array($field['validation'] ?? null) ? $field['validation'] : [];
+
+            // Only allow a safe subset of Laravel rules from schema.
+            $fieldRules = array_values(array_filter($fieldRules, static function (mixed $rule): bool {
+                if (! is_string($rule)) {
+                    return false;
+                }
+                $base = explode(':', $rule, 2)[0];
+
+                return in_array($base, [
+                    'required', 'nullable', 'string', 'email', 'numeric', 'integer',
+                    'min', 'max', 'between', 'in', 'regex', 'url', 'uuid', 'boolean',
+                    'alpha', 'alpha_num', 'alpha_dash', 'digits', 'digits_between',
+                ], true);
+            }));
+
             if (($field['required'] ?? false) && ! in_array('required', $fieldRules, true)) {
                 array_unshift($fieldRules, 'required');
             }
             if ($fieldRules === []) {
                 $fieldRules[] = 'nullable';
+                $fieldRules[] = 'string';
+                $fieldRules[] = 'max:10000';
             }
 
             $rules[$name] = $fieldRules;
             $attributes[$name] = (string) ($field['label'] ?? $name);
         }
 
+        // Drop unexpected keys (mass-assignment style).
+        $input = array_intersect_key($input, array_flip($allowed));
+
         return Validator::make($input, $rules, [], $attributes)->validate();
     }
 
     /**
-     * Merge client-provided resolved meta with server-side lookup when needed.
+     * Server-side enrich only. $clientResolved is ignored for security
+     * (kept as optional arg for call-site compatibility).
      *
      * @param  array<string, mixed>  $payload
      * @param  array<string, mixed>  $clientResolved
@@ -158,6 +186,7 @@ final class FormSubmissionService
      */
     public function enrichResolved(BuilderForm $form, array $payload, array $clientResolved = []): array
     {
+        unset($clientResolved); // never trusted
         $resolved = [];
 
         foreach ($form->fields() as $field) {
@@ -168,26 +197,23 @@ final class FormSubmissionService
             $name = (string) $field['name'];
             $mode = (string) ($field['data_source_mode'] ?? '');
 
-            if (isset($clientResolved[$name]) && is_array($clientResolved[$name])) {
-                $resolved[$name] = [
-                    'value' => $clientResolved[$name]['value'] ?? ($payload[$name] ?? null),
-                    'label' => (string) ($clientResolved[$name]['label'] ?? ''),
-                    'meta' => is_array($clientResolved[$name]['meta'] ?? null) ? $clientResolved[$name]['meta'] : [],
-                ];
-
+            if (! in_array($mode, ['lookup', 'options', 'search'], true)) {
                 continue;
             }
 
-            if ($mode === 'lookup' && filled($payload[$name] ?? null) && filled($field['data_source'] ?? null)) {
-                $rows = $this->dataSources->resolveForField($field, [
-                    'value' => $payload[$name],
-                    'query' => $payload[$name],
-                    'limit' => 1,
-                ]);
+            if (! filled($payload[$name] ?? null) || ! filled($field['data_source'] ?? null)) {
+                continue;
+            }
 
-                if ($rows !== []) {
-                    $resolved[$name] = $rows[0];
-                }
+            // Always re-fetch from the data source using the submitted value.
+            $rows = $this->dataSources->resolveForField($field, [
+                'value' => $payload[$name],
+                'query' => $payload[$name],
+                'limit' => 1,
+            ]);
+
+            if ($rows !== []) {
+                $resolved[$name] = $rows[0];
             }
         }
 
@@ -215,7 +241,7 @@ final class FormSubmissionService
             'resolved' => $resolved,
             'check_log' => $checkLog,
             'locale' => $meta['locale'] ?? null,
-            'page_path' => $meta['page_path'] ?? null,
+            'page_path' => isset($meta['page_path']) ? mb_substr((string) $meta['page_path'], 0, 255) : null,
             'ip_hash' => isset($meta['ip']) ? hash('sha256', (string) $meta['ip']) : null,
             'user_agent' => isset($meta['user_agent']) ? mb_substr((string) $meta['user_agent'], 0, 512) : null,
         ]);

@@ -24,6 +24,33 @@ php artisan vendor:publish --tag=voodbuilder-forms-assets
 ])
 ```
 
+## Admin fill + visibility
+
+On each form (General tab):
+
+| Toggle | Effect |
+|--------|--------|
+| **Available in page editor / front** | GrapesJS block + public `/forms/*` API |
+| **Fillable in admin** | Staff page **Fill forms** + authenticated `/forms-admin/*` |
+
+Backend-only forms: turn editor off, admin fill on. Public API returns 404.
+
+Admin fill uses the same runtime (lookup, checks, action buttons, `FormSubmitted` / `FormActionTriggered`). Put gate/workflow logic in **Voodflow**; Forms only dispatches events.
+
+### Mid-form action → Voodflow
+
+Fields tab → **Action buttons** (e.g. “Verify access”). Click runs checks then fires `FormActionTriggered`. Register a Voodflow workflow on that event. Forms does not interpret outcomes.
+
+Voodflow-specific UI (workflow id, event labels) appears only when `voodflow/voodflow` is installed and `FORMS_VOODFLOW_ENABLED` is true.
+
+## Security
+
+- Server-side resolve only (client meta never trusted for gates)
+- Public schema strips workflow ids / validation internals
+- SSRF block on HTTP data sources (private/loopback/metadata)
+- Honeypot, CSRF (`web`), throttles, same-origin check, payload key allowlist
+- Admin runtime requires `auth` + `fillable_in_admin`
+
 ## Layout today vs composable editor
 
 | Layer | Role |

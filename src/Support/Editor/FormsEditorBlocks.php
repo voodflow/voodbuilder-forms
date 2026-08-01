@@ -42,7 +42,8 @@ final class FormsEditorBlocks
                 ->where('enabled', true)
                 ->orderBy('name')
                 ->limit(50)
-                ->get(['id', 'name', 'slug'])
+                ->get()
+                ->filter(fn (BuilderForm $form): bool => $form->availableInEditor())
                 ->each(function (BuilderForm $form) use ($blockLabel): void {
                     Voodbuilder::editorBlock(
                         id: 'voodbuilder-form-'.$form->getKey(),

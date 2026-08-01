@@ -25,12 +25,14 @@ use Voodflow\VoodbuilderForms\Enums\CheckTrigger;
 use Voodflow\VoodbuilderForms\Enums\FormFieldType;
 use Voodflow\VoodbuilderForms\Filament\Resources\FormResource\Pages\CreateForm;
 use Voodflow\VoodbuilderForms\Filament\Resources\FormResource\Pages\EditForm;
+use Voodflow\VoodbuilderForms\Filament\Resources\FormResource\Pages\FillForm;
 use Voodflow\VoodbuilderForms\Filament\Resources\FormResource\Pages\ListForms;
 use Voodflow\VoodbuilderForms\Models\BuilderForm;
 use Voodflow\VoodbuilderForms\Models\BuilderFormDataSource;
 use Voodflow\VoodbuilderForms\Support\FormComposableArchitecture;
 use Voodflow\VoodbuilderForms\Support\FormsLang;
 use Voodflow\VoodbuilderForms\Support\FormSchemaDefaults;
+use Voodflow\VoodbuilderForms\Support\VoodflowIntegration;
 
 class FormResource extends Resource
 {
@@ -101,9 +103,22 @@ class FormResource extends Resource
                                         ->label(__('voodbuilder-forms::forms.fields.description'))
                                         ->rows(2)
                                         ->columnSpanFull(),
+                                    Toggle::make('schema.settings.available_in_editor')
+                                        ->label(FormsLang::get('fields.available_in_editor', 'Available in page editor / front'))
+                                        ->helperText(FormsLang::get('fields.available_in_editor_help', 'Off = backend only: hidden from GrapesJS and blocked on the public form API.'))
+                                        ->default(true)
+                                        ->inline(false)
+                                        ->columnSpan(6),
+                                    Toggle::make('schema.settings.fillable_in_admin')
+                                        ->label(FormsLang::get('fields.fillable_in_admin', 'Fillable in admin'))
+                                        ->helperText(FormsLang::get('fields.fillable_in_admin_help', 'Staff can complete this form from Fill forms in the panel (same lookups, checks, Voodflow events).'))
+                                        ->default(false)
+                                        ->inline(false)
+                                        ->columnSpan(6),
                                     TextInput::make('workflow_id')
                                         ->label(__('voodbuilder-forms::forms.fields.workflow_id'))
                                         ->helperText(__('voodbuilder-forms::forms.fields.workflow_id_help'))
+                                        ->visible(fn (): bool => VoodflowIntegration::enabled())
                                         ->columnSpan(6),
                                 ]),
                             ]),
@@ -179,6 +194,39 @@ class FormResource extends Resource
                                         ]),
                                     ])
                                     ->addActionLabel(FormsLang::get('actions.add_step', 'Add step'))
+                                    ->columnSpanFull(),
+                                Repeater::make('schema.actions')
+                                    ->label(FormsLang::get('fields.actions', 'Action buttons'))
+                                    ->helperText(FormsLang::get(
+                                        'fields.actions_help',
+                                        'Mid-form buttons (e.g. Verify access). Runs checks then fires FormActionTriggered — put workflow logic in Voodflow, not here.',
+                                    ))
+                                    ->default([])
+                                    ->collapsed()
+                                    ->itemLabel(fn (array $state): ?string => $state['label'] ?? $state['id'] ?? null)
+                                    ->schema([
+                                        Grid::make(12)->schema([
+                                            TextInput::make('id')->required()->maxLength(64)->columnSpan(3),
+                                            TextInput::make('label')->required()->maxLength(120)->columnSpan(3),
+                                            Select::make('check_trigger')
+                                                ->options(CheckTrigger::options())
+                                                ->default(CheckTrigger::OnChange->value)
+                                                ->native(false)
+                                                ->columnSpan(3),
+                                            Toggle::make('dispatch_event')
+                                                ->label(FormsLang::get('fields.action_dispatch', 'Dispatch FormActionTriggered'))
+                                                ->helperText(FormsLang::get(
+                                                    'fields.action_dispatch_help',
+                                                    'Lets Voodflow (if installed) or host listeners react. Forms itself does not run workflow logic.',
+                                                ))
+                                                ->default(true)
+                                                ->inline(false)
+                                                ->columnSpan(3),
+                                            TextInput::make('success_message')->columnSpan(6),
+                                            TextInput::make('blocked_message')->columnSpan(6),
+                                        ]),
+                                    ])
+                                    ->addActionLabel(FormsLang::get('actions.add_action', 'Add action button'))
                                     ->columnSpanFull(),
                             ]),
                         Tab::make(FormsLang::get('tabs.checks', 'Checks / gates'))
@@ -262,7 +310,11 @@ class FormResource extends Resource
                                 Section::make()->schema([
                                     Toggle::make('schema.settings.store_submissions')->default(true)->label('Store submissions'),
                                     Toggle::make('schema.settings.honeypot')->default(true)->label('Honeypot'),
-                                    Toggle::make('schema.settings.dispatch_event')->default(true)->label('Dispatch FormSubmitted event'),
+                                    Toggle::make('schema.settings.dispatch_event')
+                                        ->default(true)
+                                        ->label(fn (): string => VoodflowIntegration::enabled()
+                                            ? FormsLang::get('fields.dispatch_event_voodflow', 'Dispatch FormSubmitted (Voodflow / listeners)')
+                                            : FormsLang::get('fields.dispatch_event', 'Dispatch FormSubmitted event')),
                                     Select::make('schema.settings.navigation')
                                         ->label(FormsLang::get('fields.navigation', 'Navigation'))
                                         ->options(FormComposableArchitecture::navigationOptions())
@@ -301,11 +353,24 @@ class FormResource extends Resource
                 TextColumn::make('name')->searchable()->sortable(),
                 TextColumn::make('slug')->searchable()->copyable(),
                 IconColumn::make('enabled')->boolean(),
+                IconColumn::make('schema.settings.available_in_editor')
+                    ->label(FormsLang::get('fields.available_in_editor_short', 'Editor'))
+                    ->boolean()
+                    ->getStateUsing(fn (BuilderForm $record): bool => $record->availableInEditor()),
+                IconColumn::make('schema.settings.fillable_in_admin')
+                    ->label(FormsLang::get('fields.fillable_in_admin_short', 'Admin fill'))
+                    ->boolean()
+                    ->getStateUsing(fn (BuilderForm $record): bool => $record->fillableInAdmin()),
                 TextColumn::make('submissions_count')->counts('submissions')->label('Submissions'),
                 TextColumn::make('updated_at')->dateTime()->sortable(),
             ])
             ->recordActions([
                 EditAction::make(),
+                \Filament\Actions\Action::make('fill')
+                    ->label(FormsLang::get('fill.open', 'Fill'))
+                    ->icon('heroicon-o-pencil-square')
+                    ->url(fn (BuilderForm $record): string => FillForm::getUrl(['record' => $record]))
+                    ->visible(fn (BuilderForm $record): bool => $record->fillableInAdmin()),
                 DeleteAction::make(),
             ])
             ->defaultSort('name');
@@ -317,6 +382,7 @@ class FormResource extends Resource
             'index' => ListForms::route('/'),
             'create' => CreateForm::route('/create'),
             'edit' => EditForm::route('/{record}/edit'),
+            'fill' => FillForm::route('/{record}/fill'),
         ];
     }
 

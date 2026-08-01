@@ -268,7 +268,6 @@
       e.preventDefault();
       if (btn) btn.disabled = true;
       var payload = await collectPayload();
-      payload._resolved = resolved;
       payload._page_path = window.location.pathname;
       var result = await api(endpoints.submit, payload);
       if (msg) {
@@ -276,8 +275,28 @@
         msg.textContent = result.data.message || (result.ok ? 'OK' : 'Error');
         msg.dataset.state = result.ok ? 'ok' : 'error';
       }
-      if (result.data.resolved) resolved = result.data.resolved;
+      if (result.data.resolved) resolved = Object.assign(resolved, result.data.resolved);
       if (btn) btn.disabled = false;
+    });
+
+    form.querySelectorAll('[data-vb-form-action]').forEach(function (actionBtn) {
+      actionBtn.addEventListener('click', async function () {
+        if (!endpoints.action) return;
+        actionBtn.disabled = true;
+        var payload = await collectPayload();
+        var result = await api(endpoints.action, {
+          action_id: actionBtn.getAttribute('data-vb-form-action'),
+          payload: payload,
+          page_path: window.location.pathname,
+        });
+        if (result.data.resolved) resolved = Object.assign(resolved, result.data.resolved);
+        if (msg) {
+          msg.hidden = false;
+          msg.textContent = result.data.message || (result.ok ? 'OK' : 'Blocked');
+          msg.dataset.state = result.ok ? 'ok' : 'blocked';
+        }
+        actionBtn.disabled = false;
+      });
     });
   }
 
@@ -294,7 +313,10 @@
     var schemaUrl = (root.getAttribute('data-voodbuilder-form-action') || '').replace(/\/submit$/, '') ||
       ('/forms/' + formId);
 
-    var schemaRes = await fetch(schemaUrl, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+    var schemaRes = await fetch(schemaUrl, {
+      headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      credentials: 'same-origin',
+    });
     if (!schemaRes.ok) {
       if (!mount.querySelector('form')) mount.textContent = 'Form unavailable';
       return;
@@ -302,6 +324,9 @@
     var envelope = await schemaRes.json();
     var schema = envelope.schema || {};
     var endpoints = envelope.endpoints || {};
+    if (!endpoints.action && endpoints.submit) {
+      endpoints.action = String(endpoints.submit).replace(/\/submit$/, '/action');
+    }
 
     var form = mount.querySelector('form.vb-form');
     var needsRebuild = !form || !form.querySelector('.vb-form-field');

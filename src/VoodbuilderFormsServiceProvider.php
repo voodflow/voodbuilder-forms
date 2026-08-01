@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Route;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
 use Voodflow\VoodbuilderForms\Http\Controllers\FormRuntimeController;
+use Voodflow\VoodbuilderForms\Http\Middleware\SetFormsRuntimeMode;
 use Voodflow\VoodbuilderForms\Support\CheckEngine;
 use Voodflow\VoodbuilderForms\Support\DataSources\DataSourceManager;
 use Voodflow\VoodbuilderForms\Support\FormSubmissionService;
@@ -151,7 +152,7 @@ class VoodbuilderFormsServiceProvider extends PackageServiceProvider
 
         $prefix = trim((string) config('voodbuilder-forms.runtime.route_prefix', 'forms'), '/');
 
-        Route::middleware(['web', 'throttle:'.config('voodbuilder-forms.runtime.throttle', '30,1')])
+        Route::middleware(['web', 'throttle:'.config('voodbuilder-forms.runtime.throttle', '30,1'), SetFormsRuntimeMode::class.':public'])
             ->prefix($prefix)
             ->name('voodbuilder-forms.')
             ->group(function (): void {
@@ -161,6 +162,27 @@ class VoodbuilderFormsServiceProvider extends PackageServiceProvider
                     ->middleware('throttle:'.config('voodbuilder-forms.runtime.lookup_throttle', '60,1'))
                     ->name('lookup');
                 Route::post('{form}/check', [FormRuntimeController::class, 'check'])->name('check');
+                Route::post('{form}/action', [FormRuntimeController::class, 'action'])->name('action');
+            });
+
+        $adminPrefix = trim((string) config('voodbuilder-forms.runtime.admin_route_prefix', 'forms-admin'), '/');
+
+        Route::middleware([
+            'web',
+            'auth',
+            'throttle:'.config('voodbuilder-forms.runtime.admin_throttle', '60,1'),
+            SetFormsRuntimeMode::class.':admin',
+        ])
+            ->prefix($adminPrefix)
+            ->name('voodbuilder-forms.admin.')
+            ->group(function (): void {
+                Route::get('{form}', [FormRuntimeController::class, 'schema'])->name('schema');
+                Route::post('{form}/submit', [FormRuntimeController::class, 'submit'])->name('submit');
+                Route::post('{form}/lookup', [FormRuntimeController::class, 'lookup'])
+                    ->middleware('throttle:'.config('voodbuilder-forms.runtime.lookup_throttle', '60,1'))
+                    ->name('lookup');
+                Route::post('{form}/check', [FormRuntimeController::class, 'check'])->name('check');
+                Route::post('{form}/action', [FormRuntimeController::class, 'action'])->name('action');
             });
     }
 }

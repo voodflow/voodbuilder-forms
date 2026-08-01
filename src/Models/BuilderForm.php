@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Voodflow\VoodbuilderForms\Support\FormSchemaDefaults;
+use Voodflow\VoodbuilderForms\Support\FormAccess;
 
 class BuilderForm extends Model
 {
@@ -86,5 +87,15 @@ class BuilderForm extends Model
     public function storeSubmissions(): bool
     {
         return (bool) ($this->settings()['store_submissions'] ?? true);
+    }
+
+    public function availableInEditor(): bool
+    {
+        return FormAccess::availableInEditor($this);
+    }
+
+    public function fillableInAdmin(): bool
+    {
+        return FormAccess::fillableInAdmin($this);
     }
 }

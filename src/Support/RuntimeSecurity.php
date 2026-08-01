@@ -1,0 +1,199 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Voodflow\VoodbuilderForms\Support;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+
+/**
+ * Shared hardening helpers for public + admin form runtimes.
+ */
+final class RuntimeSecurity
+{
+    /**
+     * Strip control keys and oversized blobs from inbound payloads.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
+    public static function sanitizeInput(array $input, int $maxKeys = 100, int $maxString = 10000): array
+    {
+        unset($input['_token'], $input['_method'], $input['_resolved'], $input['resolved']);
+
+        if (count($input) > $maxKeys) {
+            $input = array_slice($input, 0, $maxKeys, true);
+        }
+
+        foreach ($input as $key => $value) {
+            if (! is_string($key) || ! preg_match('/^[a-zA-Z0-9_.-]{1,64}$/', $key)) {
+                unset($input[$key]);
+
+                continue;
+            }
+
+            if (is_string($value) && mb_strlen($value) > $maxString) {
+                $input[$key] = mb_substr($value, 0, $maxString);
+            } elseif (is_array($value)) {
+                // Nested objects are not accepted as field values.
+                unset($input[$key]);
+            } elseif (is_object($value)) {
+                unset($input[$key]);
+            }
+        }
+
+        return $input;
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    public static function sanitizePayload(array $payload, int $maxKeys = 100, int $maxString = 10000): array
+    {
+        return self::sanitizeInput($payload, $maxKeys, $maxString);
+    }
+
+    public static function assertSameOrigin(Request $request): void
+    {
+        if (! (bool) config('voodbuilder-forms.security.require_same_origin', true)) {
+            return;
+        }
+
+        $origin = $request->headers->get('Origin') ?: $request->headers->get('Referer');
+        if ($origin === null || $origin === '') {
+            // Same-origin XHR from some browsers may omit Origin on GET; POST should have it.
+            if ($request->isMethod('GET')) {
+                return;
+            }
+
+            // Allow missing Origin for same-site form posts with session cookie + CSRF.
+            return;
+        }
+
+        $appHost = parse_url((string) config('app.url'), PHP_URL_HOST);
+        $originHost = parse_url($origin, PHP_URL_HOST);
+
+        if ($appHost && $originHost && ! hash_equals(Str::lower($appHost), Str::lower((string) $originHost))) {
+            abort(403, 'Invalid origin.');
+        }
+    }
+
+    /**
+     * Block SSRF targets (loopback, link-local, private, metadata).
+     */
+    public static function isSafeHttpUrl(string $url): bool
+    {
+        if ($url === '' || str_contains($url, "\0")) {
+            return false;
+        }
+
+        $parts = parse_url($url);
+        if (! is_array($parts) || empty($parts['scheme']) || empty($parts['host'])) {
+            return false;
+        }
+
+        $scheme = Str::lower((string) $parts['scheme']);
+        if (! in_array($scheme, ['http', 'https'], true)) {
+            return false;
+        }
+
+        $host = Str::lower((string) $parts['host']);
+        if (in_array($host, ['localhost', 'metadata.google.internal', 'metadata'], true)) {
+            return false;
+        }
+
+        if (str_ends_with($host, '.localhost') || str_ends_with($host, '.local')) {
+            return false;
+        }
+
+        // IPv6 literals / IPv4
+        $ip = $host;
+        if (str_starts_with($host, '[') && str_ends_with($host, ']')) {
+            $ip = substr($host, 1, -1);
+        }
+
+        if (filter_var($ip, FILTER_VALIDATE_IP)) {
+            if (! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+                return false;
+            }
+        } else {
+            // Resolve hostname once; fail closed on DNS failure.
+            $records = @dns_get_record($host, DNS_A + DNS_AAAA);
+            if ($records === false || $records === []) {
+                // dns_get_record can fail in restricted envs — fall back to gethostbyname.
+                $resolved = gethostbyname($host);
+                if ($resolved === $host) {
+                    return (bool) config('voodbuilder-forms.security.allow_unresolved_hosts', false);
+                }
+                if (! filter_var($resolved, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+                    return false;
+                }
+            } else {
+                foreach ($records as $record) {
+                    $candidate = $record['ip'] ?? $record['ipv6'] ?? null;
+                    if (! is_string($candidate)) {
+                        continue;
+                    }
+                    if (! filter_var($candidate, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+                        return false;
+                    }
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Public schema must not leak workflow ids or internal settings.
+     *
+     * @param  array<string, mixed>  $schema
+     * @return array<string, mixed>
+     */
+    public static function publicSchema(array $schema): array
+    {
+        $settings = is_array($schema['settings'] ?? null) ? $schema['settings'] : [];
+        unset(
+            $settings['workflow_id'],
+            $settings['honeypot_field'],
+        );
+
+        $schema['settings'] = $settings;
+
+        // Strip internal validation rule bags that may reveal DB columns; keep required flag via field.required.
+        $fields = is_array($schema['fields'] ?? null) ? $schema['fields'] : [];
+        foreach ($fields as $i => $field) {
+            if (! is_array($field)) {
+                continue;
+            }
+            unset($fields[$i]['validation'], $fields[$i]['meta_paths'], $fields[$i]['value_path'], $fields[$i]['label_path']);
+        }
+        $schema['fields'] = array_values($fields);
+
+        return $schema;
+    }
+
+    /**
+     * @param  array<string, mixed>  $resolved
+     * @return array<string, mixed>
+     */
+    public static function publicResolved(array $resolved): array
+    {
+        $out = [];
+        foreach ($resolved as $name => $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $out[$name] = [
+                'value' => $row['value'] ?? null,
+                'label' => (string) ($row['label'] ?? ''),
+                // Meta used by client UX (labels); never trust inbound meta — outbound ok after server lookup.
+                'meta' => is_array($row['meta'] ?? null) ? $row['meta'] : [],
+            ];
+        }
+
+        return $out;
+    }
+}

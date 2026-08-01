@@ -8,6 +8,7 @@ return [
         'label' => 'Forms',
         'data_sources' => 'Sorgenti dati form',
         'submissions' => 'Invii form',
+        'fill' => 'Compila form',
     ],
 
     'model' => [
@@ -61,12 +62,31 @@ return [
         'intro_text' => 'Testo introduttivo',
         'intro_text_help' => 'Mostrato sopra i campi. Per testi ricchi intorno al form, usa blocchi Testo/Titolo nell\'editor pagina accanto a questa sezione.',
         'outro_text' => 'Testo finale',
+        'available_in_editor' => 'Disponibile in editor pagina / front',
+        'available_in_editor_help' => 'Off = solo backend: nascosto dall\'editor e bloccato sulle API pubbliche.',
+        'available_in_editor_short' => 'Editor',
+        'fillable_in_admin' => 'Compilabile in admin',
+        'fillable_in_admin_help' => 'Lo staff può compilare il form da Compila form (stessi lookup, check ed eventi del front).',
+        'fillable_in_admin_short' => 'Admin',
+        'actions' => 'Pulsanti azione',
+        'actions_help' => 'Pulsanti a metà form (es. Verifica accesso). Esegue i check e emette FormActionTriggered — la logica sta in Voodflow.',
+        'action_dispatch' => 'Emetti FormActionTriggered',
+        'action_dispatch_help' => 'Permette a Voodflow (se installato) o listener host di reagire. Forms non esegue workflow.',
+        'dispatch_event' => 'Emetti evento FormSubmitted',
+        'dispatch_event_voodflow' => 'Emetti FormSubmitted (Voodflow / listener)',
     ],
 
     'actions' => [
         'add_field' => 'Aggiungi campo',
         'add_check' => 'Aggiungi controllo',
         'add_step' => 'Aggiungi step',
+        'add_action' => 'Aggiungi pulsante azione',
+    ],
+
+    'fill' => [
+        'title' => 'Compila form',
+        'hint' => 'Form con “Compilabile in admin”. Stessi lookup, check ed eventi del front.',
+        'open' => 'Compila',
     ],
 
     'editor' => [

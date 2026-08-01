@@ -49,6 +49,8 @@ class VoodbuilderFormsPlugin implements Plugin
             FormResource::class,
             FormDataSourceResource::class,
             FormSubmissionResource::class,
+        ])->pages([
+            \Voodflow\VoodbuilderForms\Filament\Pages\FillForms::class,
         ]);
     }
 

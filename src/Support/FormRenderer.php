@@ -18,23 +18,29 @@ final class FormRenderer
 {
     /**
      * @param  array<string, mixed>|null  $schema
+     * @param  'public'|'admin'  $channel
      */
-    public function render(BuilderForm $form, ?array $schema = null, bool $forEditor = false): string
+    public function render(BuilderForm $form, ?array $schema = null, bool $forEditor = false, string $channel = 'public'): string
     {
         $schema ??= $form->normalizedSchema();
         $settings = is_array($schema['settings'] ?? null) ? $schema['settings'] : FormSchemaDefaults::settings();
         $fields = is_array($schema['fields'] ?? null) ? array_values($schema['fields']) : [];
         $steps = is_array($schema['steps'] ?? null) ? array_values($schema['steps']) : [];
+        $actions = is_array($schema['actions'] ?? null) ? array_values($schema['actions']) : [];
         $navigation = (string) ($settings['navigation'] ?? FormComposableArchitecture::NAV_NONE);
 
-        $action = e(url(trim((string) config('voodbuilder-forms.runtime.route_prefix', 'forms'), '/').'/'.$form->getKey().'/submit'));
+        $prefixKey = $channel === 'admin' ? 'runtime.admin_route_prefix' : 'runtime.route_prefix';
+        $prefixDefault = $channel === 'admin' ? 'forms-admin' : 'forms';
+        $prefix = trim((string) config('voodbuilder-forms.'.$prefixKey, $prefixDefault), '/');
+        $action = e(url($prefix.'/'.$form->getKey().'/submit'));
         $formId = e((string) $form->getKey());
         $submitLabel = e((string) ($settings['submit_label'] ?? 'Submit'));
         $navAttr = e($navigation);
+        $channelAttr = e($channel);
 
         $parts = [];
         $parts[] = $this->scopedCss();
-        $parts[] = '<form class="vb-form vb-gjs-form" method="post" action="'.$action.'" data-voodbuilder-form-id="'.$formId.'" data-vb-form-nav="'.$navAttr.'" novalidate>';
+        $parts[] = '<form class="vb-form vb-gjs-form" method="post" action="'.$action.'" data-voodbuilder-form-id="'.$formId.'" data-vb-form-nav="'.$navAttr.'" data-vb-form-channel="'.$channelAttr.'" novalidate>';
 
         $intro = trim((string) ($settings['intro_text'] ?? ''));
         if ($intro !== '') {
@@ -61,6 +67,14 @@ final class FormRenderer
 
         $parts[] = '<div class="vb-form-message" data-vb-form-message hidden></div>';
         $parts[] = '<div class="vb-form-actions">';
+        foreach ($actions as $formAction) {
+            if (! is_array($formAction) || empty($formAction['id'])) {
+                continue;
+            }
+            $parts[] = '<button type="button" class="vb-form-btn vb-form-btn--ghost" data-vb-form-action="'.e((string) $formAction['id']).'">'
+                .e((string) ($formAction['label'] ?? $formAction['id']))
+                .'</button>';
+        }
         if ($navigation === FormComposableArchitecture::NAV_STEPS && count($steps) > 1) {
             $parts[] = '<button type="button" class="vb-form-btn vb-form-btn--ghost" data-vb-form-prev hidden>Back</button>';
             $parts[] = '<button type="button" class="vb-form-btn vb-form-btn--primary" data-vb-form-next>Continue</button>';

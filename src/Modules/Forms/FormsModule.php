@@ -13,6 +13,7 @@ use Voodflow\Voodbuilder\Modules\ModuleContext;
 use Voodflow\Voodbuilder\Modules\ModuleRegistry;
 use Voodflow\Voodbuilder\Support\Editor\EditorBlockRegistry;
 use Voodflow\VoodbuilderForms\Http\Controllers\FormRuntimeController;
+use Voodflow\VoodbuilderForms\Http\Middleware\SetFormsRuntimeMode;
 use Voodflow\VoodbuilderForms\Support\Editor\FormsEditorBlocks;
 
 /**
@@ -50,7 +51,7 @@ final class FormsModule extends AbstractVoodBuilderModule implements RegistersRo
         // module is active we keep editor-oriented aliases under voodbuilder/*.
         $prefix = trim((string) config('voodbuilder-forms.runtime.route_prefix', 'forms'), '/');
 
-        Route::middleware(['web', 'throttle:'.config('voodbuilder-forms.runtime.throttle', '30,1')])
+        Route::middleware(['web', 'throttle:'.config('voodbuilder-forms.runtime.throttle', '30,1'), SetFormsRuntimeMode::class.':public'])
             ->prefix('voodbuilder/'.$prefix)
             ->name('voodbuilder.forms.')
             ->group(function (): void {
@@ -60,6 +61,7 @@ final class FormsModule extends AbstractVoodBuilderModule implements RegistersRo
                     ->middleware('throttle:'.config('voodbuilder-forms.runtime.lookup_throttle', '60,1'))
                     ->name('lookup');
                 Route::post('{form}/check', [FormRuntimeController::class, 'check'])->name('check');
+                Route::post('{form}/action', [FormRuntimeController::class, 'action'])->name('action');
             });
     }
 

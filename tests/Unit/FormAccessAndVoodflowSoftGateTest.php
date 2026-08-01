@@ -1,0 +1,50 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Voodflow\VoodbuilderForms\Tests\Unit;
+
+use PHPUnit\Framework\TestCase;
+use Voodflow\VoodbuilderForms\Support\FormAccess;
+use Voodflow\VoodbuilderForms\Support\FormSchemaDefaults;
+use Voodflow\VoodbuilderForms\Support\VoodflowIntegration;
+
+final class FormAccessAndVoodflowSoftGateTest extends TestCase
+{
+    public function test_defaults_editor_on_admin_fill_off(): void
+    {
+        $settings = FormSchemaDefaults::settings();
+        $this->assertTrue($settings['available_in_editor']);
+        $this->assertFalse($settings['fillable_in_admin']);
+        $this->assertArrayHasKey('actions', FormSchemaDefaults::schema());
+    }
+
+    public function test_voodflow_integration_does_not_throw_without_package(): void
+    {
+        // Soft-gate: available() is a pure class_exists check.
+        $this->assertIsBool(VoodflowIntegration::available());
+        $this->assertIsString(VoodflowIntegration::nodesPath());
+    }
+
+    public function test_form_access_helpers_read_settings(): void
+    {
+        $form = new class extends \Voodflow\VoodbuilderForms\Models\BuilderForm
+        {
+            public $enabled = true;
+
+            /** @var array<string, mixed> */
+            public array $fakeSettings = [];
+
+            public function settings(): array
+            {
+                return $this->fakeSettings;
+            }
+        };
+
+        $form->fakeSettings = ['available_in_editor' => false, 'fillable_in_admin' => true];
+        $this->assertFalse(FormAccess::availableInEditor($form));
+        $this->assertTrue(FormAccess::fillableInAdmin($form));
+        $this->assertFalse(FormAccess::allowsPublicRuntime($form));
+        $this->assertTrue(FormAccess::allowsAdminRuntime($form));
+    }
+}

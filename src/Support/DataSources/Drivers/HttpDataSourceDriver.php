@@ -31,6 +31,12 @@ final class HttpDataSourceDriver implements DataSourceDriverInterface
             }
         }
 
+        if ((bool) config('voodbuilder-forms.security.block_ssrf', true)
+            && ! \Voodflow\VoodbuilderForms\Support\RuntimeSecurity::isSafeHttpUrl($url)
+        ) {
+            return [];
+        }
+
         $method = strtoupper((string) ($config['method'] ?? 'GET'));
         $headers = is_array($config['headers'] ?? null) ? $config['headers'] : [];
         $query = is_array($config['query'] ?? null) ? $config['query'] : [];

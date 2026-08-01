@@ -54,13 +54,27 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Public runtime
+    | Public + admin runtime
     |--------------------------------------------------------------------------
     */
     'runtime' => [
         'route_prefix' => env('FORMS_ROUTE_PREFIX', 'forms'),
+        'admin_route_prefix' => env('FORMS_ADMIN_ROUTE_PREFIX', 'forms-admin'),
         'throttle' => env('FORMS_THROTTLE', '30,1'),
         'lookup_throttle' => env('FORMS_LOOKUP_THROTTLE', '60,1'),
+        'admin_throttle' => env('FORMS_ADMIN_THROTTLE', '60,1'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Security
+    |--------------------------------------------------------------------------
+    */
+    'security' => [
+        'require_same_origin' => (bool) env('FORMS_REQUIRE_SAME_ORIGIN', true),
+        'block_ssrf' => (bool) env('FORMS_BLOCK_SSRF', true),
+        // When DNS cannot resolve a data-source host, fail closed unless true.
+        'allow_unresolved_hosts' => (bool) env('FORMS_ALLOW_UNRESOLVED_HOSTS', false),
     ],
 
     /*

@@ -47,6 +47,12 @@ final class FormSchemaDefaults
              */
             'steps' => [],
             'checks' => [],
+            /**
+             * Mid-form action buttons (e.g. “Verify access”).
+             * Each: { id, label, check_trigger?, dispatch_event?, success_message?, blocked_message? }
+             * Click → /action → FormActionTriggered (Voodflow listens; Forms has no workflow logic).
+             */
+            'actions' => [],
             'settings' => self::settings(),
         ];
     }
@@ -80,6 +86,15 @@ final class FormSchemaDefaults
             'dispatch_event' => true,
             /** when set, preferred over BuilderForm::$workflow_id */
             'workflow_id' => null,
+            /**
+             * Show this form as a GrapesJS block and allow public front runtime.
+             * Off = admin/backend only (not in editor, public API returns 404).
+             */
+            'available_in_editor' => true,
+            /**
+             * Allow authenticated staff to fill this form in Filament admin.
+             */
+            'fillable_in_admin' => false,
         ];
     }
 

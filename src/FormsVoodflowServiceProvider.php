@@ -41,6 +41,13 @@ class FormsVoodflowServiceProvider extends ServiceProvider
             'Forms',
         );
 
+        Voodflow::registerEvent(
+            \Voodflow\VoodbuilderForms\Events\FormActionTriggered::class,
+            'Form Action Triggered',
+            'Fired when a mid-form action button is pressed (after checks). Put gate/workflow logic in the workflow — Forms only dispatches.',
+            'Forms',
+        );
+
         // Refresh listeners so workflows bound to FormSubmitted pick it up after boot.
         if ($this->app->bound(EventRegistrar::class)) {
             try {

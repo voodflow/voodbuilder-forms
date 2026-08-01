@@ -8,6 +8,7 @@ return [
         'label' => 'Forms',
         'data_sources' => 'Form data sources',
         'submissions' => 'Form submissions',
+        'fill' => 'Fill forms',
     ],
 
     'model' => [
@@ -61,12 +62,31 @@ return [
         'intro_text' => 'Intro text',
         'intro_text_help' => 'Shown above the fields. For rich layout around the form, add Text/Heading blocks in the page editor beside this form section.',
         'outro_text' => 'Outro text',
+        'available_in_editor' => 'Available in page editor / front',
+        'available_in_editor_help' => 'Off = backend only: hidden from the page editor and blocked on the public form API.',
+        'available_in_editor_short' => 'Editor',
+        'fillable_in_admin' => 'Fillable in admin',
+        'fillable_in_admin_help' => 'Staff can complete this form under Fill forms (same lookups, checks, events as the front).',
+        'fillable_in_admin_short' => 'Admin fill',
+        'actions' => 'Action buttons',
+        'actions_help' => 'Mid-form buttons (e.g. Verify access). Runs checks then fires FormActionTriggered — put workflow logic in Voodflow.',
+        'action_dispatch' => 'Dispatch FormActionTriggered',
+        'action_dispatch_help' => 'Lets Voodflow (if installed) or host listeners react. Forms does not run workflow logic.',
+        'dispatch_event' => 'Dispatch FormSubmitted event',
+        'dispatch_event_voodflow' => 'Dispatch FormSubmitted (Voodflow / listeners)',
     ],
 
     'actions' => [
         'add_field' => 'Add field',
         'add_check' => 'Add check',
         'add_step' => 'Add step',
+        'add_action' => 'Add action button',
+    ],
+
+    'fill' => [
+        'title' => 'Fill forms',
+        'hint' => 'Forms marked “Fillable in admin”. Same lookups, checks and events as the front.',
+        'open' => 'Fill',
     ],
 
     'editor' => [
