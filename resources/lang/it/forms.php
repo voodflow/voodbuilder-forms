@@ -4,19 +4,77 @@ declare(strict_types=1);
 
 return [
     'navigation' => [
+        'group' => 'VoodBuilder',
         'label' => 'Forms',
+        'data_sources' => 'Sorgenti dati form',
+        'submissions' => 'Invii form',
     ],
 
     'model' => [
-        'label' => 'Forms',
+        'label' => 'Form',
         'plural' => 'Forms',
+        'data_source' => 'Sorgente dati',
+        'data_sources' => 'Sorgenti dati',
+        'submission' => 'Invio',
+        'submissions' => 'Invii',
+    ],
+
+    'tabs' => [
+        'general' => 'Generale',
+        'fields' => 'Campi',
+        'checks' => 'Controlli / gate',
+        'settings' => 'Impostazioni',
+    ],
+
+    'fields' => [
+        'name' => 'Nome',
+        'slug' => 'Slug',
+        'description' => 'Descrizione',
+        'enabled' => 'Abilitato',
+        'workflow_id' => 'ID workflow',
+        'workflow_id_help' => 'UUID workflow Voodflow opzionale. Per più workflow preferisci l\'evento FormSubmitted.',
+        'fields' => 'Campi',
+        'checks' => 'Controlli',
+        'checks_help' => 'Usa token come {{resolved.email.meta.access_level}} e {{resolved.lab_id.meta.access_level}} per i gate a metà compilazione.',
+        'help' => 'Aiuto / didascalia',
+        'help_help' => 'Testo breve sotto il campo.',
+        'width' => 'Larghezza',
+        'width_help' => 'Usa metà + metà (o terzi) per mettere i campi affiancati.',
+        'width_full' => 'Riga intera',
+        'width_half' => 'Metà (2 per riga)',
+        'width_third' => 'Terzo (3 per riga)',
+        'width_two_thirds' => 'Due terzi',
+        'step' => 'ID step / tab',
+        'step_help' => 'Deve coincidere con un ID Step quando la navigazione è Steps o Tabs.',
+        'steps' => 'Steps / tab',
+        'steps_help' => 'Opzionale. Usato quando Impostazioni → Navigazione è Steps o Tabs.',
+        'navigation' => 'Navigazione',
+        'navigation_help' => 'Steps/Tabs usano l\'elenco Steps nella tab Campi.',
+        'layout_mode' => 'Modalità layout',
+        'layout_mode_help' => 'La modalità canvas componibile arriva dopo: campi come blocchi editabili in pagina.',
+        'layout_schema' => 'Automatico (da schema admin)',
+        'layout_canvas' => 'Componibile (editor pagina) — in arrivo',
+        'nav_none' => 'Pagina unica',
+        'nav_steps' => 'Steps (wizard)',
+        'nav_tabs' => 'Tab',
+        'submit_label' => 'Etichetta pulsante invio',
+        'intro_text' => 'Testo introduttivo',
+        'intro_text_help' => 'Mostrato sopra i campi. Per testi ricchi intorno al form, usa blocchi Testo/Titolo nell\'editor pagina accanto a questa sezione.',
+        'outro_text' => 'Testo finale',
+    ],
+
+    'actions' => [
+        'add_field' => 'Aggiungi campo',
+        'add_check' => 'Aggiungi controllo',
+        'add_step' => 'Aggiungi step',
     ],
 
     'editor' => [
         'title' => 'Forms',
-        'hint' => 'Gestisci Forms dall'editor pagina.',
-        'empty' => 'Nessuna configurazione ancora.',
-        'placeholder' => 'In arrivo.',
+        'hint' => 'Inserisci un blocco form gestito, poi scegli il form in admin.',
+        'empty' => 'Nessun form ancora — creane uno in Forms.',
+        'placeholder' => 'Form gestito',
+        'block_label' => 'Form gestito',
     ],
 
     'orphan' => [

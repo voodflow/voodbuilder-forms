@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Voodflow\VoodbuilderForms\Support;
+
+/**
+ * ---------------------------------------------------------------------------
+ * COMPOSABLE FORMS — target architecture (editor + schema)
+ * ---------------------------------------------------------------------------
+ *
+ * Two layers stay deliberately separate:
+ *
+ * 1) FIELD REGISTRY (schema.fields) — source of truth for name, type,
+ *    validation, data_source, meta_paths. Owned by Forms admin. Stable IDs.
+ *
+ * 2) LAYOUT SURFACE — how fields are arranged for humans:
+ *    - layout_mode=schema  → FormRenderer builds HTML from schema (today).
+ *    - layout_mode=canvas  → VoodBuilder page HTML owns composition; each
+ *      control is a GrapesJS component tagged data-vb-field="{name}" that
+ *      binds to the registry. Free text, columns, images sit beside fields.
+ *
+ * Navigation (Filament-like):
+ *    - navigation=none  → single page
+ *    - navigation=steps → wizard (schema.steps[] + field.step)
+ *    - navigation=tabs  → tabbed panels (same steps[] used as tabs)
+ *
+ * Runtime always reads the registry for lookup/check/submit. Canvas HTML is
+ * never the authority for validation or API binding — only for presentation.
+ *
+ * Migration path:
+ *   A. schema mode with steps/tabs + width (this iteration)
+ *   B. "Expand in editor" action: materialize field components on canvas
+ *   C. canvas mode default; sync missing fields as orphans in admin
+ * ---------------------------------------------------------------------------
+ */
+final class FormComposableArchitecture
+{
+    public const LAYOUT_SCHEMA = 'schema';
+
+    public const LAYOUT_CANVAS = 'canvas';
+
+    public const NAV_NONE = 'none';
+
+    public const NAV_STEPS = 'steps';
+
+    public const NAV_TABS = 'tabs';
+
+    /**
+     * @return array<string, string>
+     */
+    public static function layoutModeOptions(): array
+    {
+        return [
+            self::LAYOUT_SCHEMA => FormsLang::get('fields.layout_schema', 'Automatic (from admin schema)'),
+            self::LAYOUT_CANVAS => FormsLang::get('fields.layout_canvas', 'Composable (page editor) — coming next'),
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function navigationOptions(): array
+    {
+        return [
+            self::NAV_NONE => FormsLang::get('fields.nav_none', 'Single page'),
+            self::NAV_STEPS => FormsLang::get('fields.nav_steps', 'Steps (wizard)'),
+            self::NAV_TABS => FormsLang::get('fields.nav_tabs', 'Tabs'),
+        ];
+    }
+}

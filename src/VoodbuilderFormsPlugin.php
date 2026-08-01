@@ -6,12 +6,16 @@ namespace Voodflow\VoodbuilderForms;
 
 use Filament\Contracts\Plugin;
 use Filament\Panel;
+use Voodflow\VoodbuilderForms\Filament\Resources\FormDataSourceResource;
+use Voodflow\VoodbuilderForms\Filament\Resources\FormResource;
+use Voodflow\VoodbuilderForms\Filament\Resources\FormSubmissionResource;
 
 /**
- * FilamentPHP 5 plugin that extends VoodBuilder with Forms.
+ * FilamentPHP 5 plugin that extends VoodBuilder with Forms (optional).
  *
- * Registering this plugin on a panel activates FormsModule (routes, editor UI, runtime).
- * Omitting it from ->plugins([...]) disables the feature even if the Composer package is installed.
+ * Registering this plugin on a panel activates FormsModule (when VoodBuilder is
+ * present) and Filament resources. Omitting it disables admin UI even if the
+ * Composer package remains installed.
  */
 class VoodbuilderFormsPlugin implements Plugin
 {
@@ -41,7 +45,11 @@ class VoodbuilderFormsPlugin implements Plugin
             return;
         }
 
-        // Filament resources will be registered here after extraction from core.
+        $panel->resources([
+            FormResource::class,
+            FormDataSourceResource::class,
+            FormSubmissionResource::class,
+        ]);
     }
 
     public function boot(Panel $panel): void

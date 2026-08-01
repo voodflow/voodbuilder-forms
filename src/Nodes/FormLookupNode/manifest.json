@@ -1,0 +1,24 @@
+{
+    "name": "form-lookup-node",
+    "display_name": "Form Lookup",
+    "type": "form_lookup_node",
+    "version": "1.0.0",
+    "author": "Voodbuilder Forms",
+    "description": "Resolve a Forms data source (HTTP / Eloquent / callback) inside a workflow",
+    "category": "forms",
+    "tier": "PLUGIN",
+    "display": {
+        "iconType": "heroicon",
+        "icon": "heroicon-o-magnifying-glass",
+        "color": "sky",
+        "logo": null
+    },
+    "php": {
+        "class": "FormLookupNode",
+        "namespace": "Voodflow\\VoodbuilderForms\\Nodes\\FormLookupNode"
+    },
+    "javascript": {
+        "component": "VoodflowNode_FormLookupNode",
+        "bundle": "dist/form-lookup-node.js"
+    }
+}

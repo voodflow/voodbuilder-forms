@@ -19,6 +19,7 @@ final class VoodbuilderFormsEditorLabels
             'formsHint' => __('voodbuilder-forms::forms.editor.hint'),
             'formsEmpty' => __('voodbuilder-forms::forms.editor.empty'),
             'formsPlaceholder' => __('voodbuilder-forms::forms.editor.placeholder'),
+            'formsBlockLabel' => __('voodbuilder-forms::forms.editor.block_label'),
         ];
     }
 }

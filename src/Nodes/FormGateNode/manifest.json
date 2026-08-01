@@ -1,0 +1,24 @@
+{
+    "name": "form-gate-node",
+    "display_name": "Form Gate",
+    "type": "form_gate_node",
+    "version": "1.0.0",
+    "author": "Voodbuilder Forms",
+    "description": "Branch on form payload / resolved lookup meta (access-level gates, etc.)",
+    "category": "forms",
+    "tier": "PLUGIN",
+    "display": {
+        "iconType": "heroicon",
+        "icon": "heroicon-o-shield-check",
+        "color": "amber",
+        "logo": null
+    },
+    "php": {
+        "class": "FormGateNode",
+        "namespace": "Voodflow\\VoodbuilderForms\\Nodes\\FormGateNode"
+    },
+    "javascript": {
+        "component": "VoodflowNode_FormGateNode",
+        "bundle": "dist/form-gate-node.js"
+    }
+}

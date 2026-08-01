@@ -1,27 +1,67 @@
 # voodflow/voodbuilder-forms
 
-FilamentPHP 5 plugin that extends [VoodBuilder](https://github.com/voodflow/voodbuilder) with Forms.
+Companion FilamentPHP 5 plugin for **managed forms**: page/element embeds, API-driven fields, mid-form gates, submission analytics, and optional **Voodflow** workflow nodes.
+
+VoodBuilder and Voodflow never hard-depend on Forms. Forms announces itself:
+
+- → VoodBuilder via `Voodbuilder::registerModule(FormsModule)` + `editorBlock()`
+- → Voodflow via `Voodflow::nodePath()` + `Voodflow::registerEvent(FormSubmitted::class)`
 
 ## Install
 
 ```bash
 composer require voodflow/voodbuilder-forms
+php artisan vendor:publish --tag=voodbuilder-forms-migrations
+php artisan migrate
+php artisan vendor:publish --tag=voodbuilder-forms-assets
 ```
-
-Register the Filament plugin next to VoodBuilder:
 
 ```php
 ->plugins([
     \Voodflow\Voodbuilder\VoodbuilderPlugin::make(),
     \Voodflow\VoodbuilderForms\VoodbuilderFormsPlugin::make(),
+    \Voodflow\Voodflow\VoodflowPlugin::make(), // optional
 ])
 ```
 
-Omitting `VoodbuilderFormsPlugin` from the panel disables Forms admin and runtime features, even while the Composer package remains installed.
+## Layout today vs composable editor
 
-Optional config (`config/voodbuilder-forms.php`):
+| Layer | Role |
+|-------|------|
+| **Field registry** (`schema.fields`) | Name, type, validation, data sources, checks — admin source of truth |
+| **Layout** | `width` / `help` / `intro_text` / **steps|tabs** (`settings.navigation`) |
+| **Page editor** | Drop the named form block; add Text/Heading **around** it |
 
-- `enabled` — master switch (default `true`)
-- `auto_register_module` — register the module without the Filament plugin (default `false`, for Testbench/headless)
+`settings.layout_mode`:
 
-Scaffolded from [filamentphp/plugin-skeleton](https://github.com/filamentphp/plugin-skeleton) `5.x`.
+- `schema` (default) — `FormRenderer` builds the HTML
+- `canvas` (roadmap) — page HTML owns composition; controls tagged `data-vb-field="{name}"` bind to the registry
+
+See `src/Support/FormComposableArchitecture.php`.
+
+### Steps / tabs (Filament-like)
+
+1. Fields tab → add **Steps / tabs** (`id`, `label`)
+2. On each field set **Step / tab id**
+3. Settings → **Navigation** = Steps or Tabs
+
+## Roadmap (composable canvas)
+
+1. Expand-in-editor: materialize field components on the GrapesJS canvas  
+2. Free text/columns beside bound fields  
+3. `layout_mode=canvas` as default for design-heavy forms  
+
+## Capabilities
+
+| Capability | How |
+|------------|-----|
+| Create forms | Filament `FormResource` |
+| Embed | Managed form blocks + `FormRenderer` |
+| Collect & analyse | `BuilderFormSubmission` |
+| API selects / search | `BuilderFormDataSource` |
+| Mid-form gates | `CheckEngine` |
+| Workflows | `FormSubmitted` + FormGate / FormLookup / SaveSubmission nodes |
+
+## Config
+
+See `config/voodbuilder-forms.php`.

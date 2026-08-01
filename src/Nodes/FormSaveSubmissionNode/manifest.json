@@ -1,0 +1,24 @@
+{
+    "name": "form-save-submission-node",
+    "display_name": "Save Form Submission",
+    "type": "form_save_submission_node",
+    "version": "1.0.0",
+    "author": "Voodbuilder Forms",
+    "description": "Create or update a Forms submission (e.g. mark processed after mail/document)",
+    "category": "forms",
+    "tier": "PLUGIN",
+    "display": {
+        "iconType": "heroicon",
+        "icon": "heroicon-o-archive-box",
+        "color": "emerald",
+        "logo": null
+    },
+    "php": {
+        "class": "FormSaveSubmissionNode",
+        "namespace": "Voodflow\\VoodbuilderForms\\Nodes\\FormSaveSubmissionNode"
+    },
+    "javascript": {
+        "component": "VoodflowNode_FormSaveSubmissionNode",
+        "bundle": "dist/form-save-submission-node.js"
+    }
+}
