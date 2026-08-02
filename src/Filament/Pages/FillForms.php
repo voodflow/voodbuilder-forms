@@ -81,6 +81,7 @@ class FillForms extends Page implements HasTable
                     ->icon('heroicon-o-pencil-square')
                     ->url(fn (BuilderForm $record): string => FillForm::getUrl(['record' => $record])),
             ])
-            ->paginated(25);
+            ->paginated([10, 25, 50])
+            ->defaultPaginationPageOption(25);
     }
 }
