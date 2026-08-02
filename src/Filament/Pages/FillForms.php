@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Voodflow\VoodbuilderForms\Filament\Resources\FormResource\Pages\FillForm;
 use Voodflow\VoodbuilderForms\Models\BuilderForm;
 use Voodflow\VoodbuilderForms\Support\FormsLang;
+use Voodflow\VoodbuilderForms\Support\FormsNavigation;
 
 class FillForms extends Page implements HasTable
 {
@@ -29,7 +30,7 @@ class FillForms extends Page implements HasTable
 
     public static function getNavigationGroup(): ?string
     {
-        return __('voodbuilder-forms::forms.navigation.group');
+        return FormsNavigation::group();
     }
 
     public static function getNavigationLabel(): string

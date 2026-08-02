@@ -16,6 +16,7 @@ use Voodflow\VoodbuilderForms\Enums\SubmissionStatus;
 use Voodflow\VoodbuilderForms\Filament\Resources\FormSubmissionResource\Pages\ListFormSubmissions;
 use Voodflow\VoodbuilderForms\Filament\Resources\FormSubmissionResource\Pages\ViewFormSubmission;
 use Voodflow\VoodbuilderForms\Models\BuilderFormSubmission;
+use Voodflow\VoodbuilderForms\Support\FormsNavigation;
 
 class FormSubmissionResource extends Resource
 {
@@ -29,7 +30,7 @@ class FormSubmissionResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('voodbuilder-forms::forms.navigation.group');
+        return FormsNavigation::group();
     }
 
     public static function getNavigationLabel(): string

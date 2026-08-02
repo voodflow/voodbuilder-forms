@@ -22,16 +22,18 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Str;
 use Voodflow\VoodbuilderForms\Enums\CheckTrigger;
-use Voodflow\VoodbuilderForms\Enums\FormFieldType;
 use Voodflow\VoodbuilderForms\Filament\Resources\FormResource\Pages\CreateForm;
 use Voodflow\VoodbuilderForms\Filament\Resources\FormResource\Pages\EditForm;
 use Voodflow\VoodbuilderForms\Filament\Resources\FormResource\Pages\FillForm;
 use Voodflow\VoodbuilderForms\Filament\Resources\FormResource\Pages\ListForms;
 use Voodflow\VoodbuilderForms\Models\BuilderForm;
 use Voodflow\VoodbuilderForms\Models\BuilderFormDataSource;
+use Voodflow\VoodbuilderForms\Support\Fields\FieldTypeRegistry;
 use Voodflow\VoodbuilderForms\Support\FormComposableArchitecture;
 use Voodflow\VoodbuilderForms\Support\FormsLang;
+use Voodflow\VoodbuilderForms\Support\FormsNavigation;
 use Voodflow\VoodbuilderForms\Support\FormSchemaDefaults;
+use Voodflow\VoodbuilderForms\Support\VoodbuilderIntegration;
 use Voodflow\VoodbuilderForms\Support\VoodflowIntegration;
 
 class FormResource extends Resource
@@ -46,7 +48,7 @@ class FormResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('voodbuilder-forms::forms.navigation.group');
+        return FormsNavigation::group();
     }
 
     public static function getNavigationLabel(): string
@@ -104,14 +106,18 @@ class FormResource extends Resource
                                         ->rows(2)
                                         ->columnSpanFull(),
                                     Toggle::make('schema.settings.available_in_editor')
-                                        ->label(FormsLang::get('fields.available_in_editor', 'Available in page editor / front'))
-                                        ->helperText(FormsLang::get('fields.available_in_editor_help', 'Off = backend only: hidden from GrapesJS and blocked on the public form API.'))
+                                        ->label(fn (): string => VoodbuilderIntegration::enabled()
+                                            ? FormsLang::get('fields.available_in_editor', 'Available in page editor / front')
+                                            : FormsLang::get('fields.available_on_front', 'Available on public front'))
+                                        ->helperText(fn (): string => VoodbuilderIntegration::enabled()
+                                            ? FormsLang::get('fields.available_in_editor_help', 'Off = backend only: hidden from page editor and blocked on the public form API.')
+                                            : FormsLang::get('fields.available_on_front_help', 'Off = admin/backend only: blocked on the public form API.'))
                                         ->default(true)
                                         ->inline(false)
                                         ->columnSpan(6),
                                     Toggle::make('schema.settings.fillable_in_admin')
                                         ->label(FormsLang::get('fields.fillable_in_admin', 'Fillable in admin'))
-                                        ->helperText(FormsLang::get('fields.fillable_in_admin_help', 'Staff can complete this form from Fill forms in the panel (same lookups, checks, Voodflow events).'))
+                                        ->helperText(FormsLang::get('fields.fillable_in_admin_help', 'Staff can complete this form from Fill forms in the panel (same lookups and checks).'))
                                         ->default(false)
                                         ->inline(false)
                                         ->columnSpan(6),
@@ -135,8 +141,9 @@ class FormResource extends Resource
                                             TextInput::make('name')->required()->maxLength(64)->columnSpan(3),
                                             TextInput::make('label')->required()->maxLength(120)->columnSpan(3),
                                             Select::make('type')
-                                                ->options(FormFieldType::options())
+                                                ->options(fn (): array => app(FieldTypeRegistry::class)->options())
                                                 ->required()
+                                                ->live()
                                                 ->native(false)
                                                 ->columnSpan(2),
                                             Toggle::make('required')->inline(false)->columnSpan(2),
@@ -145,6 +152,7 @@ class FormResource extends Resource
                                                 ->options(fn (): array => BuilderFormDataSource::query()->orderBy('name')->pluck('name', 'slug')->all())
                                                 ->searchable()
                                                 ->nullable()
+                                                ->visible(fn (callable $get): bool => filled($get('type')) && app(FieldTypeRegistry::class)->supportsDataSource((string) $get('type')))
                                                 ->columnSpan(3),
                                             Select::make('data_source_mode')
                                                 ->options([
@@ -154,6 +162,18 @@ class FormResource extends Resource
                                                 ])
                                                 ->nullable()
                                                 ->native(false)
+                                                ->visible(fn (callable $get): bool => filled($get('type')) && app(FieldTypeRegistry::class)->supportsDataSource((string) $get('type')))
+                                                ->columnSpan(3),
+                                            TextInput::make('verify_label')
+                                                ->label(FormsLang::get('fields.verify_label', 'Verify button label'))
+                                                ->default('Check')
+                                                ->visible(fn (callable $get): bool => $get('type') === 'verify')
+                                                ->columnSpan(3),
+                                            Toggle::make('verify_run_checks')
+                                                ->label(FormsLang::get('fields.verify_run_checks', 'Run checks after verify'))
+                                                ->default(true)
+                                                ->inline(false)
+                                                ->visible(fn (callable $get): bool => $get('type') === 'verify')
                                                 ->columnSpan(3),
                                             TextInput::make('placeholder')->columnSpan(3),
                                             TextInput::make('help')
@@ -176,6 +196,39 @@ class FormResource extends Resource
                                                 ->label(FormsLang::get('fields.step', 'Step / tab id'))
                                                 ->helperText(FormsLang::get('fields.step_help', 'Must match a Step id when navigation is Steps or Tabs.'))
                                                 ->columnSpan(2),
+                                            Select::make('visibility.mode')
+                                                ->label(FormsLang::get('fields.visibility_mode', 'Visibility'))
+                                                ->options([
+                                                    'always' => 'Always',
+                                                    'when' => 'When rules match',
+                                                    'unless' => 'Unless rules match',
+                                                ])
+                                                ->default('always')
+                                                ->native(false)
+                                                ->columnSpan(3),
+                                            TextInput::make('visibility.rules_summary')
+                                                ->label(FormsLang::get('fields.visibility_rules', 'Visibility rules (JSON)'))
+                                                ->helperText(FormsLang::get('fields.visibility_rules_help', 'Optional JSON array: [{"field":"x","operator":"eq","value":"1"}]'))
+                                                ->formatStateUsing(function (mixed $state, callable $get): string {
+                                                    $rules = $get('visibility.rules');
+                                                    if (is_array($rules) && $rules !== []) {
+                                                        return (string) (json_encode($rules, JSON_UNESCAPED_UNICODE) ?: '');
+                                                    }
+
+                                                    return is_string($state) ? $state : '';
+                                                })
+                                                ->dehydrateStateUsing(function (mixed $state, callable $set): mixed {
+                                                    if (! is_string($state) || trim($state) === '') {
+                                                        $set('visibility.rules', []);
+
+                                                        return null;
+                                                    }
+                                                    $decoded = json_decode($state, true);
+                                                    $set('visibility.rules', is_array($decoded) ? $decoded : []);
+
+                                                    return null;
+                                                })
+                                                ->columnSpan(9),
                                         ]),
                                     ])
                                     ->addActionLabel(FormsLang::get('actions.add_field', 'Add field'))
@@ -197,10 +250,9 @@ class FormResource extends Resource
                                     ->columnSpanFull(),
                                 Repeater::make('schema.actions')
                                     ->label(FormsLang::get('fields.actions', 'Action buttons'))
-                                    ->helperText(FormsLang::get(
-                                        'fields.actions_help',
-                                        'Mid-form buttons (e.g. Verify access). Runs checks then fires FormActionTriggered — put workflow logic in Voodflow, not here.',
-                                    ))
+                                    ->helperText(fn (): string => VoodflowIntegration::enabled()
+                                        ? FormsLang::get('fields.actions_help_voodflow', 'Mid-form buttons. Runs checks then fires FormActionTriggered for Voodflow / host listeners.')
+                                        : FormsLang::get('fields.actions_help', 'Mid-form buttons. Runs checks then fires FormActionTriggered for host listeners.'))
                                     ->default([])
                                     ->collapsed()
                                     ->itemLabel(fn (array $state): ?string => $state['label'] ?? $state['id'] ?? null)
@@ -215,10 +267,9 @@ class FormResource extends Resource
                                                 ->columnSpan(3),
                                             Toggle::make('dispatch_event')
                                                 ->label(FormsLang::get('fields.action_dispatch', 'Dispatch FormActionTriggered'))
-                                                ->helperText(FormsLang::get(
-                                                    'fields.action_dispatch_help',
-                                                    'Lets Voodflow (if installed) or host listeners react. Forms itself does not run workflow logic.',
-                                                ))
+                                                ->helperText(fn (): string => VoodflowIntegration::enabled()
+                                                    ? FormsLang::get('fields.action_dispatch_help_voodflow', 'Lets Voodflow or host listeners react.')
+                                                    : FormsLang::get('fields.action_dispatch_help', 'Lets host listeners react. Forms does not run workflow logic.'))
                                                 ->default(true)
                                                 ->inline(false)
                                                 ->columnSpan(3),
@@ -340,6 +391,17 @@ class FormResource extends Resource
                                     TextInput::make('schema.settings.success_message')->label('Success message'),
                                     TextInput::make('schema.settings.blocked_message')->label('Blocked message'),
                                     TextInput::make('schema.settings.error_message')->label('Error message'),
+                                    Toggle::make('schema.settings.notifications.enabled')
+                                        ->label(FormsLang::get('fields.notifications_enabled', 'Email notifications'))
+                                        ->default(false)
+                                        ->inline(false),
+                                    TextInput::make('schema.settings.notifications.to')
+                                        ->label(FormsLang::get('fields.notifications_to', 'Notify emails'))
+                                        ->helperText(FormsLang::get('fields.notifications_to_help', 'Comma-separated recipients'))
+                                        ->visible(fn (callable $get): bool => (bool) $get('schema.settings.notifications.enabled')),
+                                    TextInput::make('schema.settings.notifications.subject')
+                                        ->label('Notification subject')
+                                        ->visible(fn (callable $get): bool => (bool) $get('schema.settings.notifications.enabled')),
                                 ]),
                             ]),
                     ]),

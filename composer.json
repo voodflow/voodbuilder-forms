@@ -7,11 +7,12 @@
     "require": {
         "php": "^8.4",
         "filament/filament": "^5.0",
-        "spatie/laravel-package-tools": "^1.15",
-        "voodflow/voodbuilder": ">=0.0.11"
+        "illuminate/support": ">=11.0",
+        "spatie/laravel-package-tools": "^1.15"
     },
     "suggest": {
-        "voodflow/voodflow": "Register FormSubmitted triggers and Forms workflow nodes (FormGate, FormLookup, SaveSubmission)"
+        "voodflow/voodbuilder": "Optional page-editor blocks and Forms module registration",
+        "voodflow/voodflow": "Optional FormSubmitted triggers and Forms workflow nodes (FormGate, FormLookup, SaveSubmission)"
     },
     "autoload": {
         "psr-4": {

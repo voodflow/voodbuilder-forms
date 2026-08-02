@@ -5,6 +5,7 @@ declare(strict_types=1);
 return [
     'navigation' => [
         'group' => 'VoodBuilder',
+        'group_standalone' => 'Forms',
         'label' => 'Forms',
         'data_sources' => 'Sorgenti dati form',
         'submissions' => 'Invii form',

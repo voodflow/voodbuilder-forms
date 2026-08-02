@@ -26,6 +26,18 @@ final class FormAccessAndVoodflowSoftGateTest extends TestCase
         $this->assertIsString(VoodflowIntegration::nodesPath());
     }
 
+    public function test_schema_defaults_include_verify_and_notifications(): void
+    {
+        $field = FormSchemaDefaults::field('email', 'verify');
+        $this->assertSame('Check', $field['verify_label']);
+        $this->assertTrue($field['verify_run_checks']);
+        $this->assertSame('always', $field['visibility']['mode']);
+
+        $settings = FormSchemaDefaults::settings();
+        $this->assertArrayHasKey('notifications', $settings);
+        $this->assertFalse($settings['notifications']['enabled']);
+    }
+
     public function test_form_access_helpers_read_settings(): void
     {
         $form = new class extends \Voodflow\VoodbuilderForms\Models\BuilderForm

@@ -12,7 +12,7 @@ use Voodflow\VoodbuilderForms\Models\BuilderForm;
  * Uses scoped CSS (not Tailwind utilities) so fields stay visible on public
  * pages even when the site CSS has not scanned form class names.
  *
- * @see FormComposableArchitecture for canvas/steps/tabs roadmap
+ * Works without VoodBuilder / Voodflow.
  */
 final class FormRenderer
 {
@@ -40,7 +40,7 @@ final class FormRenderer
 
         $parts = [];
         $parts[] = $this->scopedCss();
-        $parts[] = '<form class="vb-form vb-gjs-form" method="post" action="'.$action.'" data-voodbuilder-form-id="'.$formId.'" data-vb-form-nav="'.$navAttr.'" data-vb-form-channel="'.$channelAttr.'" novalidate>';
+        $parts[] = '<form class="vb-form vb-gjs-form" method="post" action="'.$action.'" data-voodbuilder-form-id="'.$formId.'" data-vb-form-nav="'.$navAttr.'" data-vb-form-channel="'.$channelAttr.'" enctype="multipart/form-data" novalidate>';
 
         $intro = trim((string) ($settings['intro_text'] ?? ''));
         if ($intro !== '') {
@@ -151,7 +151,6 @@ final class FormRenderer
             $html[] = '</div>';
         }
 
-        // Fields without a step still render once (orphan bucket).
         $orphans = array_values(array_filter(
             $fields,
             static fn ($f): bool => is_array($f) && filled($f['name'] ?? null) && blank($f['step'] ?? null),
@@ -185,14 +184,36 @@ final class FormRenderer
         $requiredMark = $required ? ' <span class="vb-form-req">*</span>' : '';
         $requiredAttr = $required ? ' required' : '';
 
+        if ($type === 'heading') {
+            return '<div class="vb-form-field vb-form-field--'.$width.'" data-vb-field="'.$safeName.'" data-vb-field-type="heading">'
+                .'<h3 class="vb-form-heading">'.$label.'</h3>'
+                .($help !== '' ? '<p class="vb-form-help">'.e($help).'</p>' : '')
+                .'</div>';
+        }
+
+        if ($type === 'html') {
+            // Only allow a tiny safe subset: escaped text with newlines → paragraphs.
+            $content = nl2br(e((string) ($field['default'] ?? $field['help'] ?? '')));
+
+            return '<div class="vb-form-field vb-form-field--'.$width.'" data-vb-field="'.$safeName.'" data-vb-field-type="html">'
+                .'<div class="vb-form-html">'.$content.'</div></div>';
+        }
+
         $control = match ($type) {
             'textarea' => '<textarea id="'.$id.'" name="'.$safeName.'" rows="4" class="vb-form-control" placeholder="'.$placeholder.'"'.$requiredAttr.'></textarea>',
             'select' => $this->renderSelect($id, $safeName, $field, $requiredAttr),
+            'radio' => $this->renderRadio($safeName, $field, $requiredAttr),
             'checkbox' => '<label class="vb-form-check"><input id="'.$id.'" type="checkbox" name="'.$safeName.'" value="1" class="vb-form-control"'.$requiredAttr.' /> <span>'.$label.'</span></label>',
+            'verify' => $this->renderVerify($id, $safeName, $field, $placeholder, $requiredAttr),
+            'file' => '<input id="'.$id.'" type="file" name="'.$safeName.'" class="vb-form-control"'.$requiredAttr.' />',
+            'signature' => '<div class="vb-form-signature" data-vb-signature="'.$safeName.'"><canvas class="vb-form-signature__canvas" width="400" height="140"></canvas>'
+                .'<input type="hidden" name="'.$safeName.'" value="" />'
+                .'<button type="button" class="vb-form-btn vb-form-btn--ghost" data-vb-signature-clear>Clear</button></div>',
+            'hidden' => '<input id="'.$id.'" type="hidden" name="'.$safeName.'" value="'.e((string) ($field['default'] ?? '')).'" />',
             default => '<input id="'.$id.'" type="'.e($this->inputType($type)).'" name="'.$safeName.'" class="vb-form-control" placeholder="'.$placeholder.'"'.$requiredAttr.' />',
         };
 
-        $labelHtml = $type === 'checkbox'
+        $labelHtml = in_array($type, ['checkbox', 'hidden'], true)
             ? ''
             : '<label for="'.$id.'" class="vb-form-label">'.$label.$requiredMark.'</label>';
 
@@ -200,17 +221,63 @@ final class FormRenderer
             ? '<p class="vb-form-help">'.e($help).'</p>'
             : '';
 
+        $statusHtml = $type === 'verify'
+            ? '<p class="vb-form-verify-status" data-vb-verify-status="'.$safeName.'" hidden></p>'
+            : '';
+
         $editorHint = '';
         if ($forEditor && filled($field['data_source'] ?? null)) {
             $editorHint = '<p class="vb-form-editor-hint">Data source: '.e((string) $field['data_source']).' ('.e((string) ($field['data_source_mode'] ?? 'options')).')</p>';
         }
 
-        return '<div class="vb-form-field vb-form-field--'.$width.'" data-vb-field="'.$safeName.'" data-vb-field-type="'.e($type).'" data-vb-field-step="'.e((string) ($field['step'] ?? '')).'" data-vb-data-source="'.e((string) ($field['data_source'] ?? '')).'" data-vb-data-source-mode="'.e((string) ($field['data_source_mode'] ?? '')).'">'
+        $visibility = is_array($field['visibility'] ?? null) ? $field['visibility'] : [];
+        $visMode = e((string) ($visibility['mode'] ?? 'always'));
+        $visJson = e(json_encode($visibility, JSON_UNESCAPED_UNICODE) ?: '{}');
+
+        return '<div class="vb-form-field vb-form-field--'.$width.'" data-vb-field="'.$safeName.'" data-vb-field-type="'.e($type).'" data-vb-field-step="'.e((string) ($field['step'] ?? '')).'" data-vb-data-source="'.e((string) ($field['data_source'] ?? '')).'" data-vb-data-source-mode="'.e((string) ($field['data_source_mode'] ?? '')).'" data-vb-visibility-mode="'.$visMode.'" data-vb-visibility="'.$visJson.'">'
             .$labelHtml
             .$control
+            .$statusHtml
             .$helpHtml
             .$editorHint
             .'</div>';
+    }
+
+    /**
+     * @param  array<string, mixed>  $field
+     */
+    private function renderVerify(string $id, string $name, array $field, string $placeholder, string $requiredAttr): string
+    {
+        $btn = e((string) ($field['verify_label'] ?? 'Check'));
+        $runChecks = ($field['verify_run_checks'] ?? true) ? '1' : '0';
+
+        return '<div class="vb-form-verify">'
+            .'<input id="'.$id.'" type="text" name="'.$name.'" class="vb-form-control" placeholder="'.$placeholder.'"'.$requiredAttr.' autocomplete="off" />'
+            .'<button type="button" class="vb-form-btn vb-form-btn--ghost" data-vb-verify-field="'.$name.'" data-vb-verify-run-checks="'.$runChecks.'">'.$btn.'</button>'
+            .'</div>';
+    }
+
+    /**
+     * @param  array<string, mixed>  $field
+     */
+    private function renderRadio(string $name, array $field, string $requiredAttr): string
+    {
+        $options = is_array($field['options'] ?? null) ? $field['options'] : [];
+        $html = '<div class="vb-form-radios" role="radiogroup">';
+        foreach ($options as $i => $option) {
+            if (! is_array($option)) {
+                continue;
+            }
+            $value = e((string) ($option['value'] ?? ''));
+            $label = e((string) ($option['label'] ?? $option['value'] ?? ''));
+            $oid = 'vb-form-'.$name.'-'.$i;
+            $html .= '<label class="vb-form-check" for="'.$oid.'">'
+                .'<input id="'.$oid.'" type="radio" name="'.$name.'" value="'.$value.'" class="vb-form-control"'.$requiredAttr.' />'
+                .'<span>'.$label.'</span></label>';
+        }
+        $html .= '</div>';
+
+        return $html;
     }
 
     /**
@@ -239,7 +306,8 @@ final class FormRenderer
     private function inputType(string $type): string
     {
         return match ($type) {
-            'email', 'number', 'tel', 'url', 'search', 'hidden' => $type,
+            'email', 'number', 'tel', 'url', 'search', 'hidden', 'date', 'file' => $type,
+            'datetime' => 'datetime-local',
             default => 'text',
         };
     }
@@ -255,6 +323,7 @@ final class FormRenderer
 .vb-form-field--half{width:calc(50% - .5rem)}
 .vb-form-field--third{width:calc(33.333% - .67rem)}
 .vb-form-field--two_thirds{width:calc(66.666% - .34rem)}
+.vb-form-field.is-hidden{display:none!important}
 @media (max-width:720px){
   .vb-form-field--half,.vb-form-field--third,.vb-form-field--two_thirds{width:100%}
 }
@@ -262,8 +331,11 @@ final class FormRenderer
 .vb-form-req{color:#ef4444}
 .vb-form-control{display:block;width:100%;border:1px solid #cbd5e1;border-radius:.5rem;background:#fff;padding:.55rem .75rem;font:inherit;color:inherit}
 .vb-form-control:focus{outline:2px solid #38bdf8;outline-offset:1px}
-.vb-form-help,.vb-form-editor-hint,.vb-form-panel__desc{margin:.35rem 0 0;font-size:12px;color:#64748b}
+.vb-form-help,.vb-form-editor-hint,.vb-form-panel__desc,.vb-form-verify-status{margin:.35rem 0 0;font-size:12px;color:#64748b}
+.vb-form-verify-status[data-state="ok"]{color:#15803d}
+.vb-form-verify-status[data-state="error"]{color:#b91c1c}
 .vb-form-intro,.vb-form-outro{margin:0 0 1rem;color:#475569}
+.vb-form-heading{margin:0;font-size:1.1rem;font-weight:700}
 .vb-form-actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.25rem;align-items:center}
 .vb-form-btn{appearance:none;border:0;border-radius:.5rem;padding:.6rem 1.1rem;font:inherit;font-weight:600;cursor:pointer}
 .vb-form-btn--primary{background:#0284c7;color:#fff}
@@ -281,6 +353,12 @@ final class FormRenderer
 .vb-form-step__index{display:inline-flex;width:1.4rem;height:1.4rem;align-items:center;justify-content:center;border-radius:999px;background:#e2e8f0;font-size:12px}
 .vb-form-step.is-active .vb-form-step__index{background:#0284c7;color:#fff}
 .vb-form-check{display:inline-flex;align-items:center;gap:.5rem}
+.vb-form-radios{display:flex;flex-direction:column;gap:.4rem}
+.vb-form-verify{display:flex;gap:.5rem;align-items:stretch}
+.vb-form-verify .vb-form-control{flex:1}
+.vb-form-verify .vb-form-btn{white-space:nowrap}
+.vb-form-signature{display:flex;flex-direction:column;gap:.5rem}
+.vb-form-signature__canvas{border:1px solid #cbd5e1;border-radius:.5rem;background:#fff;touch-action:none;max-width:100%}
 .vb-managed-form{min-height:3rem}
 </style>
 CSS;

@@ -23,8 +23,12 @@ final class VoodflowIntegration
             return false;
         }
 
-        return (bool) config('voodbuilder-forms.voodflow.enabled', true)
-            && (bool) config('voodbuilder-forms.enabled', true);
+        try {
+            return (bool) config('voodbuilder-forms.voodflow.enabled', true)
+                && (bool) config('voodbuilder-forms.enabled', true);
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     public static function nodesPath(): string

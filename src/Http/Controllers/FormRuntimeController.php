@@ -13,6 +13,7 @@ use Voodflow\VoodbuilderForms\Support\CheckEngine;
 use Voodflow\VoodbuilderForms\Support\DataSources\DataSourceManager;
 use Voodflow\VoodbuilderForms\Support\FormAccess;
 use Voodflow\VoodbuilderForms\Support\FormSubmissionService;
+use Voodflow\VoodbuilderForms\Support\FormUploadService;
 use Voodflow\VoodbuilderForms\Support\RuntimeSecurity;
 use Voodflow\VoodbuilderForms\Support\VoodflowIntegration;
 
@@ -216,6 +217,147 @@ final class FormRuntimeController
         ], $result['blocked'] ? 422 : 200);
     }
 
+    /**
+     * Verify field button: lookup data source for the typed value, optionally run checks.
+     * Works without Voodflow — Forms-native.
+     */
+    public function verify(Request $request, BuilderForm $form, DataSourceManager $manager, CheckEngine $engine, FormSubmissionService $service): JsonResponse
+    {
+        RuntimeSecurity::assertSameOrigin($request);
+        $this->authorizeForm($request, $form);
+
+        $fieldName = (string) $request->input('field', '');
+        if ($fieldName === '' || ! preg_match('/^[a-zA-Z0-9_.-]{1,64}$/', $fieldName)) {
+            return response()->json(['ok' => false, 'message' => 'Invalid field.'], 422);
+        }
+
+        $field = collect($form->fields())->first(
+            static fn ($f): bool => is_array($f) && ($f['name'] ?? null) === $fieldName,
+        );
+
+        if (! is_array($field)) {
+            return response()->json(['ok' => false, 'message' => 'Unknown field.'], 404);
+        }
+
+        $value = $request->input('value');
+        if (is_string($value) && mb_strlen($value) > 200) {
+            $value = mb_substr($value, 0, 200);
+        }
+
+        $payload = $request->input('payload', []);
+        if (! is_array($payload)) {
+            $payload = [];
+        }
+        $payload = RuntimeSecurity::sanitizePayload($payload);
+        $payload[$fieldName] = $value;
+
+        $resolvedRow = null;
+        $options = [];
+
+        if (filled($field['data_source'] ?? null) && filled($value)) {
+            $options = $manager->resolveForField($field, [
+                'query' => $value,
+                'value' => $value,
+                'limit' => 1,
+                'context' => [],
+            ]);
+            if ($options !== []) {
+                $resolvedRow = $options[0];
+            }
+        }
+
+        $resolved = $service->enrichResolved($form, $payload, []);
+        if (is_array($resolvedRow)) {
+            $resolved[$fieldName] = $resolvedRow;
+        }
+
+        $runChecks = (bool) ($request->input('run_checks', $field['verify_run_checks'] ?? true));
+        $checkResult = [
+            'passed' => true,
+            'blocked' => false,
+            'warnings' => [],
+            'log' => [],
+        ];
+
+        if ($runChecks) {
+            $checkResult = $engine->evaluate(
+                $form,
+                CheckTrigger::OnChange->value,
+                $payload,
+                $resolved,
+                $this->meta($request),
+                $fieldName,
+            );
+        }
+
+        $found = is_array($resolvedRow);
+        $ok = $found && ! $checkResult['blocked'];
+
+        $message = $ok
+            ? (string) ($field['verify_success_message'] ?? 'Verified.')
+            : (string) ($field['verify_error_message'] ?? ($checkResult['blocked']
+                ? ($checkResult['log'][0]['message'] ?? 'Blocked.')
+                : 'Could not verify this value.'));
+
+        return response()->json([
+            'ok' => $ok,
+            'found' => $found,
+            'blocked' => $checkResult['blocked'],
+            'message' => $message,
+            'resolved' => RuntimeSecurity::publicResolved($resolved),
+            'log' => $this->publicCheckLog($checkResult['log']),
+        ], $ok ? 200 : 422);
+    }
+
+    public function upload(Request $request, BuilderForm $form, FormUploadService $uploads): JsonResponse
+    {
+        RuntimeSecurity::assertSameOrigin($request);
+        $this->authorizeForm($request, $form);
+
+        $fieldName = (string) $request->input('field', '');
+        if ($fieldName === '' || ! preg_match('/^[a-zA-Z0-9_.-]{1,64}$/', $fieldName)) {
+            return response()->json(['ok' => false, 'message' => 'Invalid field.'], 422);
+        }
+
+        $field = collect($form->fields())->first(
+            static fn ($f): bool => is_array($f) && ($f['name'] ?? null) === $fieldName,
+        );
+
+        if (! is_array($field)) {
+            return response()->json(['ok' => false, 'message' => 'Unknown field.'], 404);
+        }
+
+        $type = (string) ($field['type'] ?? '');
+        if (! in_array($type, ['file', 'signature'], true)) {
+            return response()->json(['ok' => false, 'message' => 'Field does not accept uploads.'], 422);
+        }
+
+        if ($type === 'signature') {
+            $dataUrl = (string) $request->input('data_url', '');
+            $stored = $uploads->storeDataUrl($form, $fieldName, $dataUrl);
+        } else {
+            $file = $request->file('file');
+            if (! $file) {
+                return response()->json(['ok' => false, 'message' => 'No file uploaded.'], 422);
+            }
+            $stored = $uploads->store($form, $fieldName, $file);
+        }
+
+        if ($stored === null) {
+            return response()->json(['ok' => false, 'message' => 'Upload rejected.'], 422);
+        }
+
+        return response()->json([
+            'ok' => true,
+            'value' => $stored['path'],
+            'meta' => [
+                'original' => $stored['original'],
+                'mime' => $stored['mime'],
+                'size' => $stored['size'],
+            ],
+        ]);
+    }
+
     private function authorizeForm(Request $request, BuilderForm $form): void
     {
         abort_unless($form->enabled, 404);
@@ -248,6 +390,8 @@ final class FormRuntimeController
                 'lookup' => url($prefix.'/'.$id.'/lookup'),
                 'check' => url($prefix.'/'.$id.'/check'),
                 'action' => url($prefix.'/'.$id.'/action'),
+                'upload' => url($prefix.'/'.$id.'/upload'),
+                'verify' => url($prefix.'/'.$id.'/verify'),
                 'schema' => url($prefix.'/'.$id),
             ];
         }
@@ -259,6 +403,8 @@ final class FormRuntimeController
             'lookup' => url($prefix.'/'.$id.'/lookup'),
             'check' => url($prefix.'/'.$id.'/check'),
             'action' => url($prefix.'/'.$id.'/action'),
+            'upload' => url($prefix.'/'.$id.'/upload'),
+            'verify' => url($prefix.'/'.$id.'/verify'),
             'schema' => url($prefix.'/'.$id),
         ];
     }

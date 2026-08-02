@@ -7,11 +7,19 @@ namespace Voodflow\VoodbuilderForms;
 use Illuminate\Support\Facades\Route;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
+use Livewire\Livewire;
 use Voodflow\VoodbuilderForms\Http\Controllers\FormRuntimeController;
 use Voodflow\VoodbuilderForms\Http\Middleware\SetFormsRuntimeMode;
+use Voodflow\VoodbuilderForms\Livewire\PublicForm;
+use Voodflow\VoodbuilderForms\Support\AnalyticsTracker;
 use Voodflow\VoodbuilderForms\Support\CheckEngine;
 use Voodflow\VoodbuilderForms\Support\DataSources\DataSourceManager;
+use Voodflow\VoodbuilderForms\Support\Fields\FieldTypeRegistry;
 use Voodflow\VoodbuilderForms\Support\FormSubmissionService;
+use Voodflow\VoodbuilderForms\Support\FormUploadService;
+use Voodflow\VoodbuilderForms\Support\NotificationDispatcher;
+use Voodflow\VoodbuilderForms\Support\VisibilityEngine;
+use Voodflow\VoodbuilderForms\Support\VoodbuilderIntegration;
 use Voodflow\VoodbuilderForms\Support\VoodflowIntegration;
 
 class VoodbuilderFormsServiceProvider extends PackageServiceProvider
@@ -31,6 +39,7 @@ class VoodbuilderFormsServiceProvider extends PackageServiceProvider
                 '2026_08_01_100000_create_voodbuilder_forms_table',
                 '2026_08_01_100100_create_voodbuilder_form_data_sources_table',
                 '2026_08_01_100200_create_voodbuilder_form_submissions_table',
+                '2026_08_02_100000_add_submission_number_and_form_events',
             ]);
     }
 
@@ -38,6 +47,11 @@ class VoodbuilderFormsServiceProvider extends PackageServiceProvider
     {
         $this->app->singleton(DataSourceManager::class);
         $this->app->singleton(CheckEngine::class);
+        $this->app->singleton(VisibilityEngine::class);
+        $this->app->singleton(FieldTypeRegistry::class);
+        $this->app->singleton(FormUploadService::class);
+        $this->app->singleton(NotificationDispatcher::class);
+        $this->app->singleton(AnalyticsTracker::class);
         $this->app->singleton(FormSubmissionService::class);
 
         // Register the lang namespace during register(), not only in boot.
@@ -65,15 +79,15 @@ class VoodbuilderFormsServiceProvider extends PackageServiceProvider
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'voodbuilder');
         $this->registerPublicRuntimeRoutes();
         $this->registerPublicRuntimeScript();
+        $this->registerLivewire();
 
-        // Editor blocks API is not a Filament page — ensure Forms tiles exist
-        // even when the panel plugin has not run yet this request.
+        // Editor blocks only when VoodBuilder companion is present and enabled.
         $this->app->booted(function (): void {
             if (! (bool) config('voodbuilder-forms.enabled', true)) {
                 return;
             }
 
-            if (! class_exists(\Voodflow\Voodbuilder\Voodbuilder::class)) {
+            if (! VoodbuilderIntegration::enabled()) {
                 return;
             }
 
@@ -92,13 +106,27 @@ class VoodbuilderFormsServiceProvider extends PackageServiceProvider
         }
     }
 
+    private function registerLivewire(): void
+    {
+        if (! class_exists(Livewire::class)) {
+            return;
+        }
+
+        Livewire::component('voodbuilder-forms.public-form', PublicForm::class);
+    }
+
     /**
-     * Inject form-runtime.js on VoodBuilder public layouts when a managed form
-     * is present. Scripts cannot live inside saved page HTML (sanitizer strips them).
+     * Inject form-runtime.js on VoodBuilder public layouts when that companion
+     * is present. Standalone hosts should include the published asset manually
+     * or use the Livewire PublicForm component (it loads the script).
      */
     private function registerPublicRuntimeScript(): void
     {
         if (! (bool) config('voodbuilder-forms.enabled', true)) {
+            return;
+        }
+
+        if (! VoodbuilderIntegration::available()) {
             return;
         }
 
@@ -124,8 +152,6 @@ class VoodbuilderFormsServiceProvider extends PackageServiceProvider
                     $html = (string) $data['content'];
                 }
 
-                // Always load on site pages when Forms is enabled — cheap and avoids
-                // missing markers after sanitizer/attribute rewrites.
                 if ($view->name() === 'voodbuilder::pages.site-page'
                     || str_contains($html, 'data-voodbuilder-managed-form')
                     || str_contains($html, 'data-voodbuilder-form-mount')
@@ -163,6 +189,12 @@ class VoodbuilderFormsServiceProvider extends PackageServiceProvider
                     ->name('lookup');
                 Route::post('{form}/check', [FormRuntimeController::class, 'check'])->name('check');
                 Route::post('{form}/action', [FormRuntimeController::class, 'action'])->name('action');
+                Route::post('{form}/upload', [FormRuntimeController::class, 'upload'])
+                    ->middleware('throttle:'.config('voodbuilder-forms.runtime.upload_throttle', '20,1'))
+                    ->name('upload');
+                Route::post('{form}/verify', [FormRuntimeController::class, 'verify'])
+                    ->middleware('throttle:'.config('voodbuilder-forms.runtime.lookup_throttle', '60,1'))
+                    ->name('verify');
             });
 
         $adminPrefix = trim((string) config('voodbuilder-forms.runtime.admin_route_prefix', 'forms-admin'), '/');
@@ -183,6 +215,12 @@ class VoodbuilderFormsServiceProvider extends PackageServiceProvider
                     ->name('lookup');
                 Route::post('{form}/check', [FormRuntimeController::class, 'check'])->name('check');
                 Route::post('{form}/action', [FormRuntimeController::class, 'action'])->name('action');
+                Route::post('{form}/upload', [FormRuntimeController::class, 'upload'])
+                    ->middleware('throttle:'.config('voodbuilder-forms.runtime.upload_throttle', '20,1'))
+                    ->name('upload');
+                Route::post('{form}/verify', [FormRuntimeController::class, 'verify'])
+                    ->middleware('throttle:'.config('voodbuilder-forms.runtime.lookup_throttle', '60,1'))
+                    ->name('verify');
             });
     }
 }

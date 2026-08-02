@@ -8,8 +8,8 @@ return [
     | Enable Forms plugin features
     |--------------------------------------------------------------------------
     |
-    | Master switch for the package. Also gated by voodbuilder.modules.forms
-    | (when VoodBuilder is present) and entitlements.
+    | Master switch for the package. Soft-gated by VoodBuilder module flags
+    | when that companion is present; Forms never hard-requires it.
     |
     */
     'enabled' => env('FORMS_ENABLED', true),
@@ -45,7 +45,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | When true and voodflow/voodflow is installed, Forms registers workflow
-    | nodes + the FormSubmitted event. Voodflow itself never imports Forms.
+    | nodes + listens for FormSubmitted. Voodflow itself never imports Forms.
     |
     */
     'voodflow' => [
@@ -62,6 +62,7 @@ return [
         'admin_route_prefix' => env('FORMS_ADMIN_ROUTE_PREFIX', 'forms-admin'),
         'throttle' => env('FORMS_THROTTLE', '30,1'),
         'lookup_throttle' => env('FORMS_LOOKUP_THROTTLE', '60,1'),
+        'upload_throttle' => env('FORMS_UPLOAD_THROTTLE', '20,1'),
         'admin_throttle' => env('FORMS_ADMIN_THROTTLE', '60,1'),
     ],
 
@@ -75,6 +76,37 @@ return [
         'block_ssrf' => (bool) env('FORMS_BLOCK_SSRF', true),
         // When DNS cannot resolve a data-source host, fail closed unless true.
         'allow_unresolved_hosts' => (bool) env('FORMS_ALLOW_UNRESOLVED_HOSTS', false),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | File uploads (file / signature field types)
+    |--------------------------------------------------------------------------
+    */
+    'uploads' => [
+        'disk' => env('FORMS_UPLOAD_DISK', 'local'),
+        'directory' => env('FORMS_UPLOAD_DIR', 'voodbuilder-forms/uploads'),
+        'max_kb' => (int) env('FORMS_UPLOAD_MAX_KB', 5120),
+        'mimes' => ['jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf', 'txt', 'csv'],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Notifications (mail after successful submit)
+    |--------------------------------------------------------------------------
+    */
+    'notifications' => [
+        'enabled' => (bool) env('FORMS_NOTIFICATIONS_ENABLED', true),
+        'queue' => env('FORMS_NOTIFICATIONS_QUEUE', 'default'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Analytics (form_events table)
+    |--------------------------------------------------------------------------
+    */
+    'analytics' => [
+        'enabled' => (bool) env('FORMS_ANALYTICS_ENABLED', true),
     ],
 
     /*

@@ -1,11 +1,18 @@
 # voodflow/voodbuilder-forms
 
-Companion FilamentPHP 5 plugin for **managed forms**: page/element embeds, API-driven fields, mid-form gates, submission analytics, and optional **Voodflow** workflow nodes.
+FilamentPHP 5 plugin for **managed forms**: schema builder, API-driven fields, mid-form gates, uploads, notifications, analytics, public runtime, and optional companions.
 
-VoodBuilder and Voodflow never hard-depend on Forms. Forms announces itself:
+## Agnostic plugins
 
-- → VoodBuilder via `Voodbuilder::registerModule(FormsModule)` + `editorBlock()`
-- → Voodflow via `Voodflow::nodePath()` + `Voodflow::registerEvent(FormSubmitted::class)`
+Forms works **without** VoodBuilder and **without** Voodflow.
+
+| Companion | Soft gate | What it enables |
+|-----------|-----------|-----------------|
+| none | — | Filament CRUD, `/forms/*` runtime, Livewire embed, verify fields, checks, data sources |
+| VoodBuilder | `class_exists` + not `FORMS_STANDALONE` | Editor blocks, module, script inject on site layouts |
+| Voodflow | `class_exists` + `FORMS_VOODFLOW_ENABLED` | Nodes + event registration; UI labels only when present |
+
+Companions never hard-require Forms. Forms never hard-requires companions (`composer suggest` only).
 
 ## Install
 
@@ -18,23 +25,55 @@ php artisan vendor:publish --tag=voodbuilder-forms-assets
 
 ```php
 ->plugins([
-    \Voodflow\Voodbuilder\VoodbuilderPlugin::make(),
+    // Optional:
+    // \Voodflow\Voodbuilder\VoodbuilderPlugin::make(),
     \Voodflow\VoodbuilderForms\VoodbuilderFormsPlugin::make(),
-    \Voodflow\Voodflow\VoodflowPlugin::make(), // optional
+    // Optional:
+    // \Voodflow\Voodflow\VoodflowPlugin::make(),
 ])
 ```
 
-## Voodflow nodes
+### Standalone embed (no VoodBuilder)
 
-Forms registers three workflow nodes when Voodflow is present:
+```blade
+<livewire:voodbuilder-forms.public-form slug="contact" />
+```
+
+Or mount HTML from `FormRenderer` and load `public/vendor/voodbuilder-forms/form-runtime.js`.
+
+## Verify field (input + check button)
+
+Field type **`verify`**: user types a value, presses the button, Forms calls `/forms/{id}/verify` (lookup data source + optional checks). **No Voodflow required.**
+
+Configure: data source + mode `lookup`, button label, “run checks after verify”.
+
+## Field types
+
+text, email, number, textarea, select, search, checkbox, radio, hidden, tel, url, date, datetime, **verify**, file, signature, heading, html.
+
+Host apps can register more via `FieldTypeRegistry::register()`.
+
+## Conditional visibility
+
+Per-field `visibility`: `{ mode: always|when|unless, logic: and|or, rules: [{ field, operator, value }] }`.
+
+Client hides for UX; server validation skips hidden fields and never trusts client flags.
+
+## Notifications + analytics
+
+- Settings → email notifications (`to`, subject) after successful submit
+- `voodbuilder_form_events` table (`submit_ok`, `submit_blocked`, …)
+- Submissions get a monotonic `submission_number` per form
+
+## Voodflow nodes (optional)
+
+When Voodflow is installed:
 
 | Node | Role |
 |------|------|
-| Form Gate | Branch on payload/resolved meta (`true` / `false`) |
+| Form Gate | Branch on payload/resolved meta |
 | Form Lookup | Resolve a Forms data source |
 | Save Form Submission | Create/update a submission row |
-
-UI follows the same React pattern as vtuts/vdocs (`components/*.jsx` + `voodflow:build-node`):
 
 ```bash
 php artisan voodflow:build-node FormGateNode
@@ -42,71 +81,30 @@ php artisan voodflow:build-node FormLookupNode
 php artisan voodflow:build-node FormSaveSubmissionNode
 ```
 
-## Admin fill + visibility
-
-On each form (General tab):
+## Admin fill + front visibility
 
 | Toggle | Effect |
 |--------|--------|
-| **Available in page editor / front** | GrapesJS block + public `/forms/*` API |
-| **Fillable in admin** | Staff page **Fill forms** + authenticated `/forms-admin/*` |
+| **Available on public front** (or page editor when VoodBuilder is present) | Public `/forms/*` API |
+| **Fillable in admin** | Staff **Fill forms** + `/forms-admin/*` |
 
-Backend-only forms: turn editor off, admin fill on. Public API returns 404.
-
-Admin fill uses the same runtime (lookup, checks, action buttons, `FormSubmitted` / `FormActionTriggered`). Put gate/workflow logic in **Voodflow**; Forms only dispatches events.
-
-### Mid-form action → Voodflow
-
-Fields tab → **Action buttons** (e.g. “Verify access”). Click runs checks then fires `FormActionTriggered`. Register a Voodflow workflow on that event. Forms does not interpret outcomes.
-
-Voodflow-specific UI (workflow id, event labels) appears only when `voodflow/voodflow` is installed and `FORMS_VOODFLOW_ENABLED` is true.
+Voodflow-specific UI (workflow id, event wording) appears only when Voodflow is enabled.
 
 ## Security
 
 - Server-side resolve only (client meta never trusted for gates)
 - Public schema strips workflow ids / validation internals
-- SSRF block on HTTP data sources (private/loopback/metadata)
-- Honeypot, CSRF (`web`), throttles, same-origin check, payload key allowlist
+- SSRF block on HTTP data sources
+- Upload MIME/size/ULID paths
+- Honeypot, CSRF, throttles, same-origin, payload allowlist
 - Admin runtime requires `auth` + `fillable_in_admin`
 
-## Layout today vs composable editor
+## Steps / tabs
 
-| Layer | Role |
-|-------|------|
-| **Field registry** (`schema.fields`) | Name, type, validation, data sources, checks — admin source of truth |
-| **Layout** | `width` / `help` / `intro_text` / **steps|tabs** (`settings.navigation`) |
-| **Page editor** | Drop the named form block; add Text/Heading **around** it |
-
-`settings.layout_mode`:
-
-- `schema` (default) — `FormRenderer` builds the HTML
-- `canvas` (roadmap) — page HTML owns composition; controls tagged `data-vb-field="{name}"` bind to the registry
-
-See `src/Support/FormComposableArchitecture.php`.
-
-### Steps / tabs (Filament-like)
-
-1. Fields tab → add **Steps / tabs** (`id`, `label`)
-2. On each field set **Step / tab id**
+1. Fields → **Steps / tabs**
+2. Set each field’s **Step / tab id**
 3. Settings → **Navigation** = Steps or Tabs
 
-## Roadmap (composable canvas)
+## Config highlights
 
-1. Expand-in-editor: materialize field components on the GrapesJS canvas  
-2. Free text/columns beside bound fields  
-3. `layout_mode=canvas` as default for design-heavy forms  
-
-## Capabilities
-
-| Capability | How |
-|------------|-----|
-| Create forms | Filament `FormResource` |
-| Embed | Managed form blocks + `FormRenderer` |
-| Collect & analyse | `BuilderFormSubmission` |
-| API selects / search | `BuilderFormDataSource` |
-| Mid-form gates | `CheckEngine` |
-| Workflows | `FormSubmitted` + FormGate / FormLookup / SaveSubmission nodes |
-
-## Config
-
-See `config/voodbuilder-forms.php`.
+See `config/voodbuilder-forms.php`: `enabled`, `standalone`, `voodflow.enabled`, `uploads.*`, `notifications.*`, `analytics.*`, `eloquent_allowlist`, `callbacks`.

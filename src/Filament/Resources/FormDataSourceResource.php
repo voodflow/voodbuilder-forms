@@ -25,6 +25,7 @@ use Voodflow\VoodbuilderForms\Filament\Resources\FormDataSourceResource\Pages\Cr
 use Voodflow\VoodbuilderForms\Filament\Resources\FormDataSourceResource\Pages\EditFormDataSource;
 use Voodflow\VoodbuilderForms\Filament\Resources\FormDataSourceResource\Pages\ListFormDataSources;
 use Voodflow\VoodbuilderForms\Models\BuilderFormDataSource;
+use Voodflow\VoodbuilderForms\Support\FormsNavigation;
 
 class FormDataSourceResource extends Resource
 {
@@ -38,7 +39,7 @@ class FormDataSourceResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('voodbuilder-forms::forms.navigation.group');
+        return FormsNavigation::group();
     }
 
     public static function getNavigationLabel(): string

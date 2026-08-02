@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Voodflow\VoodbuilderForms\Support;
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Voodflow\VoodbuilderForms\Enums\CheckTrigger;
+use Voodflow\VoodbuilderForms\Enums\FormFieldType;
 use Voodflow\VoodbuilderForms\Enums\SubmissionStatus;
 use Voodflow\VoodbuilderForms\Events\FormSubmitted;
 use Voodflow\VoodbuilderForms\Models\BuilderForm;
@@ -14,16 +16,18 @@ use Voodflow\VoodbuilderForms\Models\BuilderFormSubmission;
 use Voodflow\VoodbuilderForms\Support\DataSources\DataSourceManager;
 
 /**
- * Orchestrates validate → enrich → check → persist → event.
+ * Orchestrates validate → enrich → check → persist → event / notifications.
  *
- * Voodflow is never required here; FormsVoodflowServiceProvider listens to
- * FormSubmitted (or hosts attach workflows via event class registration).
+ * Companions (Voodflow, VoodBuilder) are never required here.
  */
 final class FormSubmissionService
 {
     public function __construct(
         private readonly CheckEngine $checks,
         private readonly DataSourceManager $dataSources,
+        private readonly VisibilityEngine $visibility,
+        private readonly NotificationDispatcher $notifications,
+        private readonly AnalyticsTracker $analytics,
     ) {}
 
     /**
@@ -61,6 +65,8 @@ final class FormSubmissionService
         try {
             $payload = $this->validate($form, $input);
         } catch (ValidationException $e) {
+            $this->analytics->track($form, 'submit_failed', null, ['reason' => 'validation'], $meta);
+
             return [
                 'ok' => false,
                 'blocked' => false,
@@ -72,7 +78,6 @@ final class FormSubmissionService
             ];
         }
 
-        // Always resolve server-side — never trust client meta for gates.
         $resolved = $this->enrichResolved($form, $payload);
 
         $checkResult = $this->checks->evaluate(
@@ -88,6 +93,7 @@ final class FormSubmissionService
             if ($form->storeSubmissions()) {
                 $submission = $this->store($form, $payload, $resolved, $checkResult['log'], SubmissionStatus::Blocked, $meta);
             }
+            $this->analytics->track($form, 'submit_blocked', $submission, [], $meta);
 
             return [
                 'ok' => false,
@@ -109,6 +115,11 @@ final class FormSubmissionService
             event(new FormSubmitted($form, $submission, $payload, $resolved, $checkResult['log'], $meta));
         }
 
+        $this->notifications->dispatch($form, $submission, $payload, $resolved);
+        $this->analytics->track($form, 'submit_ok', $submission, [
+            'submission_number' => $submission?->submission_number,
+        ], $meta);
+
         return [
             'ok' => true,
             'blocked' => false,
@@ -129,6 +140,7 @@ final class FormSubmissionService
         $rules = [];
         $attributes = [];
         $allowed = [];
+        $resolvedStub = [];
 
         foreach ($form->fields() as $field) {
             if (! is_array($field) || empty($field['name'])) {
@@ -140,10 +152,18 @@ final class FormSubmissionService
                 continue;
             }
 
+            $type = FormFieldType::tryFrom((string) ($field['type'] ?? 'text'));
+            if ($type?->isDisplayOnly()) {
+                continue;
+            }
+
+            if (! $this->visibility->isVisible($field, $input, $resolvedStub)) {
+                continue;
+            }
+
             $allowed[] = $name;
             $fieldRules = is_array($field['validation'] ?? null) ? $field['validation'] : [];
 
-            // Only allow a safe subset of Laravel rules from schema.
             $fieldRules = array_values(array_filter($fieldRules, static function (mixed $rule): bool {
                 if (! is_string($rule)) {
                     return false;
@@ -154,6 +174,7 @@ final class FormSubmissionService
                     'required', 'nullable', 'string', 'email', 'numeric', 'integer',
                     'min', 'max', 'between', 'in', 'regex', 'url', 'uuid', 'boolean',
                     'alpha', 'alpha_num', 'alpha_dash', 'digits', 'digits_between',
+                    'date',
                 ], true);
             }));
 
@@ -170,15 +191,13 @@ final class FormSubmissionService
             $attributes[$name] = (string) ($field['label'] ?? $name);
         }
 
-        // Drop unexpected keys (mass-assignment style).
         $input = array_intersect_key($input, array_flip($allowed));
 
         return Validator::make($input, $rules, [], $attributes)->validate();
     }
 
     /**
-     * Server-side enrich only. $clientResolved is ignored for security
-     * (kept as optional arg for call-site compatibility).
+     * Server-side enrich only. Client resolved meta is never trusted.
      *
      * @param  array<string, mixed>  $payload
      * @param  array<string, mixed>  $clientResolved
@@ -186,7 +205,7 @@ final class FormSubmissionService
      */
     public function enrichResolved(BuilderForm $form, array $payload, array $clientResolved = []): array
     {
-        unset($clientResolved); // never trusted
+        unset($clientResolved);
         $resolved = [];
 
         foreach ($form->fields() as $field) {
@@ -196,6 +215,12 @@ final class FormSubmissionService
 
             $name = (string) $field['name'];
             $mode = (string) ($field['data_source_mode'] ?? '');
+            $type = (string) ($field['type'] ?? '');
+
+            // Verify fields default to lookup mode when a data source is set.
+            if ($mode === '' && $type === 'verify' && filled($field['data_source'] ?? null)) {
+                $mode = 'lookup';
+            }
 
             if (! in_array($mode, ['lookup', 'options', 'search'], true)) {
                 continue;
@@ -205,7 +230,6 @@ final class FormSubmissionService
                 continue;
             }
 
-            // Always re-fetch from the data source using the submitted value.
             $rows = $this->dataSources->resolveForField($field, [
                 'value' => $payload[$name],
                 'query' => $payload[$name],
@@ -234,17 +258,25 @@ final class FormSubmissionService
         SubmissionStatus $status,
         array $meta,
     ): BuilderFormSubmission {
-        return BuilderFormSubmission::query()->create([
-            'form_id' => $form->getKey(),
-            'status' => $status,
-            'payload' => $payload,
-            'resolved' => $resolved,
-            'check_log' => $checkLog,
-            'locale' => $meta['locale'] ?? null,
-            'page_path' => isset($meta['page_path']) ? mb_substr((string) $meta['page_path'], 0, 255) : null,
-            'ip_hash' => isset($meta['ip']) ? hash('sha256', (string) $meta['ip']) : null,
-            'user_agent' => isset($meta['user_agent']) ? mb_substr((string) $meta['user_agent'], 0, 512) : null,
-        ]);
+        return DB::transaction(function () use ($form, $payload, $resolved, $checkLog, $status, $meta): BuilderFormSubmission {
+            $next = ((int) BuilderFormSubmission::query()
+                ->where('form_id', $form->getKey())
+                ->lockForUpdate()
+                ->max('submission_number')) + 1;
+
+            return BuilderFormSubmission::query()->create([
+                'form_id' => $form->getKey(),
+                'submission_number' => $next,
+                'status' => $status,
+                'payload' => $payload,
+                'resolved' => $resolved,
+                'check_log' => $checkLog,
+                'locale' => $meta['locale'] ?? null,
+                'page_path' => isset($meta['page_path']) ? mb_substr((string) $meta['page_path'], 0, 255) : null,
+                'ip_hash' => isset($meta['ip']) ? hash('sha256', (string) $meta['ip']) : null,
+                'user_agent' => isset($meta['user_agent']) ? mb_substr((string) $meta['user_agent'], 0, 512) : null,
+            ]);
+        });
     }
 
     /**

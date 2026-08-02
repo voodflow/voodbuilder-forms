@@ -51,13 +51,26 @@
       el = document.createElement('input');
       el.type = 'checkbox';
       el.value = '1';
+    } else if (type === 'file') {
+      el = document.createElement('input');
+      el.type = 'file';
+    } else if (type === 'verify') {
+      el = document.createElement('input');
+      el.type = 'text';
+      el.autocomplete = 'off';
+    } else if (type === 'datetime') {
+      el = document.createElement('input');
+      el.type = 'datetime-local';
+    } else if (type === 'date') {
+      el = document.createElement('input');
+      el.type = 'date';
     } else {
       el = document.createElement('input');
       el.type = type === 'search' ? 'search' : (type || 'text');
     }
     el.name = field.name;
     el.id = 'vb-form-' + field.name;
-    if (field.placeholder && type !== 'select' && type !== 'checkbox') el.placeholder = field.placeholder;
+    if (field.placeholder && type !== 'select' && type !== 'checkbox' && type !== 'file') el.placeholder = field.placeholder;
     if (field.required) el.required = true;
     el.className = 'vb-form-control';
     return el;
@@ -73,15 +86,36 @@
   }
 
   function buildFieldEl(field) {
+    var type = field.type || 'text';
     var wrap = document.createElement('div');
     wrap.className = 'vb-form-field vb-form-field--' + widthAttr(field.width || 'full');
     wrap.setAttribute('data-vb-field', field.name);
-    wrap.setAttribute('data-vb-field-type', field.type || 'text');
+    wrap.setAttribute('data-vb-field-type', type);
     if (field.step) wrap.setAttribute('data-vb-field-step', field.step);
     if (field.data_source) wrap.setAttribute('data-vb-data-source', field.data_source);
     if (field.data_source_mode) wrap.setAttribute('data-vb-data-source-mode', field.data_source_mode);
+    if (field.visibility) {
+      wrap.setAttribute('data-vb-visibility-mode', (field.visibility.mode || 'always'));
+      wrap.setAttribute('data-vb-visibility', JSON.stringify(field.visibility));
+    }
 
-    if (field.type !== 'checkbox') {
+    if (type === 'heading') {
+      var h = document.createElement('h3');
+      h.className = 'vb-form-heading';
+      h.textContent = field.label || field.name;
+      wrap.appendChild(h);
+      return wrap;
+    }
+
+    if (type === 'html') {
+      var html = document.createElement('div');
+      html.className = 'vb-form-html';
+      html.textContent = field.default || field.help || '';
+      wrap.appendChild(html);
+      return wrap;
+    }
+
+    if (type !== 'checkbox' && type !== 'hidden') {
       var label = document.createElement('label');
       label.htmlFor = 'vb-form-' + field.name;
       label.className = 'vb-form-label';
@@ -97,17 +131,54 @@
 
     var input = buildInput(field);
     input.className = 'vb-form-control';
-    if (field.type === 'checkbox') {
+    if (type === 'checkbox') {
       var cbLabel = document.createElement('label');
       cbLabel.className = 'vb-form-check';
       cbLabel.appendChild(input);
       cbLabel.appendChild(document.createTextNode(' ' + (field.label || field.name)));
       wrap.appendChild(cbLabel);
+    } else if (type === 'verify') {
+      var row = document.createElement('div');
+      row.className = 'vb-form-verify';
+      row.appendChild(input);
+      var vbtn = document.createElement('button');
+      vbtn.type = 'button';
+      vbtn.className = 'vb-form-btn vb-form-btn--ghost';
+      vbtn.setAttribute('data-vb-verify-field', field.name);
+      vbtn.setAttribute('data-vb-verify-run-checks', field.verify_run_checks === false ? '0' : '1');
+      vbtn.textContent = field.verify_label || 'Check';
+      row.appendChild(vbtn);
+      wrap.appendChild(row);
+      var status = document.createElement('p');
+      status.className = 'vb-form-verify-status';
+      status.setAttribute('data-vb-verify-status', field.name);
+      status.hidden = true;
+      wrap.appendChild(status);
+    } else if (type === 'radio') {
+      var radios = document.createElement('div');
+      radios.className = 'vb-form-radios';
+      radios.setAttribute('role', 'radiogroup');
+      (field.options || []).forEach(function (opt, i) {
+        if (!opt || typeof opt !== 'object') return;
+        var rl = document.createElement('label');
+        rl.className = 'vb-form-check';
+        var ri = document.createElement('input');
+        ri.type = 'radio';
+        ri.name = field.name;
+        ri.value = opt.value;
+        ri.id = 'vb-form-' + field.name + '-' + i;
+        ri.className = 'vb-form-control';
+        if (field.required) ri.required = true;
+        rl.appendChild(ri);
+        rl.appendChild(document.createTextNode(' ' + (opt.label || opt.value)));
+        radios.appendChild(rl);
+      });
+      wrap.appendChild(radios);
     } else {
       wrap.appendChild(input);
     }
 
-    if (field.help) {
+    if (field.help && type !== 'html') {
       var help = document.createElement('p');
       help.className = 'vb-form-help';
       help.textContent = field.help;
@@ -318,19 +389,77 @@
     var msg = form.querySelector('[data-vb-form-message]') || form.querySelector('.vb-form-message');
     var btn = form.querySelector('button[type="submit"]');
 
+    function fieldValue(name) {
+      var els = form.elements[name];
+      if (!els) return '';
+      if (els.length && els[0] && els[0].type === 'radio') {
+        for (var i = 0; i < els.length; i++) {
+          if (els[i].checked) return els[i].value;
+        }
+        return '';
+      }
+      if (els.type === 'checkbox') return !!els.checked;
+      return els.value;
+    }
+
     async function collectPayload() {
       var payload = {};
       (schema.fields || []).forEach(function (field) {
-        var el = form.elements[field.name];
-        if (!el) return;
-        payload[field.name] = el.type === 'checkbox' ? !!el.checked : el.value;
+        if (!field || !field.name) return;
+        if (field.type === 'heading' || field.type === 'html') return;
+        payload[field.name] = fieldValue(field.name);
       });
       return payload;
+    }
+
+    function evalVisibilityRule(rule, payload) {
+      if (!rule || !rule.field) return true;
+      var actual = payload[rule.field];
+      var expected = rule.value;
+      var op = String(rule.operator || 'eq').toLowerCase();
+      if (op === 'is_empty') return !actual && actual !== 0;
+      if (op === 'is_not_empty') return !!(actual || actual === 0);
+      var left = String(actual == null ? '' : actual);
+      var right = String(expected == null ? '' : expected);
+      if (op === 'eq' || op === '=' || op === 'equals') return left === right;
+      if (op === 'neq' || op === '!=') return left !== right;
+      if (op === 'contains') return left.toLowerCase().indexOf(right.toLowerCase()) !== -1;
+      return left === right;
+    }
+
+    function applyVisibility(payload) {
+      (schema.fields || []).forEach(function (field) {
+        if (!field || !field.name) return;
+        var wrap = form.querySelector('[data-vb-field="' + field.name + '"]');
+        if (!wrap) return;
+        var vis = field.visibility || {};
+        var mode = vis.mode || wrap.getAttribute('data-vb-visibility-mode') || 'always';
+        if (mode === 'always' || !mode) {
+          wrap.classList.remove('is-hidden');
+          return;
+        }
+        var rules = Array.isArray(vis.rules) ? vis.rules : [];
+        if (!rules.length) {
+          try {
+            var raw = wrap.getAttribute('data-vb-visibility');
+            var parsed = raw ? JSON.parse(raw) : null;
+            if (parsed && Array.isArray(parsed.rules)) rules = parsed.rules;
+          } catch (e) {}
+        }
+        var logic = (vis.logic || 'and') === 'or' ? 'or' : 'and';
+        var results = rules.map(function (r) { return evalVisibilityRule(r, payload); });
+        var matched = results.length === 0 ? true : (logic === 'or'
+          ? results.some(Boolean)
+          : results.every(Boolean));
+        var visible = mode === 'when' ? matched : (mode === 'unless' ? !matched : true);
+        wrap.classList.toggle('is-hidden', !visible);
+      });
     }
 
     async function runChecks(changedField) {
       if (!endpoints.check) return;
       var payload = await collectPayload();
+      applyVisibility(payload);
       var result = await api(endpoints.check, {
         payload: payload,
         resolved: resolved,
@@ -355,11 +484,23 @@
       }
     }
 
+    collectPayload().then(applyVisibility);
+
+    form.addEventListener('change', function () {
+      collectPayload().then(applyVisibility);
+    });
+    form.addEventListener('input', function () {
+      collectPayload().then(applyVisibility);
+    });
+
     (schema.fields || []).forEach(function (field) {
       var mode = field.data_source_mode;
-      if (!mode || !field.data_source) return;
+      if ((!mode || !field.data_source) && field.type !== 'verify') return;
       var input = form.elements[field.name];
-      if (!input) return;
+      if (!input || input.tagName === 'BUTTON') return;
+      // Skip auto-lookup for verify fields — user presses the button.
+      if (field.type === 'verify') return;
+      if (!mode || !field.data_source) return;
 
       var runLookup = async function (query, value) {
         var result = await api(endpoints.lookup, {
@@ -409,6 +550,38 @@
           };
         }
         await runChecks(field.name);
+      });
+    });
+
+    form.querySelectorAll('[data-vb-verify-field]').forEach(function (vbtn) {
+      vbtn.addEventListener('click', async function () {
+        var fieldName = vbtn.getAttribute('data-vb-verify-field');
+        if (!fieldName) return;
+        var verifyUrl = endpoints.verify || (endpoints.lookup ? String(endpoints.lookup).replace(/\/lookup$/, '/verify') : null);
+        if (!verifyUrl) return;
+        var input = form.elements[fieldName];
+        var status = form.querySelector('[data-vb-verify-status="' + fieldName + '"]');
+        vbtn.disabled = true;
+        var payload = await collectPayload();
+        var result = await api(verifyUrl, {
+          field: fieldName,
+          value: input ? input.value : '',
+          payload: payload,
+          run_checks: vbtn.getAttribute('data-vb-verify-run-checks') !== '0',
+          page_path: window.location.pathname,
+        });
+        if (result.data.resolved) resolved = Object.assign(resolved, result.data.resolved);
+        if (status) {
+          status.hidden = false;
+          status.textContent = result.data.message || (result.ok ? 'OK' : 'Error');
+          status.dataset.state = result.ok ? 'ok' : 'error';
+        }
+        if (msg && result.data.blocked) {
+          msg.hidden = false;
+          msg.textContent = result.data.message || 'Blocked';
+          msg.dataset.state = 'blocked';
+        }
+        vbtn.disabled = false;
       });
     });
 
@@ -474,6 +647,12 @@
     var endpoints = envelope.endpoints || {};
     if (!endpoints.action && endpoints.submit) {
       endpoints.action = String(endpoints.submit).replace(/\/submit$/, '/action');
+    }
+    if (!endpoints.verify && endpoints.submit) {
+      endpoints.verify = String(endpoints.submit).replace(/\/submit$/, '/verify');
+    }
+    if (!endpoints.upload && endpoints.submit) {
+      endpoints.upload = String(endpoints.submit).replace(/\/submit$/, '/upload');
     }
 
     var form = mount.querySelector('form.vb-form');

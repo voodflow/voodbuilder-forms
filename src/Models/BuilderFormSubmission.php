@@ -17,6 +17,7 @@ class BuilderFormSubmission extends Model
 
     protected $fillable = [
         'form_id',
+        'submission_number',
         'status',
         'payload',
         'resolved',
