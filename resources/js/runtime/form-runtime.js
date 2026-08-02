@@ -12,15 +12,6 @@
     return el ? el.getAttribute('content') : '';
   }
 
-  function widthClass(width) {
-    switch (width) {
-      case 'half': return 'col-span-12 md:col-span-6';
-      case 'third': return 'col-span-12 md:col-span-4';
-      case 'two_thirds': return 'col-span-12 md:col-span-8';
-      default: return 'col-span-12';
-    }
-  }
-
   async function api(url, body) {
     var res = await fetch(url, {
       method: 'POST',
@@ -62,73 +53,167 @@
       el.value = '1';
     } else {
       el = document.createElement('input');
-      el.type = type === 'search' ? 'search' : type;
+      el.type = type === 'search' ? 'search' : (type || 'text');
     }
     el.name = field.name;
     el.id = 'vb-form-' + field.name;
     if (field.placeholder && type !== 'select' && type !== 'checkbox') el.placeholder = field.placeholder;
     if (field.required) el.required = true;
-    el.className = 'vb-form-control w-full rounded-lg border border-vp-divider bg-vp-bg px-3 py-2 text-sm';
+    el.className = 'vb-form-control';
     return el;
   }
 
+  function widthAttr(width) {
+    switch (width) {
+      case 'half': return 'half';
+      case 'third': return 'third';
+      case 'two_thirds': return 'two_thirds';
+      default: return 'full';
+    }
+  }
+
+  function buildFieldEl(field) {
+    var wrap = document.createElement('div');
+    wrap.className = 'vb-form-field vb-form-field--' + widthAttr(field.width || 'full');
+    wrap.setAttribute('data-vb-field', field.name);
+    wrap.setAttribute('data-vb-field-type', field.type || 'text');
+    if (field.step) wrap.setAttribute('data-vb-field-step', field.step);
+    if (field.data_source) wrap.setAttribute('data-vb-data-source', field.data_source);
+    if (field.data_source_mode) wrap.setAttribute('data-vb-data-source-mode', field.data_source_mode);
+
+    if (field.type !== 'checkbox') {
+      var label = document.createElement('label');
+      label.htmlFor = 'vb-form-' + field.name;
+      label.className = 'vb-form-label';
+      label.textContent = field.label || field.name;
+      if (field.required) {
+        var star = document.createElement('span');
+        star.className = 'vb-form-req';
+        star.textContent = ' *';
+        label.appendChild(star);
+      }
+      wrap.appendChild(label);
+    }
+
+    var input = buildInput(field);
+    input.className = 'vb-form-control';
+    if (field.type === 'checkbox') {
+      var cbLabel = document.createElement('label');
+      cbLabel.className = 'vb-form-check';
+      cbLabel.appendChild(input);
+      cbLabel.appendChild(document.createTextNode(' ' + (field.label || field.name)));
+      wrap.appendChild(cbLabel);
+    } else {
+      wrap.appendChild(input);
+    }
+
+    if (field.help) {
+      var help = document.createElement('p');
+      help.className = 'vb-form-help';
+      help.textContent = field.help;
+      wrap.appendChild(help);
+    }
+
+    return wrap;
+  }
+
+  function appendFields(container, fields) {
+    (fields || []).forEach(function (field) {
+      if (!field || !field.name) return;
+      container.appendChild(buildFieldEl(field));
+    });
+  }
+
   function buildFormFromSchema(schema, endpoints) {
+    var settings = schema.settings || {};
+    var navigation = settings.navigation || 'none';
+    var steps = Array.isArray(schema.steps) ? schema.steps : [];
+    var actions = Array.isArray(schema.actions) ? schema.actions : [];
+    var fields = Array.isArray(schema.fields) ? schema.fields : [];
+    var useNav = (navigation === 'steps' || navigation === 'tabs') && steps.length > 0;
+
     var form = document.createElement('form');
-    form.className = 'vb-form vb-gjs-form grid grid-cols-12 gap-4 text-left';
+    form.className = 'vb-form vb-gjs-form';
     form.method = 'post';
     form.action = endpoints.submit || '#';
     form.noValidate = true;
+    form.setAttribute('data-vb-form-nav', useNav ? navigation : 'none');
 
-    var settings = schema.settings || {};
     if (settings.intro_text) {
       var intro = document.createElement('div');
-      intro.className = 'vb-form-intro col-span-12 text-sm text-vp-text-2';
+      intro.className = 'vb-form-intro';
       intro.textContent = settings.intro_text;
       form.appendChild(intro);
     }
 
-    (schema.fields || []).forEach(function (field) {
-      var wrap = document.createElement('div');
-      wrap.className = 'vb-form-field ' + widthClass(field.width || 'full');
-      wrap.dataset.vbField = field.name;
-      wrap.dataset.vbFieldType = field.type || 'text';
-      if (field.data_source) wrap.dataset.vbDataSource = field.data_source;
-      if (field.data_source_mode) wrap.dataset.vbDataSourceMode = field.data_source_mode;
-
-      if (field.type !== 'checkbox') {
-        var label = document.createElement('label');
-        label.htmlFor = 'vb-form-' + field.name;
-        label.className = 'vb-form-label mb-1 block text-sm font-medium';
-        label.textContent = field.label || field.name;
-        if (field.required) {
-          var star = document.createElement('span');
-          star.className = 'text-red-500';
-          star.textContent = ' *';
-          label.appendChild(star);
-        }
-        wrap.appendChild(label);
-      }
-
-      var input = buildInput(field);
-      if (field.type === 'checkbox') {
-        var cbLabel = document.createElement('label');
-        cbLabel.className = 'inline-flex items-center gap-2 text-sm';
-        cbLabel.appendChild(input);
-        cbLabel.appendChild(document.createTextNode(' ' + (field.label || field.name)));
-        wrap.appendChild(cbLabel);
+    if (useNav) {
+      if (navigation === 'tabs') {
+        var tablist = document.createElement('div');
+        tablist.className = 'vb-form-tabs';
+        tablist.setAttribute('role', 'tablist');
+        steps.forEach(function (step, i) {
+          if (!step || !step.id) return;
+          var tab = document.createElement('button');
+          tab.type = 'button';
+          tab.className = 'vb-form-tab' + (i === 0 ? ' is-active' : '');
+          tab.setAttribute('role', 'tab');
+          tab.setAttribute('data-vb-form-tab', step.id);
+          tab.textContent = step.label || step.id;
+          tablist.appendChild(tab);
+        });
+        form.appendChild(tablist);
       } else {
-        wrap.appendChild(input);
+        var ol = document.createElement('ol');
+        ol.className = 'vb-form-steps';
+        steps.forEach(function (step, i) {
+          if (!step || !step.id) return;
+          var li = document.createElement('li');
+          li.className = 'vb-form-step' + (i === 0 ? ' is-active' : '');
+          li.setAttribute('data-vb-form-step-label', step.id);
+          var idx = document.createElement('span');
+          idx.className = 'vb-form-step__index';
+          idx.textContent = String(i + 1);
+          li.appendChild(idx);
+          li.appendChild(document.createTextNode(' ' + (step.label || step.id)));
+          ol.appendChild(li);
+        });
+        form.appendChild(ol);
       }
 
-      if (field.help) {
-        var help = document.createElement('p');
-        help.className = 'vb-form-help mt-1 text-xs text-vp-text-2';
-        help.textContent = field.help;
-        wrap.appendChild(help);
-      }
+      steps.forEach(function (step, i) {
+        if (!step || !step.id) return;
+        var panel = document.createElement('div');
+        panel.className = 'vb-form-panel vb-form-grid';
+        panel.setAttribute('data-vb-form-panel', step.id);
+        if (i !== 0) panel.hidden = true;
+        if (step.description) {
+          var desc = document.createElement('div');
+          desc.className = 'vb-form-panel__desc';
+          desc.textContent = step.description;
+          panel.appendChild(desc);
+        }
+        appendFields(panel, fields.filter(function (f) {
+          return f && String(f.step || '') === String(step.id);
+        }));
+        form.appendChild(panel);
+      });
 
-      form.appendChild(wrap);
-    });
+      var orphans = fields.filter(function (f) {
+        return f && f.name && !f.step;
+      });
+      if (orphans.length) {
+        var orphanPanel = document.createElement('div');
+        orphanPanel.className = 'vb-form-panel vb-form-grid';
+        orphanPanel.setAttribute('data-vb-form-panel', '__default__');
+        appendFields(orphanPanel, orphans);
+        form.appendChild(orphanPanel);
+      }
+    } else {
+      var grid = document.createElement('div');
+      grid.className = 'vb-form-grid';
+      appendFields(grid, fields);
+      form.appendChild(grid);
+    }
 
     if (settings.honeypot !== false) {
       var hp = document.createElement('input');
@@ -136,34 +221,97 @@
       hp.name = settings.honeypot_field || '_gotcha';
       hp.tabIndex = -1;
       hp.autocomplete = 'off';
-      hp.style.cssText = 'position:absolute;left:-9999px';
+      hp.setAttribute('aria-hidden', 'true');
+      hp.className = 'vb-form-honeypot';
       form.appendChild(hp);
     }
 
     var msg = document.createElement('div');
-    msg.className = 'vb-form-message col-span-12 text-sm';
+    msg.className = 'vb-form-message';
     msg.hidden = true;
     msg.setAttribute('data-vb-form-message', '');
     form.appendChild(msg);
 
-    var actions = document.createElement('div');
-    actions.className = 'vb-form-actions col-span-12';
+    var actionsWrap = document.createElement('div');
+    actionsWrap.className = 'vb-form-actions';
+
+    actions.forEach(function (action) {
+      if (!action || !action.id) return;
+      var ab = document.createElement('button');
+      ab.type = 'button';
+      ab.className = 'vb-form-btn vb-form-btn--ghost';
+      ab.setAttribute('data-vb-form-action', action.id);
+      ab.textContent = action.label || action.id;
+      actionsWrap.appendChild(ab);
+    });
+
+    var multiStep = useNav && navigation === 'steps' && steps.length > 1;
+    if (multiStep) {
+      var prev = document.createElement('button');
+      prev.type = 'button';
+      prev.className = 'vb-form-btn vb-form-btn--ghost';
+      prev.setAttribute('data-vb-form-prev', '');
+      prev.hidden = true;
+      prev.textContent = 'Back';
+      actionsWrap.appendChild(prev);
+
+      var next = document.createElement('button');
+      next.type = 'button';
+      next.className = 'vb-form-btn vb-form-btn--primary';
+      next.setAttribute('data-vb-form-next', '');
+      next.textContent = 'Continue';
+      actionsWrap.appendChild(next);
+    }
+
     var btn = document.createElement('button');
     btn.type = 'submit';
-    btn.className = 'vb-form-submit inline-flex items-center rounded-lg bg-vp-brand-3 px-5 py-2.5 text-sm font-medium text-white';
+    btn.className = 'vb-form-btn vb-form-btn--primary vb-form-submit';
     btn.textContent = settings.submit_label || 'Submit';
-    actions.appendChild(btn);
-    form.appendChild(actions);
+    if (multiStep) btn.hidden = true;
+    actionsWrap.appendChild(btn);
+    form.appendChild(actionsWrap);
 
     if (settings.outro_text) {
       var outro = document.createElement('div');
-      outro.className = 'vb-form-outro col-span-12 text-sm text-vp-text-2';
+      outro.className = 'vb-form-outro';
       outro.textContent = settings.outro_text;
       form.appendChild(outro);
     }
 
     return form;
   }
+
+  function formHasRenderableFields(form) {
+    return !!(form && (
+      form.querySelector('.vb-form-field') ||
+      form.querySelector('[data-vb-field]')
+    ));
+  }
+
+  function schemaWantsNavigation(schema) {
+    var settings = schema.settings || {};
+    var navigation = settings.navigation || 'none';
+    var steps = Array.isArray(schema.steps) ? schema.steps : [];
+    return (navigation === 'steps' || navigation === 'tabs') && steps.length > 0;
+  }
+
+  function formHasNavigation(form) {
+    return !!(form && form.querySelector('[data-vb-form-panel], [data-vb-form-tab], [data-vb-form-step-label]'));
+  }
+
+  function shouldRebuildForm(form, schema) {
+    // Never destroy a good server-rendered stepped/tabs form (avoids flash → flat).
+    if (form && formHasNavigation(form) && formHasRenderableFields(form)) {
+      return false;
+    }
+    if (!form) return true;
+    if (!formHasRenderableFields(form)) return true;
+    // Stale baked HTML: schema is stepped/tabs but markup is a flat single page.
+    if (schemaWantsNavigation(schema) && !formHasNavigation(form)) return true;
+    return false;
+  }
+
+  var SCOPED_CSS = '<style data-vb-forms-css>.vb-form{display:block;width:100%;box-sizing:border-box;color:#0f172a;font-size:14px;line-height:1.45}.vb-form *,.vb-form *::before,.vb-form *::after{box-sizing:border-box}.vb-form-grid{display:flex;flex-wrap:wrap;gap:1rem;margin:0}.vb-form-field{width:100%;min-width:0}.vb-form-field--half{width:calc(50% - .5rem)}.vb-form-field--third{width:calc(33.333% - .67rem)}.vb-form-field--two_thirds{width:calc(66.666% - .34rem)}@media (max-width:720px){.vb-form-field--half,.vb-form-field--third,.vb-form-field--two_thirds{width:100%}}.vb-form-label{display:block;margin:0 0 .35rem;font-weight:600}.vb-form-req{color:#ef4444}.vb-form-control{display:block;width:100%;border:1px solid #cbd5e1;border-radius:.5rem;background:#fff;padding:.55rem .75rem;font:inherit;color:inherit}.vb-form-help,.vb-form-panel__desc{margin:.35rem 0 0;font-size:12px;color:#64748b}.vb-form-intro,.vb-form-outro{margin:0 0 1rem;color:#475569}.vb-form-actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.25rem;align-items:center}.vb-form-btn{appearance:none;border:0;border-radius:.5rem;padding:.6rem 1.1rem;font:inherit;font-weight:600;cursor:pointer}.vb-form-btn--primary{background:#0284c7;color:#fff}.vb-form-btn--ghost{background:#e2e8f0;color:#0f172a}.vb-form-message{margin-top:.75rem;font-size:13px}.vb-form-message[data-state="ok"]{color:#15803d}.vb-form-message[data-state="error"],.vb-form-message[data-state="blocked"]{color:#b91c1c}.vb-form-honeypot{position:absolute!important;left:-9999px!important}.vb-form-tabs{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 1rem}.vb-form-tab{appearance:none;border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:.4rem .9rem;cursor:pointer;font:inherit}.vb-form-tab.is-active{background:#0284c7;border-color:#0284c7;color:#fff}.vb-form-steps{display:flex;flex-wrap:wrap;gap:.75rem;list-style:none;margin:0 0 1rem;padding:0}.vb-form-step{display:flex;align-items:center;gap:.4rem;color:#64748b;font-size:13px}.vb-form-step.is-active{color:#0284c7;font-weight:600}.vb-form-step__index{display:inline-flex;width:1.4rem;height:1.4rem;align-items:center;justify-content:center;border-radius:999px;background:#e2e8f0;font-size:12px}.vb-form-step.is-active .vb-form-step__index{background:#0284c7;color:#fff}.vb-form-check{display:inline-flex;align-items:center;gap:.5rem}</style>';
 
   function wireForm(form, schema, endpoints) {
     var resolved = {};
@@ -329,11 +477,18 @@
     }
 
     var form = mount.querySelector('form.vb-form');
-    var needsRebuild = !form || !form.querySelector('.vb-form-field');
-    if (needsRebuild) {
+    if (shouldRebuildForm(form, schema)) {
+      var existingCss = mount.querySelector('style[data-vb-forms-css]');
       form = buildFormFromSchema(schema, endpoints);
       mount.innerHTML = '';
+      if (existingCss) {
+        mount.appendChild(existingCss);
+      } else {
+        mount.insertAdjacentHTML('afterbegin', SCOPED_CSS);
+      }
       mount.appendChild(form);
+    } else if (form && schemaWantsNavigation(schema)) {
+      form.setAttribute('data-vb-form-nav', (schema.settings && schema.settings.navigation) || 'steps');
     }
 
     wireForm(form, schema, endpoints);
