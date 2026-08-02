@@ -24,6 +24,24 @@ php artisan vendor:publish --tag=voodbuilder-forms-assets
 ])
 ```
 
+## Voodflow nodes
+
+Forms registers three workflow nodes when Voodflow is present:
+
+| Node | Role |
+|------|------|
+| Form Gate | Branch on payload/resolved meta (`true` / `false`) |
+| Form Lookup | Resolve a Forms data source |
+| Save Form Submission | Create/update a submission row |
+
+UI follows the same React pattern as vtuts/vdocs (`components/*.jsx` + `voodflow:build-node`):
+
+```bash
+php artisan voodflow:build-node FormGateNode
+php artisan voodflow:build-node FormLookupNode
+php artisan voodflow:build-node FormSaveSubmissionNode
+```
+
 ## Admin fill + visibility
 
 On each form (General tab):
