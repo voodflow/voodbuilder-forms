@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "author": "Voodbuilder Forms",
     "description": "Create or update a Forms submission (e.g. mark processed after mail/document)",
-    "category": "forms",
+    "category": "integration",
     "tier": "PLUGIN",
     "display": {
         "iconType": "heroicon",

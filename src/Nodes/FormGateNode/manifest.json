@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "author": "Voodbuilder Forms",
     "description": "Branch on form payload / resolved lookup meta (access-level gates, etc.)",
-    "category": "forms",
+    "category": "integration",
     "tier": "PLUGIN",
     "display": {
         "iconType": "heroicon",

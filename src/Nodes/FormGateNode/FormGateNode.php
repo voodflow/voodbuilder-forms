@@ -41,8 +41,8 @@ class FormGateNode extends AbstractNode
             'tier' => 'PLUGIN',
             'color' => 'amber',
             'icon' => 'heroicon-o-shield-check',
-            'group' => 'Forms',
-            'category' => 'forms',
+            'group' => 'Integrations',
+            'category' => 'integration',
             'description' => 'Gate workflow on form payload / resolved lookup meta',
             'positioning' => [
                 'input' => true,

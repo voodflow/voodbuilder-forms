@@ -41,8 +41,8 @@ class FormSaveSubmissionNode extends AbstractNode
             'tier' => 'PLUGIN',
             'color' => 'emerald',
             'icon' => 'heroicon-o-archive-box',
-            'group' => 'Forms',
-            'category' => 'forms',
+            'group' => 'Integrations',
+            'category' => 'integration',
             'description' => 'Create or update a Forms submission record',
             'positioning' => [
                 'input' => true,

@@ -38,8 +38,8 @@ class FormLookupNode extends AbstractNode
             'tier' => 'PLUGIN',
             'color' => 'sky',
             'icon' => 'heroicon-o-magnifying-glass',
-            'group' => 'Forms',
-            'category' => 'forms',
+            'group' => 'Integrations',
+            'category' => 'integration',
             'description' => 'Lookup options/records via a Forms data source',
             'positioning' => [
                 'input' => true,
