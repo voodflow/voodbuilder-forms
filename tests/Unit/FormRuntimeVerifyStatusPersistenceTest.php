@@ -61,5 +61,15 @@ final class FormRuntimeVerifyStatusPersistenceTest extends TestCase
             $source,
             'Visibility rules must read resolved.* paths after verify meta-fill.',
         );
+        $this->assertStringContainsString(
+            'clearStaleCheckErrors',
+            $source,
+            'Passing checks (bypass OR) must clear stale blocking field errors.',
+        );
+        $this->assertStringContainsString(
+            'panel && panel.hidden',
+            $source,
+            'Clear-on-hide must not wipe values when the step panel is inactive.',
+        );
     }
 }

@@ -1,0 +1,75 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Voodflow\Vforms\Tests\Unit;
+
+use PHPUnit\Framework\TestCase;
+use Voodflow\Vforms\Support\FormComposableArchitecture;
+use Voodflow\Vforms\Support\FormSchemaDefaults;
+use Voodflow\Vforms\Support\VisibilityEngine;
+
+/**
+ * Bypass clear-on-hide / after-submit contracts (runtime JS + schema defaults).
+ */
+final class FormRuntimeBypassAndAfterSubmitTest extends TestCase
+{
+    public function test_runtime_skips_clear_when_panel_hidden(): void
+    {
+        $path = dirname(__DIR__, 2).'/resources/js/runtime/form-runtime.js';
+        $this->assertFileExists($path);
+        $source = (string) file_get_contents($path);
+
+        $this->assertStringContainsString('panel && panel.hidden', $source);
+        $this->assertStringContainsString('clearStaleCheckErrors', $source);
+        $this->assertStringContainsString('resetFormAfterSubmit', $source);
+        $this->assertStringContainsString('lockFormAfterSubmit', $source);
+        $this->assertStringContainsString("after_submit) || 'reset'", $source);
+        $this->assertStringContainsString("strategy === 'lock'", $source);
+        $this->assertStringContainsString('_vformsShowStep', $source);
+        $this->assertStringContainsString("t.type === 'checkbox'", $source);
+        $this->assertStringContainsString('runChecks(t.name)', $source);
+    }
+
+    public function test_schema_defaults_after_submit_reset(): void
+    {
+        $settings = FormSchemaDefaults::settings();
+        $this->assertSame(FormComposableArchitecture::AFTER_SUBMIT_RESET, $settings['after_submit']);
+        $this->assertSame('reset', FormComposableArchitecture::AFTER_SUBMIT_RESET);
+        $this->assertSame('lock', FormComposableArchitecture::AFTER_SUBMIT_LOCK);
+    }
+
+    public function test_visibility_keeps_bypass_applicable_with_resolved_meta(): void
+    {
+        $engine = new VisibilityEngine;
+        $field = [
+            'name' => 'continue_anyway',
+            'type' => 'checkbox',
+            'visibility' => [
+                'mode' => 'when',
+                'logic' => 'and',
+                'rules' => [
+                    ['field' => 'resolved.student_matricola.meta.training_valid', 'operator' => 'is_not_null', 'value' => null],
+                    ['field' => 'resolved.student_matricola.meta.training_valid', 'operator' => 'is_false', 'value' => null],
+                ],
+            ],
+        ];
+
+        $resolvedInvalid = [
+            'student_matricola' => ['meta' => ['training_valid' => false]],
+        ];
+
+        // Empty resolved (pre-enrich) would incorrectly hide and strip the bypass.
+        $this->assertFalse($engine->isVisible($field, ['continue_anyway' => true], []));
+        $this->assertTrue($engine->isVisible($field, ['continue_anyway' => true], $resolvedInvalid));
+
+        // Simulate submit filter: keep key only when visible after enrich.
+        $input = ['continue_anyway' => true, 'student_matricola' => 'S1'];
+        $allowed = [];
+        if ($engine->isVisible($field, $input, $resolvedInvalid)) {
+            $allowed[] = 'continue_anyway';
+        }
+        $kept = array_intersect_key($input, array_flip($allowed));
+        $this->assertTrue($kept['continue_anyway']);
+    }
+}

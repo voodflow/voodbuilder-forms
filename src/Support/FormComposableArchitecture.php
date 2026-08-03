@@ -46,6 +46,12 @@ final class FormComposableArchitecture
 
     public const NAV_TABS = 'tabs';
 
+    /** Clear the form and return to the first step after success. */
+    public const AFTER_SUBMIT_RESET = 'reset';
+
+    /** Keep the current view; disable submit, back, and inputs. */
+    public const AFTER_SUBMIT_LOCK = 'lock';
+
     /**
      * @return array<string, string>
      */
@@ -66,6 +72,17 @@ final class FormComposableArchitecture
             self::NAV_NONE => FormsLang::get('fields.nav_none', 'Single page'),
             self::NAV_STEPS => FormsLang::get('fields.nav_steps', 'Steps (wizard)'),
             self::NAV_TABS => FormsLang::get('fields.nav_tabs', 'Tabs'),
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function afterSubmitOptions(): array
+    {
+        return [
+            self::AFTER_SUBMIT_RESET => FormsLang::get('fields.after_submit_reset', 'Reset form (back to step 1)'),
+            self::AFTER_SUBMIT_LOCK => FormsLang::get('fields.after_submit_lock', 'Lock form (no further edits)'),
         ];
     }
 }

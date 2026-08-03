@@ -67,6 +67,8 @@ Rule B: {{fields.continue_anyway}}  is_true
 
 The checkbox value is stored in the submission payload (intentional acknowledgement). Do not use bypass to skip authentication.
 
+Toggling the bypass re-runs scoped `on_change` checks: when the OR rule passes, stale field/form errors clear and **Continue** unlocks. Navigating to later steps must keep `continue_anyway` in the client payload (step hide ≠ visibility hide).
+
 ## Progression lock (Continue / Submit)
 
 When a check fails with `on_fail: block`:

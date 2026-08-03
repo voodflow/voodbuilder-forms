@@ -103,6 +103,11 @@ return [
         'nav_steps' => 'Steps (wizard)',
         'nav_tabs' => 'Tabs',
         'submit_label' => 'Submit button label',
+        'success_message' => 'Success message',
+        'after_submit' => 'After submit',
+        'after_submit_help' => 'Reset clears the form and returns to step 1. Lock keeps the current view and disables Submit, Back, and inputs.',
+        'after_submit_reset' => 'Reset form (back to step 1)',
+        'after_submit_lock' => 'Lock form (no further edits)',
         'intro_text' => 'Intro text',
         'intro_text_help' => 'Shown above the fields. For rich layout around the form, add Text/Heading blocks in the page editor beside this form section.',
         'outro_text' => 'Outro text',
@@ -148,6 +153,7 @@ return [
         'source' => 'Source',
         'embed_token' => 'Embed token',
         'embed_origin' => 'Embed origin',
+        'embed_url' => 'Embed URL',
     ],
 
     'sections' => [

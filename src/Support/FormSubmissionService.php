@@ -60,10 +60,28 @@ final class FormSubmissionService
             ];
         }
 
-        unset($input[$honeypot], $input['_token'], $input['_resolved'], $input['resolved']);
+        unset(
+            $input[$honeypot],
+            $input['_token'],
+            $input['_resolved'],
+            $input['resolved'],
+            $input['_page_path'],
+            $input['page_path'],
+            $input['_source'],
+            $input['source'],
+            $input['_embed_token'],
+            $input['embed_token'],
+        );
+
+        // Whitelist schema fields first (no visibility). Enrich so conditional
+        // fields (e.g. continue_anyway when training_valid is false) stay in the
+        // payload for on_submit OR checks. Visibility with an empty resolved
+        // stub used to strip bypass values before gates ran.
+        $candidate = $this->knownFieldsInput($form, $input);
+        $resolved = $this->enrichResolved($form, $candidate);
 
         try {
-            $payload = $this->validate($form, $input);
+            $payload = $this->validate($form, $candidate, $resolved);
         } catch (ValidationException $e) {
             $this->analytics->track($form, 'submit_failed', null, ['reason' => 'validation'], $meta);
 
@@ -71,7 +89,7 @@ final class FormSubmissionService
                 'ok' => false,
                 'blocked' => false,
                 'submission' => null,
-                'resolved' => [],
+                'resolved' => $resolved,
                 'check_log' => [],
                 'message' => (string) ($settings['error_message'] ?? 'Validation failed.'),
                 'errors' => $e->errors(),
@@ -132,15 +150,43 @@ final class FormSubmissionService
     }
 
     /**
+     * Keep only schema field keys (ignore visibility). Used before enrich so
+     * lookups can resolve meta that visibility rules depend on.
+     *
      * @param  array<string, mixed>  $input
      * @return array<string, mixed>
      */
-    public function validate(Form $form, array $input): array
+    public function knownFieldsInput(Form $form, array $input): array
+    {
+        $known = [];
+        foreach ($form->fields() as $field) {
+            if (! is_array($field) || empty($field['name'])) {
+                continue;
+            }
+            $name = (string) $field['name'];
+            if (! preg_match('/^[a-zA-Z0-9_.-]{1,64}$/', $name)) {
+                continue;
+            }
+            $type = FormFieldType::tryFrom((string) ($field['type'] ?? 'text'));
+            if ($type?->isDisplayOnly()) {
+                continue;
+            }
+            $known[] = $name;
+        }
+
+        return array_intersect_key($input, array_flip($known));
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @param  array<string, mixed>  $resolved  Server-enriched lookup meta for visibility
+     * @return array<string, mixed>
+     */
+    public function validate(Form $form, array $input, array $resolved = []): array
     {
         $rules = [];
         $attributes = [];
         $allowed = [];
-        $resolvedStub = [];
 
         foreach ($form->fields() as $field) {
             if (! is_array($field) || empty($field['name'])) {
@@ -157,7 +203,7 @@ final class FormSubmissionService
                 continue;
             }
 
-            if (! $this->visibility->isVisible($field, $input, $resolvedStub)) {
+            if (! $this->visibility->isVisible($field, $input, $resolved)) {
                 continue;
             }
 
@@ -179,6 +225,7 @@ final class FormSubmissionService
             }));
 
             $isTags = $type === FormFieldType::Tags;
+            $isCheckbox = $type === FormFieldType::Checkbox;
 
             if ($isTags) {
                 if (! in_array('array', $fieldRules, true)) {
@@ -191,6 +238,21 @@ final class FormSubmissionService
                 }
                 $rules[$name] = $fieldRules;
                 $rules[$name.'.*'] = ['string', 'max:200'];
+                $attributes[$name] = (string) ($field['label'] ?? $name);
+
+                continue;
+            }
+
+            if ($isCheckbox) {
+                if ($fieldRules === []) {
+                    $fieldRules = ['nullable', 'boolean'];
+                } elseif (! in_array('boolean', $fieldRules, true) && ! in_array('string', $fieldRules, true)) {
+                    $fieldRules[] = 'boolean';
+                }
+                if (($field['required'] ?? false) && ! in_array('required', $fieldRules, true) && ! in_array('accepted', $fieldRules, true)) {
+                    array_unshift($fieldRules, 'accepted');
+                }
+                $rules[$name] = $fieldRules;
                 $attributes[$name] = (string) ($field['label'] ?? $name);
 
                 continue;
@@ -365,10 +427,13 @@ final class FormSubmissionService
                 ->lockForUpdate()
                 ->max('submission_number')) + 1;
 
-            return FormSubmission::query()->create([
+            $submission = FormSubmission::query()->create([
                 'form_id' => $form->getKey(),
                 'submission_number' => $next,
                 'status' => $status,
+                'source' => $meta['source'] ?? null,
+                'embed_token_id' => $meta['embed_token_id'] ?? null,
+                'embed_origin' => isset($meta['embed_origin']) ? mb_substr((string) $meta['embed_origin'], 0, 255) : null,
                 'payload' => $payload,
                 'resolved' => $resolved,
                 'check_log' => $checkLog,
@@ -377,6 +442,12 @@ final class FormSubmissionService
                 'ip_hash' => isset($meta['ip']) ? hash('sha256', (string) $meta['ip']) : null,
                 'user_agent' => isset($meta['user_agent']) ? mb_substr((string) $meta['user_agent'], 0, 512) : null,
             ]);
+
+            if (isset($meta['embed_token']) && $meta['embed_token'] instanceof \Voodflow\Vforms\Models\FormEmbedToken) {
+                $meta['embed_token']->markUsed();
+            }
+
+            return $submission;
         });
     }
 

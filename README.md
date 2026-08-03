@@ -66,7 +66,11 @@ Host apps can register more via `FieldTypeRegistry::register()`.
 
 Per-field `visibility`: `{ mode: always|when|unless, logic: and|or, rules: [{ field, operator, value }] }`.
 
-Client hides for UX; server validation skips hidden fields and never trusts client flags.
+Client hides for UX; server re-evaluates with enriched resolved meta and never trusts client flags. Applicable bypass values (e.g. `continue_anyway`) stay in the submit payload.
+
+## After submit
+
+`settings.after_submit`: `reset` (default — clear + step 1 + success message) or `lock` (disable Submit/Back/inputs).
 
 ## Notifications + analytics
 

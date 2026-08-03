@@ -21,8 +21,10 @@ use Illuminate\Support\Arr;
  *   - a dotted path into payload/resolved (`resolved.student.meta.training_valid`)
  *   - a `{{token}}` resolved against the same context as checks
  *
- * Client may hide fields for UX; submit validation still ignores hidden fields
- * and never trusts client visibility flags.
+ * Client may hide fields for UX; submit validation re-evaluates visibility with
+ * server-enriched resolved meta (never trusts client “hidden” flags). Fields that
+ * are still applicable (e.g. continue_anyway while training is invalid) stay in
+ * the payload so on_submit OR checks can see the bypass.
  */
 final class VisibilityEngine
 {

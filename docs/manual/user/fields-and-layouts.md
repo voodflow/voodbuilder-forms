@@ -46,7 +46,18 @@ Example — show a bypass checkbox only after verify when training is invalid:
 }
 ```
 
-`is_not_null` + `is_false` avoids showing the bypass before lookup (missing meta must not count as false). Unchecking or a successful re-verify hides the field again and clears the checkbox. The browser hides fields for UX; the server re-evaluates and never trusts client “hidden” flags. Hiding a bypass does not weaken other gates — checks still use their OR rules.
+`is_not_null` + `is_false` avoids showing the bypass before lookup (missing meta must not count as false). When visibility rules hide the field **on the active step** (e.g. training became valid), the runtime clears the checkbox. Hiding a field only because its **step panel** is inactive does **not** clear the value — `continue_anyway` must remain in the submit payload. The server re-evaluates visibility with enriched resolved meta and never trusts client “hidden” flags. Hiding a bypass does not weaken other gates — checks still use their OR rules.
+
+## After submit
+
+In **Settings → After submit**:
+
+| Strategy | Behaviour |
+|----------|-----------|
+| **Reset** (default) | Clear values, return to step 1, show the success message |
+| **Lock** | Stay on the current view; disable Submit, Back, and inputs; show the success message |
+
+Configure the success message text in the same Settings tab.
 
 ## Steps / tabs
 

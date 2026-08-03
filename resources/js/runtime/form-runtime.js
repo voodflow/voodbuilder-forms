@@ -57,8 +57,8 @@
     radios: 'vforms-form-radios flex flex-col gap-1.5 w-full',
     tags: 'vforms-tags flex flex-col gap-2 w-full',
     tagsChips: 'vforms-tags__chips flex flex-wrap gap-1.5 min-h-0',
-    tagsChip: 'vforms-tags__chip inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-xs',
-    tagsChipRemove: 'vforms-tags__chip-remove appearance-none border-0 bg-transparent text-inherit cursor-pointer p-0 leading-none',
+    tagsChip: 'vforms-tags__chip inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium bg-vp-gray-soft text-vp-brand-1 border border-vp-divider',
+    tagsChipRemove: 'vforms-tags__chip-remove appearance-none border-0 bg-transparent text-vp-brand-1/70 hover:text-vp-brand-1 cursor-pointer p-0 leading-none',
     tagsValues: 'vforms-tags__values hidden',
     typeahead: 'vforms-typeahead relative w-full',
     typeaheadList: 'vforms-typeahead__list absolute z-40 left-0 right-0 top-[calc(100%+0.25rem)] m-0 p-1 list-none max-h-64 overflow-auto border border-vp-divider rounded-lg bg-vp-bg-elv shadow-lg',
@@ -78,7 +78,7 @@
     comparisonEmpty: 'vforms-comparison-empty m-0 px-1 py-2 text-sm text-vp-text-2',
     comparisonListRowPass: 'vforms-comparison-row vforms-comparison-row--pass flex gap-3 items-start rounded-lg border border-green-200 bg-green-50 px-3 py-2.5 text-sm text-green-900',
     comparisonListRowFail: 'vforms-comparison-row vforms-comparison-row--fail flex gap-3 items-start rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-900',
-  };;
+  };
 
   function fieldWidthClass(width) {
     switch (width) {
@@ -173,11 +173,12 @@
     combo.setAttribute('data-vforms-tags-combobox', '');
 
     var picker = document.createElement('input');
-    picker.type = 'search';
+    picker.type = 'text';
     picker.className = TW.control;
     picker.id = 'vforms-form-' + field.name;
     picker.placeholder = field.placeholder || 'Search and add…';
     picker.autocomplete = 'off';
+    picker.setAttribute('inputmode', 'search');
     picker.setAttribute('data-vforms-tags-picker', '');
     picker.setAttribute('role', 'combobox');
     picker.setAttribute('aria-autocomplete', 'list');
@@ -767,6 +768,9 @@
 
 
   function wireForm(form, schema, endpoints, lookupMeta) {
+    if (!form || form.dataset.vformsWired === '1') return;
+    form.dataset.vformsWired = '1';
+
     var resolved = {};
     var msg = form.querySelector('[data-vforms-form-message]') || form.querySelector('.vforms-form-message');
     var btn = form.querySelector('button[type="submit"]');
@@ -1118,7 +1122,15 @@
       if (visible) {
         return;
       }
-      // Clear interactive value when hidden so a prior bypass cannot stick.
+      // Only clear when the field is on the active step panel (user saw it become
+      // inapplicable, e.g. training became valid). Off-step panels use HTML
+      // [hidden] for navigation — clearing there would wipe continue_anyway
+      // before submit while the checkbox is correctly out of view.
+      var panel = wrap.closest('[data-vforms-form-panel]');
+      if (panel && panel.hidden) {
+        return;
+      }
+      // Clear interactive value when visibility rules hide an on-step field.
       wrap.querySelectorAll('input, select, textarea').forEach(function (el) {
         if (!el || el.disabled || el.type === 'hidden' || el.type === 'file' || el.type === 'button' || el.type === 'submit') {
           return;
@@ -1129,6 +1141,75 @@
           el.value = '';
         }
       });
+    }
+
+    function clearStaleCheckErrors() {
+      form.querySelectorAll('[data-vforms-field-error], [data-vforms-verify-status]').forEach(function (el) {
+        if (el.dataset.state !== 'error') {
+          return;
+        }
+        el.hidden = true;
+        el.textContent = '';
+        el.dataset.state = '';
+        el.className = TW.fieldError;
+      });
+    }
+
+    function clearInteractiveFields() {
+      (schema.fields || []).forEach(function (field) {
+        if (!field || !field.name) return;
+        if (field.type === 'heading' || field.type === 'html' || field.type === 'comparison_list') return;
+        var tagsRoot = form.querySelector('[data-vforms-tags="' + field.name + '"]');
+        if (tagsRoot) {
+          var chipsEl = tagsRoot.querySelector('[data-vforms-tags-chips]');
+          var valuesEl = tagsRoot.querySelector('[data-vforms-tags-values]');
+          if (chipsEl) chipsEl.innerHTML = '';
+          if (valuesEl) valuesEl.innerHTML = '';
+          return;
+        }
+        var els = form.elements[field.name];
+        if (!els) return;
+        var list = els.length && !els.type ? Array.prototype.slice.call(els) : [els];
+        list.forEach(function (el) {
+          if (!el || el.disabled || el.type === 'button' || el.type === 'submit' || el.type === 'file') return;
+          if (el.type === 'checkbox' || el.type === 'radio') {
+            el.checked = false;
+          } else if (el.type === 'hidden' && el.hasAttribute('data-vforms-typeahead-value')) {
+            el.value = '';
+          } else {
+            el.value = '';
+          }
+        });
+      });
+    }
+
+    function lockFormAfterSubmit() {
+      form.dataset.vformsLocked = '1';
+      form.querySelectorAll('input, select, textarea, button').forEach(function (el) {
+        if (!el || el.getAttribute('data-vforms-honeypot') != null) return;
+        el.disabled = true;
+      });
+      setProgressionBlocked(true);
+    }
+
+    async function resetFormAfterSubmit(successText) {
+      form.dataset.vformsLocked = '0';
+      Object.keys(resolved).forEach(function (k) { delete resolved[k]; });
+      clearInteractiveFields();
+      var payload = await collectPayload();
+      applyVisibility(payload);
+      renderComparisonLists();
+      clearAllFieldErrors();
+      setProgressionBlocked(false);
+      if (typeof form._vformsShowStep === 'function') {
+        form._vformsShowStep(0);
+      }
+      form.querySelectorAll('input, select, textarea, button').forEach(function (el) {
+        if (!el || el.getAttribute('data-vforms-honeypot') != null) return;
+        if (el.hasAttribute('readonly') || el.readOnly) return;
+        el.disabled = false;
+      });
+      setFormMessage(successText || '', 'ok');
     }
 
     function applyVisibility(payload) {
@@ -1218,17 +1299,17 @@
         }
         setProgressionBlocked(true);
       } else {
-        // Do not wipe verify success next to the field — Continue / runChecks after
-        // a successful verify used to clear the green message immediately.
-        // Status is cleared on input change (stale) or the next verify click.
-        // Check errors (state=error) still clear when checks pass.
+        // Checks passed (including OR bypass): drop stale blocking field errors
+        // so “Continua comunque” unlocks Continue and clears the expired-training copy.
+        // Keep verify success (data-state=ok) until the value changes or verify re-runs.
+        clearStaleCheckErrors();
         if (changedField && !options.keepFieldStatus) {
           var statusEl = fieldErrorEl(changedField);
           var preserveVerifyOk = statusEl
             && statusEl.hasAttribute('data-vforms-verify-status')
             && !statusEl.hidden
             && statusEl.dataset.state === 'ok';
-          if (!preserveVerifyOk) {
+          if (!preserveVerifyOk && statusEl && statusEl.dataset.state !== 'ok') {
             setFieldError(changedField, '', '');
           }
         }
@@ -1256,16 +1337,24 @@
     });
 
     form.addEventListener('change', function (e) {
+      if (form.dataset.vformsLocked === '1') return;
+      var t = e.target;
+      if (!t || !t.name) return;
+      // Bypass / checkbox: re-evaluate gates for this field, clear stale errors if
+      // OR rules pass, and unlock Continue — before a delayed visibility sweep.
+      if (t.type === 'checkbox') {
+        runChecks(t.name).then(function () {
+          return collectPayload();
+        }).then(function (payload) {
+          applyVisibility(payload);
+          renderComparisonLists();
+        });
+        return;
+      }
       collectPayload().then(function (payload) {
         applyVisibility(payload);
         renderComparisonLists();
       });
-      var t = e.target;
-      if (!t || !t.name) return;
-      // Bypass / checkbox: scope to this field so later-step gates stay quiet.
-      if (t.type === 'checkbox') {
-        runChecks(t.name);
-      }
     });
     form.addEventListener('input', function (e) {
       collectPayload().then(applyVisibility);
@@ -1299,7 +1388,7 @@
       var lookupSeq = 0;
       var debounce;
       var mode = field.data_source_mode || 'options';
-      var minQueryLength = mode === 'search' ? 0 : 0;
+      var minQueryLength = mode === 'search' ? defaultMinQuery : 0;
       var maxLimit = defaultMaxLimit;
 
       function closeList() {
@@ -1325,17 +1414,25 @@
         selected.forEach(function (item) {
           var chip = document.createElement('span');
           chip.className = TW.tagsChip;
-          chip.textContent = item.label || item.value;
+          var label = document.createElement('span');
+          label.textContent = item.label || item.value;
+          chip.appendChild(label);
           var remove = document.createElement('button');
           remove.type = 'button';
           remove.className = TW.tagsChipRemove;
           remove.setAttribute('aria-label', 'Remove');
           remove.textContent = '×';
+          remove.addEventListener('mousedown', function (e) {
+            // Keep focus/search state stable; avoid blur race that clears suggestions.
+            e.preventDefault();
+          });
           remove.addEventListener('click', function () {
             selected = selected.filter(function (s) { return String(s.value) !== String(item.value); });
             syncTagsUi();
             setFieldError(field.name, '', '');
+            closeList();
             runChecks(field.name);
+            picker.focus();
           });
           chip.appendChild(remove);
           chipsEl.appendChild(chip);
@@ -1455,7 +1552,8 @@
           value: null,
           limit: maxLimit,
         });
-        if (seq !== lookupSeq) return [];
+        // Stale response — do not wipe a newer suggestion list with [].
+        if (seq !== lookupSeq) return null;
         if (result.data && result.data.meta) {
           if (typeof result.data.meta.min_query_length === 'number') {
             minQueryLength = result.data.meta.min_query_length;
@@ -1467,44 +1565,48 @@
         return (result.data && result.data.options) || [];
       }
 
-      async function refreshSuggestions(query, force) {
+      async function refreshSuggestions(query) {
         var typed = String(query == null ? picker.value : query);
         if (mode === 'options') {
           if (!cachedOptions.length) {
             cachedOptions = await fetchOptions('');
+            if (cachedOptions === null) return;
           }
           renderOptions(filterCached(typed));
           return;
         }
-        // search mode
-        if (!force && typed.trim().length < minQueryLength) {
+        // search mode: never hit the API (or show empty) below min length
+        if (typed.trim().length < minQueryLength) {
           closeList();
           return;
         }
         var options = await fetchOptions(typed.trim());
+        if (options === null) return;
         renderOptions(options);
       }
 
       if (field.data_source && mode === 'options') {
         fetchOptions('').then(function (options) {
-          cachedOptions = options;
+          if (options) cachedOptions = options;
         });
       }
 
       picker.addEventListener('focus', function () {
-        refreshSuggestions(picker.value, true);
+        if (mode === 'options' || String(picker.value || '').trim().length >= minQueryLength) {
+          refreshSuggestions(picker.value);
+        }
       });
       picker.addEventListener('input', function () {
         clearTimeout(debounce);
         debounce = setTimeout(function () {
-          refreshSuggestions(picker.value, false);
+          refreshSuggestions(picker.value);
         }, 180);
       });
       picker.addEventListener('keydown', function (e) {
         if (!listEl || listEl.hidden) {
           if (e.key === 'ArrowDown') {
             e.preventDefault();
-            refreshSuggestions(picker.value, true);
+            refreshSuggestions(picker.value);
           }
           return;
         }
@@ -1829,6 +1931,7 @@
 
     form.addEventListener('submit', async function (e) {
       e.preventDefault();
+      if (form.dataset.vformsLocked === '1') return;
       if (form.dataset.vformsBlocked === '1') {
         setFormMessage((schema.settings && schema.settings.blocked_message) || 'Blocked', 'blocked');
         return;
@@ -1841,13 +1944,21 @@
       renderComparisonLists();
       if (result.ok) {
         clearAllFieldErrors();
-        setFormMessage(result.data.message || 'OK', 'ok');
-        setProgressionBlocked(false);
+        var successText = result.data.message
+          || (schema.settings && schema.settings.success_message)
+          || 'OK';
+        var strategy = (schema.settings && schema.settings.after_submit) || 'reset';
+        if (strategy === 'lock') {
+          setFormMessage(successText, 'ok');
+          lockFormAfterSubmit();
+        } else {
+          await resetFormAfterSubmit(successText);
+        }
       } else {
         applyErrorPayload(Object.assign({}, result.data, { ok: false }), { keepSuccessMessage: true });
         if (result.data.blocked) setProgressionBlocked(true);
+        if (!result.data.blocked && btn) btn.disabled = false;
       }
-      if (!result.data.blocked && btn) btn.disabled = false;
     });
 
     form.querySelectorAll('[data-vforms-form-action]').forEach(function (actionBtn) {
@@ -1981,8 +2092,12 @@
       if (submit) submit.hidden = idx < panels.length - 1;
     }
 
-    if (prev) prev.addEventListener('click', function () { show(Math.max(0, idx - 1)); });
+    if (prev) prev.addEventListener('click', function () {
+      if (form.dataset.vformsLocked === '1') return;
+      show(Math.max(0, idx - 1));
+    });
     if (next) next.addEventListener('click', async function () {
+      if (form.dataset.vformsLocked === '1') return;
       if (next.disabled) return;
       if (typeof form._vformsEvaluateProgression === 'function') {
         next.disabled = true;
@@ -2006,6 +2121,7 @@
       }
       show(Math.min(panels.length - 1, idx + 1));
     });
+    form._vformsShowStep = show;
     show(0);
   }
 

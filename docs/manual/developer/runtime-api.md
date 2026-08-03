@@ -43,6 +43,15 @@ CSRF is enforced by Laravel’s `web` middleware stack on POST endpoints.
 | `scope_fields` | When sweeping (no `changed_field`), only checks whose `trigger_fields` intersect this list (empty `trigger_fields` still run as global mid-form gates) |
 | `scope_step` | Skips checks that declare a different `step` id |
 
-Wizard **Continue** sends `scope_fields` / `scope_step` for the active panel. **Submit** does not use these — `on_submit` evaluates the full check set.
+Wizard **Continue** sends `scope_fields` / `scope_step` for the active panel. **Submit** does not use these — `on_submit` evaluates the full check set with the full payload (including values from other steps such as a bypass checkbox that is only visible on step 1).
 
-Client-side: verify field status (`data-vforms-verify-status`) is not cleared when checks pass after verify or when Continue re-evaluates the step. The runtime clears it on input (stale value) or when verify / a blocking check writes a new message.
+Conditional visibility may hide a field for UX; the client must **not** clear values merely because the step panel is inactive. Submit validation re-checks visibility with **server-enriched** resolved meta so a still-applicable bypass stays in the payload.
+
+### After submit (`settings.after_submit`)
+
+| Value | Client behaviour after HTTP 200 |
+|-------|----------------------------------|
+| `reset` (default) | Clear fields / resolved meta, go to step 1, show `success_message` |
+| `lock` | Keep the current view; disable Submit, Back, and inputs; show `success_message` |
+
+Client-side: verify field status (`data-vforms-verify-status`) is not cleared when checks pass after verify or when Continue re-evaluates the step. The runtime clears **blocking** errors (`data-state=error`) when checks pass (e.g. bypass OR rule), and clears verify status on input (stale value) or when verify / a blocking check writes a new message.

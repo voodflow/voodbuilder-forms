@@ -75,6 +75,14 @@ final class FormSchemaDefaults
             'success_message' => 'Thank you. Your submission was received.',
             'error_message' => 'We could not process this form. Please check the fields and try again.',
             'blocked_message' => 'You cannot continue with the current values.',
+            /**
+             * After a successful submit (pro-form style):
+             *   reset — clear values, return to step 1, show success (default)
+             *   lock  — stay on current view, disable navigation + inputs
+             *
+             * @see FormComposableArchitecture::AFTER_SUBMIT_*
+             */
+            'after_submit' => FormComposableArchitecture::AFTER_SUBMIT_RESET,
             'submit_label' => 'Submit',
             /** Plain-text intro above fields. */
             'intro_text' => '',

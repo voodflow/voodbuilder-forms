@@ -616,7 +616,17 @@ class FormResource extends Resource
                                     Textarea::make('schema.settings.outro_text')
                                         ->label(FormsLang::get('fields.outro_text', 'Outro text'))
                                         ->rows(2),
-                                    TextInput::make('schema.settings.success_message')->label('Success message'),
+                                    TextInput::make('schema.settings.success_message')
+                                        ->label(FormsLang::get('fields.success_message', 'Success message')),
+                                    Select::make('schema.settings.after_submit')
+                                        ->label(FormsLang::get('fields.after_submit', 'After submit'))
+                                        ->options(FormComposableArchitecture::afterSubmitOptions())
+                                        ->default(FormComposableArchitecture::AFTER_SUBMIT_RESET)
+                                        ->native(false)
+                                        ->helperText(FormsLang::get(
+                                            'fields.after_submit_help',
+                                            'Reset clears the form and returns to step 1. Lock keeps the current view and disables Submit, Back, and inputs.',
+                                        )),
                                     TextInput::make('schema.settings.blocked_message')->label('Blocked message'),
                                     TextInput::make('schema.settings.error_message')->label('Error message'),
                                     Toggle::make('schema.settings.notifications.enabled')
