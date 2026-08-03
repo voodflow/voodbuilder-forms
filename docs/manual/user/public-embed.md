@@ -26,11 +26,29 @@ JSON API routes (`/forms/{id}/submit`, …) use the same gate.
 
 ## Layout CSS
 
-View/embed pages ship a minimal shell (no host Tailwind). The rendered form always includes scoped **`FormChromeCss`**: 6-column grid, field gaps, half-width columns, checkbox spacing, step panels, and `[hidden]` enforcement. No remote Tailwind CDN is required. Re-publish assets after package updates:
+View/embed pages ship a minimal shell (no host Tailwind / VoodBuilder theme). The rendered form always includes scoped **`FormChromeCss`**: 6-column grid, field gaps, half-width columns, checkbox spacing, step panels, and `[hidden]` enforcement. No remote Tailwind CDN is required. Re-publish assets after package updates:
 
 ```bash
 php artisan vendor:publish --tag=vforms-assets --force
 ```
+
+### Theme and brand (query params)
+
+Unlike forms on a VoodBuilder page (which inherit host `--color-vp-*` + light/dark), standalone `/view` and `/embed` are a **separate document**. They do **not** automatically follow the parent page’s dark mode. Customize via query string:
+
+| Param | Values | Default |
+|-------|--------|---------|
+| `theme` | `light`, `dark`, `auto` | `light` (`auto` = `prefers-color-scheme`) |
+| `brand` | `#RRGGBB` or `RRGGBB` | Cosmolab indigo `#3451b2` |
+| `brand2` | same | derived from `brand` |
+
+Example:
+
+```
+/forms/your-slug/embed?embed_token=…&theme=auto&brand=0ea5e9
+```
+
+Embed background stays transparent so the parent page shows through; form controls still use the chosen palette.
 
 ## Allowlist
 
@@ -47,7 +65,7 @@ Rejected entries: `*`, `null`, `javascript:`, `data:`, paths, wildcards.
 
 ```html
 <iframe
-  src="https://your-app.example/forms/your-slug/embed"
+  src="https://your-app.example/forms/your-slug/embed?theme=auto&brand=0ea5e9"
   title="Your form"
   style="width:100%;min-height:640px;border:0;"
   loading="lazy"

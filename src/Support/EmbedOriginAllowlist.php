@@ -105,11 +105,25 @@ final class EmbedOriginAllowlist
     }
 
     /**
+     * Settings allowlist + enabled embed-token origins (token is required for /embed).
+     *
      * @return list<string>
      */
     public static function fromForm(Form $form): array
     {
-        return self::normalizeList($form->settings()['allowed_embed_origins'] ?? []);
+        $fromSettings = self::normalizeList($form->settings()['allowed_embed_origins'] ?? []);
+        $fromTokens = [];
+
+        $formId = $form->getKey();
+        if (is_string($formId) || is_int($formId)) {
+            try {
+                $fromTokens = EmbedTokenGuard::enabledOriginsForForm($form);
+            } catch (\Throwable) {
+                $fromTokens = [];
+            }
+        }
+
+        return self::normalizeList(array_merge($fromSettings, $fromTokens));
     }
 
     /**

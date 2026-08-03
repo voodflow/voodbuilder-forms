@@ -62,7 +62,28 @@ return [
         'steps' => 'Steps / tabs',
         'fields' => 'Fields',
         'checks' => 'Checks / gates',
+        'access' => 'Access',
+        'embed' => 'Embed',
         'settings' => 'Settings',
+    ],
+
+    'runtime' => [
+        'back' => 'Back',
+        'continue' => 'Continue',
+        'submit' => 'Submit',
+        'blocked' => 'Blocked',
+        'verified' => 'Verified.',
+        'verify_error' => 'Could not verify this value.',
+    ],
+
+    'access' => [
+        'fill_public' => 'Public (anyone with the link)',
+        'fill_authenticated' => 'Authenticated users only',
+        'fill_roles' => 'Specific roles only',
+        'on_delete_block' => 'Block delete if submissions exist (safest)',
+        'on_delete_soft' => 'Soft-delete form and keep submissions',
+        'on_delete_cascade' => 'Cascade delete submissions',
+        'delete_blocked_has_submissions' => 'This form has submissions. Change the delete policy or remove submissions first.',
     ],
 
     'fields' => [
@@ -148,17 +169,29 @@ return [
         'public_embed_url' => 'Embed URL',
         'iframe_snippet_label' => 'Partner iframe',
         'embed_token_required_note' => 'Create an Embed token for each partner origin (relation “Embed tokens”). The iframe URL must include ?embed_token=… — otherwise the form will not load.',
+        'embed_lang_note' => 'Optional: append ?lang=en (or ?locale=en) to switch chrome / validation locale. Only host-whitelisted locales are accepted; field labels stay as authored in the schema.',
         'embed_samesite_note' => 'Cross-site iframes need third-party cookies for the CSRF session cookie: the host may set SESSION_SAME_SITE=none;Secure. Never disable CSRF for embeds.',
         'form' => 'Form',
         'source' => 'Source',
         'embed_token' => 'Embed token',
         'embed_origin' => 'Embed origin',
         'embed_url' => 'Embed URL',
+        'submitted_by' => 'Submitted by',
+        'user_id' => 'User ID',
+        'access_fill' => 'Who can fill (public runtime)',
+        'access_fill_roles' => 'Fill roles',
+        'access_fill_roles_help' => 'Spatie role names. Only used when fill mode is “Specific roles”.',
+        'access_view_submissions_roles' => 'View submissions — extra roles',
+        'access_view_submissions_roles_help' => 'Optional. Empty = any staff with View:FormSubmission. Otherwise the user must also have one of these roles.',
+        'access_on_delete' => 'When deleting this form',
+        'access_on_delete_help' => 'Default blocks delete while submissions exist. Soft-delete keeps rows; cascade hard-deletes submissions.',
     ],
 
     'sections' => [
         'public_embed' => 'Public pages & embed',
         'public_embed_help' => 'Standalone HTML on this host. Cross-site iframes require an Embed token (see relation below): without a matching token + origin the embed will not load. Optional allowed_embed_origins still expands CSP frame-ancestors.',
+        'access' => 'Who can fill & manage',
+        'access_help' => 'Create forms requires the Filament Shield permission Create:Form. Fill audience applies to public /view and /embed. View submissions can further restrict by Spatie roles (empty = any user with View:FormSubmission).',
     ],
 
     'submission_source' => [
@@ -172,6 +205,7 @@ return [
         'title' => 'Embed tokens',
         'created' => 'Embed token created',
         'created_body' => 'Copy the token into the partner iframe URL (?embed_token=…).',
+        'save_form_first' => 'Save the form once to manage embed tokens.',
         'fields' => [
             'name' => 'Label',
             'name_help' => 'Internal name for analytics (e.g. Partner homepage).',

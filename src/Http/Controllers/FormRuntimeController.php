@@ -12,10 +12,13 @@ use Voodflow\Vforms\Models\Form;
 use Voodflow\Vforms\Support\CheckEngine;
 use Voodflow\Vforms\Support\DataSources\DataSourceManager;
 use Voodflow\Vforms\Support\FormAccess;
+use Voodflow\Vforms\Support\FormAccessControl;
+use Voodflow\Vforms\Support\FormPublicLocale;
 use Voodflow\Vforms\Support\FormRuntimeErrors;
 use Voodflow\Vforms\Support\FormSubmissionService;
 use Voodflow\Vforms\Support\FormUploadService;
 use Voodflow\Vforms\Support\RuntimeSecurity;
+use Voodflow\Vforms\Support\SubmissionSourceResolver;
 use Voodflow\Vforms\Support\VoodflowIntegration;
 
 /**
@@ -29,14 +32,19 @@ final class FormRuntimeController
     {
         RuntimeSecurity::assertSameOrigin($request);
         $this->authorizeForm($request, $form);
+        FormPublicLocale::apply($request);
+
+        $schema = RuntimeSecurity::publicSchema($form->normalizedSchema());
+        $schema['ui'] = FormPublicLocale::uiStrings();
 
         return response()->json([
             'id' => $form->getKey(),
             'slug' => $form->slug,
             'name' => $form->name,
-            'schema' => RuntimeSecurity::publicSchema($form->normalizedSchema()),
+            'schema' => $schema,
             'endpoints' => $this->endpoints($request, $form),
             'voodflow' => VoodflowIntegration::enabled(),
+            'locale' => app()->getLocale(),
             'meta' => [
                 'min_query_length' => (int) config('vforms.data_sources.min_query_length', 2),
                 'max_limit' => (int) config('vforms.data_sources.max_limit', 25),
@@ -48,6 +56,7 @@ final class FormRuntimeController
     {
         RuntimeSecurity::assertSameOrigin($request);
         $this->authorizeForm($request, $form);
+        FormPublicLocale::apply($request);
 
         $input = RuntimeSecurity::sanitizeInput($request->all());
         // Preserve honeypot field if present under configured name.
@@ -56,7 +65,7 @@ final class FormRuntimeController
             $input[$hp] = $request->input($hp);
         }
 
-        $result = $service->submit($form, $input, $this->meta($request));
+        $result = $service->submit($form, $input, $this->meta($request, $form));
 
         $status = $result['ok'] ? 200 : 422;
         $partitioned = FormRuntimeErrors::partition($result['errors'], $this->fieldNames($form));
@@ -156,6 +165,7 @@ final class FormRuntimeController
     {
         RuntimeSecurity::assertSameOrigin($request);
         $this->authorizeForm($request, $form);
+        FormPublicLocale::apply($request);
 
         $payload = $request->input('payload', []);
         if (! is_array($payload)) {
@@ -187,7 +197,7 @@ final class FormRuntimeController
             $trigger,
             $payload,
             $resolved,
-            $this->meta($request),
+            $this->meta($request, $form),
             is_string($changedField) ? $changedField : null,
             $scopeFields,
             $scopeStep,
@@ -229,7 +239,7 @@ final class FormRuntimeController
         $resolved = $service->enrichResolved($form, $payload, []);
 
         $trigger = (string) ($action['check_trigger'] ?? CheckTrigger::OnChange->value);
-        $result = $engine->evaluate($form, $trigger, $payload, $resolved, $this->meta($request));
+        $result = $engine->evaluate($form, $trigger, $payload, $resolved, $this->meta($request, $form));
 
         $dispatch = (bool) ($action['dispatch_event'] ?? true);
         if ($dispatch) {
@@ -241,7 +251,7 @@ final class FormRuntimeController
                 $resolved,
                 $result['log'],
                 $result['blocked'],
-                $this->meta($request),
+                $this->meta($request, $form),
             ));
         }
 
@@ -267,6 +277,7 @@ final class FormRuntimeController
     {
         RuntimeSecurity::assertSameOrigin($request);
         $this->authorizeForm($request, $form);
+        FormPublicLocale::apply($request);
 
         $fieldName = (string) $request->input('field', '');
         if ($fieldName === '' || ! preg_match('/^[a-zA-Z0-9_.-]{1,64}$/', $fieldName)) {
@@ -332,7 +343,7 @@ final class FormRuntimeController
                 CheckTrigger::OnChange->value,
                 $payload,
                 $resolved,
-                $this->meta($request),
+                $this->meta($request, $form),
                 $fieldName,
             );
         }
@@ -425,6 +436,7 @@ final class FormRuntimeController
         }
 
         abort_unless(FormAccess::allowsPublicRuntime($form), 404);
+        abort_unless(FormAccessControl::allowsFill($form, $request->user()), 403);
     }
 
     /**
@@ -465,9 +477,10 @@ final class FormRuntimeController
     /**
      * @return array<string, mixed>
      */
-    private function meta(Request $request): array
+    private function meta(Request $request, Form $form): array
     {
         $mode = (string) $request->attributes->get('vforms_mode', 'public');
+        $resolved = SubmissionSourceResolver::resolve($request, $form);
 
         return [
             'locale' => $request->getLocale(),
@@ -476,6 +489,10 @@ final class FormRuntimeController
             'user_agent' => (string) $request->userAgent(),
             'channel' => $mode === 'admin' ? 'admin' : 'public',
             'user_id' => $request->user()?->getAuthIdentifier(),
+            'source' => $resolved['source']->value,
+            'embed_token' => $resolved['embed_token'],
+            'embed_token_id' => $resolved['embed_token']?->getKey(),
+            'embed_origin' => $resolved['embed_origin'],
         ];
     }
 

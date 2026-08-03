@@ -3,6 +3,7 @@
     @if ($formKey)
         data-vforms-managed-form="{{ $formKey }}"
         data-vforms-form-mount="{{ $formKey }}"
+        data-vforms-source="site"
     @endif
 >
     {!! $html !!}

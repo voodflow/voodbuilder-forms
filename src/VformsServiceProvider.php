@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Voodflow\Vforms;
 
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
@@ -12,6 +13,10 @@ use Voodflow\Vforms\Http\Controllers\FormPublicPageController;
 use Voodflow\Vforms\Http\Controllers\FormRuntimeController;
 use Voodflow\Vforms\Http\Middleware\SetFormsRuntimeMode;
 use Voodflow\Vforms\Livewire\PublicForm;
+use Voodflow\Vforms\Models\Form;
+use Voodflow\Vforms\Models\FormSubmission;
+use Voodflow\Vforms\Policies\FormPolicy;
+use Voodflow\Vforms\Policies\FormSubmissionPolicy;
 use Voodflow\Vforms\Support\AnalyticsTracker;
 use Voodflow\Vforms\Support\CheckEngine;
 use Voodflow\Vforms\Support\DataSources\DataSourceManager;
@@ -42,7 +47,10 @@ class VformsServiceProvider extends PackageServiceProvider
                 '2026_08_01_100200_create_vforms_submissions_table',
                 '2026_08_02_100000_add_submission_number_and_vforms_events',
                 '2026_08_03_100000_create_vforms_model_integrations_table',
-            ]);
+                '2026_08_03_145446_add_source_and_embed_tokens_to_vforms',
+                '2026_08_03_180000_add_user_id_and_soft_deletes_to_vforms',
+            ])
+            ->runsMigrations();
     }
 
     public function packageRegistered(): void
@@ -78,6 +86,9 @@ class VformsServiceProvider extends PackageServiceProvider
 
     public function packageBooted(): void
     {
+        Gate::policy(Form::class, FormPolicy::class);
+        Gate::policy(FormSubmission::class, FormSubmissionPolicy::class);
+
         $this->registerPublicRuntimeRoutes();
         $this->registerPublicRuntimeScript();
         $this->registerLivewire();

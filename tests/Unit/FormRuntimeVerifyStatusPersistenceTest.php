@@ -67,6 +67,15 @@ final class FormRuntimeVerifyStatusPersistenceTest extends TestCase
             'Passing checks (bypass OR) must clear stale blocking field errors.',
         );
         $this->assertStringContainsString(
+            'keepFieldStatus',
+            $source,
+        );
+        $this->assertStringContainsString(
+            'result.data.found && runClientChecks',
+            $source,
+            'Found-but-blocked verify must re-run client checks and keep the error message.',
+        );
+        $this->assertStringContainsString(
             'panel && panel.hidden',
             $source,
             'Clear-on-hide must not wipe values when the step panel is inactive.',

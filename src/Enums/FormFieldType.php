@@ -51,7 +51,8 @@ enum FormFieldType: string
         $all = self::dataSourceModeLabels();
 
         $keys = match ($this) {
-            self::Select, self::Tags => ['options'],
+            self::Select => ['options'],
+            self::Tags => ['options', 'search'],
             self::Search => ['search', 'lookup'],
             self::Verify => ['lookup'],
             self::Text, self::Email, self::Number, self::Tel => ['lookup', 'search'],

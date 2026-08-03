@@ -10,7 +10,11 @@ use Symfony\Component\HttpFoundation\Response;
 use Voodflow\Vforms\Models\Form;
 use Voodflow\Vforms\Support\EmbedFramingHeaders;
 use Voodflow\Vforms\Support\EmbedOriginAllowlist;
+use Voodflow\Vforms\Support\EmbedTokenGuard;
 use Voodflow\Vforms\Support\FormAccess;
+use Voodflow\Vforms\Support\FormAccessControl;
+use Voodflow\Vforms\Support\FormPublicLocale;
+use Voodflow\Vforms\Support\FormPublicTheme;
 use Voodflow\Vforms\Support\FormRenderer;
 
 /**
@@ -34,11 +38,27 @@ final class FormPublicPageController
     {
         $form = $this->resolveForm($formKey);
         abort_unless($form !== null && FormAccess::allowsPublicRuntime($form), 404);
+        abort_unless(FormAccessControl::allowsFill($form, $request->user()), 403);
 
-        $allowed = EmbedOriginAllowlist::fromForm($form);
-        EmbedOriginAllowlist::assertParentAllowed($request, $allowed);
+        FormPublicLocale::apply($request);
+
+        $embedToken = null;
+        if ($mode === 'embed') {
+            $embedToken = EmbedTokenGuard::assertEmbedPageAllowed(
+                $request,
+                $form,
+                $request->query('embed_token'),
+            );
+            $allowed = [EmbedOriginAllowlist::normalize($embedToken->allowed_origin)];
+            $allowed = array_values(array_filter($allowed));
+            EmbedOriginAllowlist::assertParentAllowed($request, $allowed);
+        } else {
+            $allowed = EmbedOriginAllowlist::fromForm($form);
+            EmbedOriginAllowlist::assertParentAllowed($request, $allowed);
+        }
 
         $html = $renderer->render($form, null, false, 'public');
+        $theme = FormPublicTheme::fromRequest($request);
 
         $response = response()->view('vforms::public.form-page', [
             'mode' => $mode,
@@ -48,6 +68,10 @@ final class FormPublicPageController
             'formId' => (string) $form->getKey(),
             'csrf' => (string) csrf_token(),
             'formName' => (string) $form->name,
+            'source' => $mode === 'embed' ? 'embed' : 'site',
+            'embedToken' => $embedToken?->token,
+            'theme' => $theme,
+            'themeCss' => FormPublicTheme::styleBlock($theme),
         ]);
 
         return EmbedFramingHeaders::apply($response, $form);

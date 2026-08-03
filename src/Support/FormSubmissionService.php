@@ -427,8 +427,17 @@ final class FormSubmissionService
                 ->lockForUpdate()
                 ->max('submission_number')) + 1;
 
+            $userId = $meta['user_id'] ?? null;
+            if (is_string($userId) && ctype_digit($userId)) {
+                $userId = (int) $userId;
+            }
+            if (! is_int($userId) && ! (is_string($userId) && $userId !== '')) {
+                $userId = null;
+            }
+
             $submission = FormSubmission::query()->create([
                 'form_id' => $form->getKey(),
+                'user_id' => $userId,
                 'submission_number' => $next,
                 'status' => $status,
                 'source' => $meta['source'] ?? null,

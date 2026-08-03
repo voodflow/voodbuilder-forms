@@ -30,9 +30,15 @@ final class FormChromeCssTest extends TestCase
         $this->assertStringContainsString('.vforms-form-verify', $css);
         $this->assertStringContainsString('.vforms-check-row', $css);
         $this->assertStringContainsString('column-gap:.75rem', $css);
+        $this->assertStringContainsString('appearance:none', $css);
+        $this->assertStringContainsString('.vforms-checkbox-input:checked', $css);
+        $this->assertStringContainsString('color-scheme:light', $css);
+        $this->assertStringContainsString('.vforms-comparison-row--bypass', $css);
+        $this->assertStringContainsString('.vforms-comparison-result--bypass', $css);
         $this->assertStringContainsString('.vforms-comparison-table', $css);
         $this->assertStringContainsString('.vforms-comparison-result--pass', $css);
-        $this->assertStringContainsString('.vforms-check-description', $css);
+        $this->assertStringContainsString('.vforms-tags__chip', $css);
+        $this->assertStringContainsString('--color-vp-gray-soft', $css);
     }
 
     public function test_style_tag_hides_html_hidden_despite_display_rules(): void

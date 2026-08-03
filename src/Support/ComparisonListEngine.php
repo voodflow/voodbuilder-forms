@@ -14,7 +14,8 @@ use Illuminate\Support\Arr;
  *   compare_left  — token, e.g. {{resolved.student_matricola.meta.training_level}}
  *   compare_meta  — meta key on each item (default required_level)
  *   operator      — Comparison op per item (default gte)
- *   row_pass / row_fail — templates with {{item.label}}, {{item.meta.*}}, {{left}}, {{right}}
+ *   bypass_fields — payload keys (e.g. continue_anyway); when truthy and level fails → bypass status
+ *   row_pass / row_fail / row_bypass — templates with {{item.label}}, {{item.meta.*}}, {{left}}, {{right}}
  *   empty_text    — shown when there are no items
  */
 final class ComparisonListEngine
@@ -23,7 +24,7 @@ final class ComparisonListEngine
      * @param  array<string, mixed>  $field
      * @param  array<string, mixed>  $payload
      * @param  array<string, mixed>  $resolved
-     * @return list<array{passed: bool, text: string, value: mixed, label: string}>
+     * @return list<array{passed: bool, bypass: bool, status: string, text: string, value: mixed, label: string}>
      */
     public function rows(array $field, array $payload, array $resolved): array
     {
@@ -45,6 +46,8 @@ final class ComparisonListEngine
         $operator = (string) ($field['operator'] ?? 'gte');
         $passTpl = (string) ($field['row_pass'] ?? '{{item.label}} — OK');
         $failTpl = (string) ($field['row_fail'] ?? '{{item.label}} — FAIL');
+        $bypassTpl = (string) ($field['row_bypass'] ?? '{{item.label}} — manual override');
+        $bypassActive = $this->bypassActive($field, $payload);
 
         $context = [
             'fields' => $payload,
@@ -61,15 +64,24 @@ final class ComparisonListEngine
 
             $right = $metaKey !== '' ? Arr::get($item, 'meta.'.$metaKey) : null;
             $passed = Comparison::evaluate($left, $operator, $right);
+            $bypass = ! $passed && $bypassActive;
+            $status = $passed ? 'pass' : ($bypass ? 'bypass' : 'fail');
+            $tpl = match ($status) {
+                'pass' => $passTpl,
+                'bypass' => $bypassTpl,
+                default => $failTpl,
+            };
             $itemContext = array_merge($context, [
                 'item' => $item,
                 'left' => $left,
                 'right' => $right,
             ]);
-            $text = TokenResolver::resolve($passed ? $passTpl : $failTpl, $itemContext);
+            $text = TokenResolver::resolve($tpl, $itemContext);
 
             $rows[] = [
-                'passed' => $passed,
+                'passed' => $passed || $bypass,
+                'bypass' => $bypass,
+                'status' => $status,
                 'text' => is_scalar($text) || $text === null ? (string) ($text ?? '') : (json_encode($text, JSON_UNESCAPED_UNICODE) ?: ''),
                 'value' => $item['value'] ?? null,
                 'label' => (string) ($item['label'] ?? ''),
@@ -80,10 +92,35 @@ final class ComparisonListEngine
     }
 
     /**
+     * @param  array<string, mixed>  $field
+     * @param  array<string, mixed>  $payload
+     */
+    private function bypassActive(array $field, array $payload): bool
+    {
+        $keys = $field['bypass_fields'] ?? [];
+        if (! is_array($keys) || $keys === []) {
+            $single = trim((string) ($field['bypass_field'] ?? ''));
+            $keys = $single !== '' ? [$single] : [];
+        }
+
+        foreach ($keys as $key) {
+            if (! is_string($key) || $key === '') {
+                continue;
+            }
+            $value = $payload[$key] ?? null;
+            if ($value === true || $value === 1 || $value === '1' || $value === 'true' || $value === 'on' || $value === 'yes') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * @param  list<array<string, mixed>>  $fields
      * @param  array<string, mixed>  $payload
      * @param  array<string, mixed>  $resolved
-     * @return array<string, list<array{passed: bool, text: string, value: mixed, label: string}>>
+     * @return array<string, list<array{passed: bool, bypass: bool, status: string, text: string, value: mixed, label: string}>>
      */
     public function evaluateAll(array $fields, array $payload, array $resolved): array
     {

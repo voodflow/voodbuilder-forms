@@ -111,6 +111,12 @@ final class FormSchemaDefaults
              */
             'fillable_in_admin' => false,
             /**
+             * Per-form ACL (fill audience, submission viewers, delete policy).
+             *
+             * @see FormAccessControl
+             */
+            'access' => FormAccessControl::defaults(),
+            /**
              * Origins allowed to iframe /forms/{slug}/embed (and /view).
              * Empty = same-origin framing only (CSP frame-ancestors 'self').
              * Entries must be absolute http(s) origins (scheme + host [+ port]).

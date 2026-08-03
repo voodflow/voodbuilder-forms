@@ -17,6 +17,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Livewire as SchemaLivewire;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -40,6 +41,7 @@ use Voodflow\Vforms\Support\Comparison;
 use Voodflow\Vforms\Support\DataSources\DataSourceManager;
 use Voodflow\Vforms\Support\EmbedOriginAllowlist;
 use Voodflow\Vforms\Support\Fields\FieldTypeRegistry;
+use Voodflow\Vforms\Support\FormAccessControl;
 use Voodflow\Vforms\Support\FormComposableArchitecture;
 use Voodflow\Vforms\Support\FormPublicUrls;
 use Voodflow\Vforms\Support\FormSchemaDefaults;
@@ -589,62 +591,51 @@ class FormResource extends Resource
                                     ->addActionLabel(FormsLang::get('actions.add_check', 'Add check'))
                                     ->columnSpanFull(),
                             ]),
-                        Tab::make(FormsLang::get('tabs.settings', 'Settings'))
-                            ->icon('heroicon-o-cog-6-tooth')
+                        Tab::make(FormsLang::get('tabs.access', 'Access'))
+                            ->icon('heroicon-o-shield-check')
                             ->schema([
-                                Section::make()->schema([
-                                    Toggle::make('schema.settings.store_submissions')->default(true)->label('Store submissions'),
-                                    Toggle::make('schema.settings.honeypot')->default(true)->label('Honeypot'),
-                                    Toggle::make('schema.settings.dispatch_event')
-                                        ->default(true)
-                                        ->label(fn (): string => VoodflowIntegration::enabled()
-                                            ? FormsLang::get('fields.dispatch_event_voodflow', 'Dispatch FormSubmitted (Voodflow / listeners)')
-                                            : FormsLang::get('fields.dispatch_event', 'Dispatch FormSubmitted event')),
-                                    Select::make('schema.settings.layout_mode')
-                                        ->label(FormsLang::get('fields.layout_mode', 'Layout mode'))
-                                        ->options(FormComposableArchitecture::layoutModeOptions())
-                                        ->default(FormComposableArchitecture::LAYOUT_SCHEMA)
-                                        ->native(false)
-                                        ->helperText(FormsLang::get('fields.layout_mode_help', 'Composable canvas mode lands next: bind fields as editable page blocks.')),
-                                    TextInput::make('schema.settings.submit_label')
-                                        ->label(FormsLang::get('fields.submit_label', 'Submit button label'))
-                                        ->default('Submit'),
-                                    Textarea::make('schema.settings.intro_text')
-                                        ->label(FormsLang::get('fields.intro_text', 'Intro text'))
-                                        ->helperText(FormsLang::get('fields.intro_text_help', 'Shown above the fields. For rich copy around the form, add Text blocks in the page editor.'))
-                                        ->rows(3),
-                                    Textarea::make('schema.settings.outro_text')
-                                        ->label(FormsLang::get('fields.outro_text', 'Outro text'))
-                                        ->rows(2),
-                                    TextInput::make('schema.settings.success_message')
-                                        ->label(FormsLang::get('fields.success_message', 'Success message')),
-                                    Select::make('schema.settings.after_submit')
-                                        ->label(FormsLang::get('fields.after_submit', 'After submit'))
-                                        ->options(FormComposableArchitecture::afterSubmitOptions())
-                                        ->default(FormComposableArchitecture::AFTER_SUBMIT_RESET)
-                                        ->native(false)
-                                        ->helperText(FormsLang::get(
-                                            'fields.after_submit_help',
-                                            'Reset clears the form and returns to step 1. Lock keeps the current view and disables Submit, Back, and inputs.',
-                                        )),
-                                    TextInput::make('schema.settings.blocked_message')->label('Blocked message'),
-                                    TextInput::make('schema.settings.error_message')->label('Error message'),
-                                    Toggle::make('schema.settings.notifications.enabled')
-                                        ->label(FormsLang::get('fields.notifications_enabled', 'Email notifications'))
-                                        ->default(false)
-                                        ->inline(false),
-                                    TextInput::make('schema.settings.notifications.to')
-                                        ->label(FormsLang::get('fields.notifications_to', 'Notify emails'))
-                                        ->helperText(FormsLang::get('fields.notifications_to_help', 'Comma-separated recipients'))
-                                        ->visible(fn (callable $get): bool => (bool) $get('schema.settings.notifications.enabled')),
-                                    TextInput::make('schema.settings.notifications.subject')
-                                        ->label('Notification subject')
-                                        ->visible(fn (callable $get): bool => (bool) $get('schema.settings.notifications.enabled')),
-                                ]),
+                                Section::make(FormsLang::get('sections.access', 'Who can fill & manage'))
+                                    ->description(FormsLang::get(
+                                        'sections.access_help',
+                                        'Create forms requires the Filament Shield permission Create:Form. Fill audience applies to public /view and /embed. View submissions can further restrict by Spatie roles (empty = any user with View:FormSubmission).',
+                                    ))
+                                    ->schema([
+                                        Select::make('schema.settings.access.fill')
+                                            ->label(FormsLang::get('fields.access_fill', 'Who can fill (public runtime)'))
+                                            ->options(FormAccessControl::fillOptions())
+                                            ->default(FormAccessControl::FILL_PUBLIC)
+                                            ->native(false)
+                                            ->live(),
+                                        TagsInput::make('schema.settings.access.fill_roles')
+                                            ->label(FormsLang::get('fields.access_fill_roles', 'Fill roles'))
+                                            ->helperText(FormsLang::get('fields.access_fill_roles_help', 'Spatie role names. Only used when fill mode is “Specific roles”.'))
+                                            ->visible(fn (Get $get): bool => $get('schema.settings.access.fill') === FormAccessControl::FILL_ROLES)
+                                            ->dehydrateStateUsing(fn (mixed $state): array => FormAccessControl::sanitizeRoleList(is_array($state) ? $state : [])),
+                                        TagsInput::make('schema.settings.access.view_submissions_roles')
+                                            ->label(FormsLang::get('fields.access_view_submissions_roles', 'View submissions — extra roles'))
+                                            ->helperText(FormsLang::get(
+                                                'fields.access_view_submissions_roles_help',
+                                                'Optional. Empty = any staff with View:FormSubmission. Otherwise the user must also have one of these roles.',
+                                            ))
+                                            ->dehydrateStateUsing(fn (mixed $state): array => FormAccessControl::sanitizeRoleList(is_array($state) ? $state : [])),
+                                        Select::make('schema.settings.access.on_delete')
+                                            ->label(FormsLang::get('fields.access_on_delete', 'When deleting this form'))
+                                            ->options(FormAccessControl::onDeleteOptions())
+                                            ->default(FormAccessControl::ON_DELETE_BLOCK)
+                                            ->native(false)
+                                            ->helperText(FormsLang::get(
+                                                'fields.access_on_delete_help',
+                                                'Default blocks delete while submissions exist. Soft-delete keeps rows; cascade hard-deletes submissions.',
+                                            )),
+                                    ]),
+                            ]),
+                        Tab::make(FormsLang::get('tabs.embed', 'Embed'))
+                            ->icon('heroicon-o-code-bracket-square')
+                            ->schema([
                                 Section::make(FormsLang::get('sections.public_embed', 'Public pages & embed'))
                                     ->description(FormsLang::get(
                                         'sections.public_embed_help',
-                                        'Standalone HTML pages on this host. Cross-site iframes require an Embed token (see relation below): without a matching token + origin the embed will not load. Optional allowed_embed_origins still expands CSP frame-ancestors.',
+                                        'Standalone HTML pages on this host. Cross-site iframes require an Embed token (see below): without a matching token + origin the embed will not load. Optional allowed_embed_origins still expands CSP frame-ancestors.',
                                     ))
                                     ->schema([
                                         TagsInput::make('schema.settings.allowed_embed_origins')
@@ -704,6 +695,12 @@ class FormResource extends Resource
                                                     .'</p>'
                                                     .'<p class="text-gray-500">'
                                                     .e(FormsLang::get(
+                                                        'fields.embed_lang_note',
+                                                        'Optional: append ?lang=en (or ?locale=en) to switch chrome / validation locale. Only host-whitelisted locales are accepted; field labels stay as authored in the schema.',
+                                                    ))
+                                                    .'</p>'
+                                                    .'<p class="text-gray-500">'
+                                                    .e(FormsLang::get(
                                                         'fields.embed_samesite_note',
                                                         'Cross-site iframes need third-party cookies for CSRF session: host may set SESSION_SAME_SITE=none;Secure. Do not disable CSRF.',
                                                     ))
@@ -712,6 +709,81 @@ class FormResource extends Resource
                                                 );
                                             }),
                                     ]),
+                                SchemaLivewire::make(
+                                    EmbedTokensRelationManager::class,
+                                    fn (?Form $record): array => [
+                                        'ownerRecord' => $record,
+                                        'pageClass' => EditForm::class,
+                                    ],
+                                )
+                                    ->key(fn (?Form $record): string => 'embed-tokens-'.(string) ($record?->getKey() ?? 'new'))
+                                    ->visible(fn (?Form $record): bool => $record instanceof Form)
+                                    ->columnSpanFull(),
+                                Placeholder::make('embed_tokens_save_first')
+                                    ->hiddenLabel()
+                                    ->content(new HtmlString(
+                                        '<p class="text-sm text-gray-500">'
+                                        .e(FormsLang::get(
+                                            'embed_tokens.save_form_first',
+                                            'Save the form once to manage embed tokens.',
+                                        ))
+                                        .'</p>'
+                                    ))
+                                    ->visible(fn (?Form $record): bool => ! ($record instanceof Form)),
+                            ]),
+                        Tab::make(FormsLang::get('tabs.settings', 'Settings'))
+                            ->icon('heroicon-o-cog-6-tooth')
+                            ->schema([
+                                Section::make()->schema([
+                                    Toggle::make('schema.settings.store_submissions')->default(true)->label('Store submissions'),
+                                    Toggle::make('schema.settings.honeypot')->default(true)->label('Honeypot'),
+                                    Toggle::make('schema.settings.dispatch_event')
+                                        ->default(true)
+                                        ->label(fn (): string => VoodflowIntegration::enabled()
+                                            ? FormsLang::get('fields.dispatch_event_voodflow', 'Dispatch FormSubmitted (Voodflow / listeners)')
+                                            : FormsLang::get('fields.dispatch_event', 'Dispatch FormSubmitted event')),
+                                    Select::make('schema.settings.layout_mode')
+                                        ->label(FormsLang::get('fields.layout_mode', 'Layout mode'))
+                                        ->options(FormComposableArchitecture::layoutModeOptions())
+                                        ->default(FormComposableArchitecture::LAYOUT_SCHEMA)
+                                        ->native(false)
+                                        ->helperText(FormsLang::get('fields.layout_mode_help', 'Composable canvas mode lands next: bind fields as editable page blocks.')),
+                                    TextInput::make('schema.settings.submit_label')
+                                        ->label(FormsLang::get('fields.submit_label', 'Submit button label'))
+                                        ->default('Submit'),
+                                    Textarea::make('schema.settings.intro_text')
+                                        ->label(FormsLang::get('fields.intro_text', 'Intro text'))
+                                        ->helperText(FormsLang::get('fields.intro_text_help', 'Shown above the fields. For rich copy around the form, add Text blocks in the page editor.'))
+                                        ->rows(3),
+                                    Textarea::make('schema.settings.outro_text')
+                                        ->label(FormsLang::get('fields.outro_text', 'Outro text'))
+                                        ->rows(2),
+                                    TextInput::make('schema.settings.success_message')
+                                        ->label(FormsLang::get('fields.success_message', 'Success message')),
+                                    Select::make('schema.settings.after_submit')
+                                        ->label(FormsLang::get('fields.after_submit', 'After submit'))
+                                        ->options(FormComposableArchitecture::afterSubmitOptions())
+                                        ->default(FormComposableArchitecture::AFTER_SUBMIT_RESET)
+                                        ->native(false)
+                                        ->helperText(FormsLang::get(
+                                            'fields.after_submit_help',
+                                            'Reset clears the form and returns to step 1. Lock keeps the current view and disables Submit, Back, and inputs.',
+                                        )),
+                                    TextInput::make('schema.settings.blocked_message')->label('Blocked message'),
+                                    TextInput::make('schema.settings.error_message')->label('Error message'),
+                                    Toggle::make('schema.settings.notifications.enabled')
+                                        ->label(FormsLang::get('fields.notifications_enabled', 'Email notifications'))
+                                        ->default(false)
+                                        ->inline(false),
+                                    TextInput::make('schema.settings.notifications.to')
+                                        ->label(FormsLang::get('fields.notifications_to', 'Notify emails'))
+                                        ->helperText(FormsLang::get('fields.notifications_to_help', 'Comma-separated recipients'))
+                                        ->visible(fn (callable $get): bool => (bool) $get('schema.settings.notifications.enabled')),
+                                    TextInput::make('schema.settings.notifications.subject')
+                                        ->label('Notification subject')
+                                        ->visible(fn (callable $get): bool => (bool) $get('schema.settings.notifications.enabled')),
+                                ]),
+
                             ]),
                     ]),
             ]);
@@ -742,7 +814,29 @@ class FormResource extends Resource
                     ->icon('heroicon-o-pencil-square')
                     ->url(fn (Form $record): string => FillForm::getUrl(['record' => $record]))
                     ->visible(fn (Form $record): bool => $record->fillableInAdmin()),
-                DeleteAction::make(),
+                DeleteAction::make()
+                    ->before(function (Form $record, DeleteAction $action): void {
+                        $assert = FormAccessControl::assertCanDeleteForm($record);
+                        if (! $assert['ok']) {
+                            $action->failureNotificationTitle($assert['message']);
+                            $action->cancel();
+                        }
+                    })
+                    ->using(function (Form $record): void {
+                        $policy = FormAccessControl::onDeletePolicy($record);
+                        if ($policy === FormAccessControl::ON_DELETE_SOFT_KEEP) {
+                            $record->delete();
+
+                            return;
+                        }
+                        if ($policy === FormAccessControl::ON_DELETE_CASCADE) {
+                            $record->submissions()->delete();
+                            $record->forceDelete();
+
+                            return;
+                        }
+                        $record->forceDelete();
+                    }),
             ])
             ->defaultSort('name');
     }

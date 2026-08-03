@@ -49,11 +49,11 @@ final class FormEmbedHtml
     public static function placeholder(): string
     {
         return <<<'HTML'
-<section class="voodbuilder-editor-section vforms-managed-form-section w-full py-10" data-vforms-managed-form="" data-vforms-block="managed-placeholder">
-  <div class="voodbuilder-editor-container container mx-auto px-6">
-    <div class="vforms-managed-form rounded-xl border border-dashed border-gray-300 bg-gray-50 px-6 py-10 text-center" data-vforms-form-mount="">
-      <p class="vforms-managed-form__title m-0 text-base font-semibold text-gray-900">Managed form</p>
-      <p class="vforms-managed-form__hint m-0 mt-2 text-sm text-gray-600">Create a form in Forms admin, then drag that named form block here. Layout (columns, help text) is configured on each field in admin.</p>
+<section class="voodbuilder-editor-section vforms-managed-form-section w-full" data-vforms-managed-form="" data-vforms-form-mount="" data-vforms-block="managed-placeholder">
+  <div class="voodbuilder-editor-container w-full" data-voodbuilder-layout="container" data-voodbuilder-role="content">
+    <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-6 py-10 text-center">
+      <p class="m-0 text-base font-semibold text-slate-900">Managed form</p>
+      <p class="m-0 mt-2 text-sm text-slate-600">Create a form in Forms admin, then drag that named form block here. Fields and layout come from the form schema — not from Grapes layers.</p>
     </div>
   </div>
 </section>
@@ -68,14 +68,13 @@ HTML;
             : '';
         $action = e(url(trim((string) config('vforms.runtime.route_prefix', 'forms'), '/').'/'.$formId.'/submit'));
 
+        // Section + content container so the editor content-width toolbar can box the form
+        // (full → normal → custom) without creating an empty orphan sibling.
         // No <script> here: EditorCustomCodeSanitizer strips scripts on save.
-        // Runtime JS is injected on public pages via View composer (see ServiceProvider).
         return <<<HTML
-<section class="voodbuilder-editor-section vforms-managed-form-section w-full py-10" data-vforms-managed-form="{$safeId}"{$slugAttr} data-vforms-form-action="{$action}" data-vforms-block="managed">
-  <div class="voodbuilder-editor-container container mx-auto max-w-3xl px-6">
-    <div class="vforms-managed-form" data-vforms-form-mount="{$safeId}">
+<section class="voodbuilder-editor-section vforms-managed-form-section w-full" data-vforms-managed-form="{$safeId}"{$slugAttr} data-vforms-form-action="{$action}" data-vforms-form-mount="{$safeId}" data-vforms-source="voodbuilder" data-vforms-block="managed">
+  <div class="voodbuilder-editor-container w-full" data-voodbuilder-layout="container" data-voodbuilder-role="content">
 {$innerHtml}
-    </div>
   </div>
 </section>
 HTML;

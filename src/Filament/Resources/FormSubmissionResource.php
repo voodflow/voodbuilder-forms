@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Voodflow\Vforms\Filament\Resources;
 
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
@@ -11,11 +15,13 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
-use Filament\Actions\ViewAction;
+use Illuminate\Database\Eloquent\Builder;
+use Voodflow\Vforms\Enums\SubmissionSource;
 use Voodflow\Vforms\Enums\SubmissionStatus;
 use Voodflow\Vforms\Filament\Resources\FormSubmissionResource\Pages\ListFormSubmissions;
 use Voodflow\Vforms\Filament\Resources\FormSubmissionResource\Pages\ViewFormSubmission;
 use Voodflow\Vforms\Models\FormSubmission;
+use Voodflow\Vforms\Support\FormsLang;
 use Voodflow\Vforms\Support\FormsNavigation;
 
 class FormSubmissionResource extends Resource
@@ -57,10 +63,28 @@ class FormSubmissionResource extends Resource
     {
         return $schema->components([
             Section::make()->schema([
-                TextEntry::make('form.name')->label('Form'),
+                TextEntry::make('form.name')->label(FormsLang::get('fields.form', 'Form')),
                 TextEntry::make('status')->badge(),
+                TextEntry::make('source')
+                    ->label(FormsLang::get('fields.source', 'Source'))
+                    ->formatStateUsing(fn (?SubmissionSource $state): string => $state?->label() ?? '—')
+                    ->badge(),
+                TextEntry::make('embedToken.name')
+                    ->label(FormsLang::get('fields.embed_token', 'Embed token'))
+                    ->placeholder('—'),
+                TextEntry::make('embed_origin')
+                    ->label(FormsLang::get('fields.embed_url', 'Embed URL'))
+                    ->placeholder('—'),
+                TextEntry::make('user.name')
+                    ->label(FormsLang::get('fields.submitted_by', 'Submitted by'))
+                    ->placeholder('—'),
+                TextEntry::make('user_id')
+                    ->label(FormsLang::get('fields.user_id', 'User ID'))
+                    ->placeholder('—')
+                    ->visible(fn (?FormSubmission $record): bool => filled($record?->user_id)),
                 TextEntry::make('created_at')->dateTime(),
                 TextEntry::make('page_path'),
+                TextEntry::make('locale')->placeholder('—'),
                 TextEntry::make('payload')
                     ->formatStateUsing(fn ($state): string => json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) ?: '')
                     ->columnSpanFull(),
@@ -80,14 +104,57 @@ class FormSubmissionResource extends Resource
             ->columns([
                 TextColumn::make('form.name')->searchable()->sortable(),
                 TextColumn::make('status')->badge(),
+                TextColumn::make('source')
+                    ->label(FormsLang::get('fields.source', 'Source'))
+                    ->formatStateUsing(fn (?SubmissionSource $state): string => $state?->label() ?? '—')
+                    ->badge()
+                    ->sortable(),
+                TextColumn::make('embedToken.name')
+                    ->label(FormsLang::get('fields.embed_token', 'Embed token'))
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('embed_origin')
+                    ->label(FormsLang::get('fields.embed_url', 'Embed URL'))
+                    ->placeholder('—')
+                    ->searchable()
+                    ->toggleable(),
+                TextColumn::make('user.name')
+                    ->label(FormsLang::get('fields.submitted_by', 'Submitted by'))
+                    ->placeholder('—')
+                    ->toggleable()
+                    ->searchable(),
                 TextColumn::make('page_path')->toggleable(),
+                TextColumn::make('locale')->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('created_at')->dateTime()->sortable(),
             ])
             ->filters([
+                SelectFilter::make('form_id')
+                    ->label(FormsLang::get('fields.form', 'Form'))
+                    ->relationship('form', 'name')
+                    ->searchable()
+                    ->preload(),
                 SelectFilter::make('status')->options(SubmissionStatus::options()),
+                SelectFilter::make('source')
+                    ->label(FormsLang::get('fields.source', 'Source'))
+                    ->options(SubmissionSource::labeledOptions()),
+                SelectFilter::make('embed_origin')
+                    ->label(FormsLang::get('fields.embed_url', 'Embed URL'))
+                    ->options(fn (): array => FormSubmission::query()
+                        ->whereNotNull('embed_origin')
+                        ->where('embed_origin', '!=', '')
+                        ->distinct()
+                        ->orderBy('embed_origin')
+                        ->pluck('embed_origin', 'embed_origin')
+                        ->all())
+                    ->searchable(),
             ])
             ->recordActions([
                 ViewAction::make(),
+                DeleteAction::make(),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
+                ]),
             ])
             ->defaultSort('created_at', 'desc');
     }
@@ -103,5 +170,10 @@ class FormSubmissionResource extends Resource
     public static function canCreate(): bool
     {
         return false;
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->with(['form', 'embedToken', 'user']);
     }
 }

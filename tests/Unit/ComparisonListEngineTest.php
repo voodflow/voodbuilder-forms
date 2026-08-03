@@ -53,6 +53,44 @@ final class ComparisonListEngineTest extends TestCase
         );
     }
 
+    public function test_bypass_shows_manual_override_status(): void
+    {
+        $engine = new ComparisonListEngine;
+        $field = [
+            'name' => 'labs_student_access',
+            'type' => 'comparison_list',
+            'source_field' => 'labs',
+            'compare_left' => '{{resolved.student_matricola.meta.training_level}}',
+            'compare_meta' => 'required_level',
+            'operator' => 'gte',
+            'bypass_fields' => ['continue_anyway'],
+            'result_pass' => 'può accedere',
+            'result_fail' => 'non può accedere',
+            'result_bypass' => 'garantito manualmente',
+            'row_pass' => '{{item.label}} — può accedere',
+            'row_fail' => '{{item.label}} — non può accedere',
+            'row_bypass' => '{{item.label}} — garantito manualmente',
+        ];
+
+        $rows = $engine->rows($field, ['continue_anyway' => true], [
+            'student_matricola' => [
+                'value' => 'S1',
+                'meta' => ['training_level' => 1],
+            ],
+            'labs' => [
+                'items' => [
+                    ['value' => 'L2', 'label' => 'Lab alto', 'meta' => ['required_level' => 8]],
+                ],
+            ],
+        ]);
+
+        $this->assertCount(1, $rows);
+        $this->assertTrue($rows[0]['bypass']);
+        $this->assertSame('bypass', $rows[0]['status']);
+        $this->assertTrue($rows[0]['passed']);
+        $this->assertSame('Lab alto — garantito manualmente', $rows[0]['text']);
+    }
+
     public function test_empty_items_returns_no_rows(): void
     {
         $engine = new ComparisonListEngine;

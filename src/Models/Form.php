@@ -7,12 +7,14 @@ namespace Voodflow\Vforms\Models;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Voodflow\Vforms\Support\FormSchemaDefaults;
 use Voodflow\Vforms\Support\FormAccess;
 
 class Form extends Model
 {
     use HasUuids;
+    use SoftDeletes;
 
     protected $table = 'vforms';
 
@@ -42,6 +44,14 @@ class Form extends Model
     public function submissions(): HasMany
     {
         return $this->hasMany(FormSubmission::class, 'form_id');
+    }
+
+    /**
+     * @return HasMany<FormEmbedToken, $this>
+     */
+    public function embedTokens(): HasMany
+    {
+        return $this->hasMany(FormEmbedToken::class, 'form_id');
     }
 
     /**

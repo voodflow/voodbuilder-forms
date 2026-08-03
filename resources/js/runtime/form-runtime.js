@@ -20,7 +20,7 @@
     fieldTwoThirds: 'vforms-form-field--two_thirds col-span-1 md:col-span-4 w-full',
     label: 'vforms-form-label block w-full mb-1.5 font-semibold text-vp-text-1',
     req: 'vforms-form-req text-red-500',
-    control: 'vforms-form-control block w-full border border-vp-divider rounded-lg bg-vp-bg-elv px-3 py-2.5 text-inherit focus:outline focus:outline-2 focus:outline-vp-brand-2 focus:outline-offset-1',
+    control: 'vforms-form-control block w-full rounded-lg px-3 py-2.5 text-inherit focus:outline focus:outline-2 focus:outline-offset-1',
     controlInfo: 'vforms-form-control vforms-form-control--info block w-full rounded-lg px-3 py-2.5 font-medium focus:outline-none resize-none',
     checkboxInput: 'vforms-checkbox-input size-4 rounded border-vp-divider text-vp-brand-2 focus:ring-2 focus:ring-vp-brand-2',
     radioInput: 'vforms-radio-input size-4 border-vp-divider text-vp-brand-2 focus:ring-2 focus:ring-vp-brand-2',
@@ -37,8 +37,8 @@
     outro: 'vforms-form-outro m-0 mt-4 text-vp-text-2',
     heading: 'vforms-form-heading m-0 text-base font-bold text-vp-text-1',
     actions: 'vforms-form-actions flex flex-wrap gap-3 mt-5 items-center w-full',
-    btnPrimary: 'vforms-form-btn vforms-form-btn--primary appearance-none border border-transparent rounded-lg px-4 py-2.5 font-semibold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed bg-vp-brand-2 text-white hover:bg-vp-brand-1',
-    btnGhost: 'vforms-form-btn vforms-form-btn--ghost appearance-none border border-vp-divider rounded-lg px-4 py-2.5 font-semibold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed bg-vp-bg-alt text-vp-text-1 hover:bg-vp-divider',
+    btnPrimary: 'vforms-form-btn vforms-form-btn--primary appearance-none border border-transparent rounded-lg px-4 py-2.5 font-semibold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed text-white',
+    btnGhost: 'vforms-form-btn vforms-form-btn--ghost appearance-none border rounded-lg px-4 py-2.5 font-semibold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed',
     message: 'vforms-form-message mt-3 text-sm',
     messageOk: 'vforms-form-message mt-3 text-sm text-green-700',
     messageError: 'vforms-form-message mt-3 text-sm text-red-700',
@@ -73,11 +73,14 @@
     comparisonTd: 'vforms-comparison-td px-3 py-2.5 align-middle text-vp-text-1',
     comparisonRowPass: 'vforms-comparison-row vforms-comparison-row--pass border-b border-vp-divider bg-green-50/60',
     comparisonRowFail: 'vforms-comparison-row vforms-comparison-row--fail border-b border-vp-divider bg-red-50/60',
+    comparisonRowBypass: 'vforms-comparison-row vforms-comparison-row--bypass border-b border-vp-divider bg-amber-50/70',
     comparisonResultPass: 'vforms-comparison-result vforms-comparison-result--pass font-medium text-green-800',
     comparisonResultFail: 'vforms-comparison-result vforms-comparison-result--fail font-medium text-red-800',
+    comparisonResultBypass: 'vforms-comparison-result vforms-comparison-result--bypass font-medium text-amber-800',
     comparisonEmpty: 'vforms-comparison-empty m-0 px-1 py-2 text-sm text-vp-text-2',
     comparisonListRowPass: 'vforms-comparison-row vforms-comparison-row--pass flex gap-3 items-start rounded-lg border border-green-200 bg-green-50 px-3 py-2.5 text-sm text-green-900',
     comparisonListRowFail: 'vforms-comparison-row vforms-comparison-row--fail flex gap-3 items-start rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-900',
+    comparisonListRowBypass: 'vforms-comparison-row vforms-comparison-row--bypass flex gap-3 items-start rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900',
   };
 
   function fieldWidthClass(width) {
@@ -87,6 +90,39 @@
       case 'two_thirds': return TW.fieldTwoThirds;
       default: return TW.fieldFull;
     }
+  }
+
+  function uiLabels(schema) {
+    var ui = (schema && schema.ui) || {};
+    var settings = (schema && schema.settings) || {};
+    return {
+      back: ui.back || 'Back',
+      continue: ui.continue || 'Continue',
+      submit: settings.submit_label || ui.submit || 'Submit',
+      blocked: ui.blocked || 'Blocked',
+      verified: ui.verified || 'Verified.',
+      verifyError: ui.verify_error || 'Could not verify this value.',
+    };
+  }
+
+  function bypassFieldsActive(cfg, payload) {
+    var keys = Array.isArray(cfg.bypass_fields) ? cfg.bypass_fields.slice() : [];
+    if (cfg.bypass_field) keys.push(cfg.bypass_field);
+    for (var i = 0; i < keys.length; i++) {
+      var key = keys[i];
+      if (!key) continue;
+      var value = payload[key];
+      if (value === true || value === 1 || value === '1' || value === 'true' || value === 'on' || value === 'yes') {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function comparisonStatus(passed, bypass) {
+    if (passed) return 'pass';
+    if (bypass) return 'bypass';
+    return 'fail';
   }
 
   function pathGet(obj, path) {
@@ -526,6 +562,7 @@
 
   function buildFormFromSchema(schema, endpoints) {
     var settings = schema.settings || {};
+    var labels = uiLabels(schema);
     var navigation = settings.navigation || 'none';
     var steps = Array.isArray(schema.steps) ? schema.steps : [];
     var actions = Array.isArray(schema.actions) ? schema.actions : [];
@@ -656,14 +693,14 @@
       prev.className = TW.btnGhost;
       prev.setAttribute('data-vforms-form-prev', '');
       prev.hidden = true;
-      prev.textContent = 'Back';
+      prev.textContent = labels.back;
       actionsWrap.appendChild(prev);
 
       var next = document.createElement('button');
       next.type = 'button';
       next.className = TW.btnPrimary;
       next.setAttribute('data-vforms-form-next', '');
-      next.textContent = 'Continue';
+      next.textContent = labels.continue;
       actionsWrap.appendChild(next);
     }
 
@@ -672,7 +709,7 @@
     btn.className = TW.btnPrimary;
     btn.setAttribute('data-vforms-form-submit', '');
     if (multiStep) btn.hidden = true;
-    btn.textContent = settings.submit_label || 'Submit';
+    btn.textContent = labels.submit;
     actionsWrap.appendChild(btn);
     form.appendChild(actionsWrap);
 
@@ -753,17 +790,31 @@
   function replaceMountForm(mount, existingForm, nextForm) {
     if (existingForm && existingForm.parentNode) {
       existingForm.replaceWith(nextForm);
+      ensureFormChromeCss(existingForm.parentNode || mount);
       return;
     }
     var host = formHost(mount, existingForm);
-    // Drop only previous forms / chrome style tags inside the host, keep width attrs.
+    // Drop previous forms only — keep theme chrome <style data-vforms-css>.
     Array.prototype.slice.call(host.children).forEach(function (child) {
       var tag = String(child.tagName || '').toLowerCase();
-      if (tag === 'form' || tag === 'style' || child.hasAttribute('data-vforms-form-id')) {
+      if (tag === 'form' || child.hasAttribute('data-vforms-form-id')) {
         child.remove();
       }
     });
     host.appendChild(nextForm);
+    ensureFormChromeCss(host);
+  }
+
+  function ensureFormChromeCss(host) {
+    if (!host || !host.querySelector) return;
+    if (host.querySelector('style[data-vforms-css]')) return;
+    var root = host.closest('[data-vforms-managed-form], [data-voodbuilder-managed-form]') || host;
+    if (root.querySelector && root.querySelector('style[data-vforms-css]')) return;
+    // Fallback: mark form so public theme.css (.vforms-form) still applies.
+    var form = host.querySelector ? host.querySelector('form.vforms-form, form[data-vforms-form-id]') : null;
+    if (form && !form.classList.contains('vforms-form')) {
+      form.classList.add('vforms-form');
+    }
   }
 
 
@@ -846,16 +897,22 @@
         el.setAttribute('data-vforms-field-error', name);
         wrap.appendChild(el);
       }
+      var isVerify = el.hasAttribute('data-vforms-verify-status');
+      var baseClass = isVerify ? TW.verifyStatus : TW.fieldError;
       if (message) {
         el.hidden = false;
+        el.removeAttribute('hidden');
         el.textContent = message;
         el.dataset.state = state || 'error';
-        el.className = state === 'ok' ? TW.fieldErrorOk : TW.fieldError;
+        el.className = state === 'ok'
+          ? (isVerify ? TW.verifyStatus + ' text-green-700' : TW.fieldErrorOk)
+          : (isVerify ? TW.verifyStatus + ' text-red-700' : TW.fieldError);
       } else {
         el.hidden = true;
+        el.setAttribute('hidden', '');
         el.textContent = '';
         el.dataset.state = '';
-        el.className = TW.fieldError;
+        el.className = baseClass;
       }
     }
 
@@ -1005,14 +1062,21 @@
         if (display === 'list') {
           var list = document.createElement('ul');
           list.className = 'm-0 p-0 list-none flex flex-col gap-2';
+          var bypassOn = bypassFieldsActive(cfg, contextBase.payload || {});
           items.forEach(function (item) {
             if (!item || typeof item !== 'object') return;
             var right = pathGet(item, 'meta.' + metaKey);
             var passed = evaluateComparison(left, op, right);
+            var status = comparisonStatus(passed, !passed && bypassOn);
             var rowCtx = Object.assign({}, contextBase, { item: item, left: left, right: right });
-            var text = resolveToken(passed ? (cfg.row_pass || cfg.result_pass || '') : (cfg.row_fail || cfg.result_fail || ''), rowCtx);
+            var textTpl = status === 'pass'
+              ? (cfg.row_pass || cfg.result_pass || '')
+              : (status === 'bypass' ? (cfg.row_bypass || cfg.result_bypass || 'garantito manualmente') : (cfg.row_fail || cfg.result_fail || ''));
+            var text = resolveToken(textTpl, rowCtx);
             var li = document.createElement('li');
-            li.className = passed ? TW.comparisonListRowPass : TW.comparisonListRowFail;
+            li.className = status === 'pass'
+              ? TW.comparisonListRowPass
+              : (status === 'bypass' ? TW.comparisonListRowBypass : TW.comparisonListRowFail);
             li.textContent = text;
             list.appendChild(li);
           });
@@ -1035,15 +1099,22 @@
         thead.appendChild(hr);
         table.appendChild(thead);
         var tbody = document.createElement('tbody');
+        var bypassOnTable = bypassFieldsActive(cfg, contextBase.payload || {});
 
         items.forEach(function (item) {
           if (!item || typeof item !== 'object') return;
           var right = pathGet(item, 'meta.' + metaKey);
           var passed = evaluateComparison(left, op, right);
+          var status = comparisonStatus(passed, !passed && bypassOnTable);
           var rowCtx = Object.assign({}, contextBase, { item: item, left: left, right: right });
-          var resultText = resolveToken(passed ? (cfg.result_pass || 'OK') : (cfg.result_fail || 'KO'), rowCtx);
+          var resultTpl = status === 'pass'
+            ? (cfg.result_pass || 'OK')
+            : (status === 'bypass' ? (cfg.result_bypass || 'garantito manualmente') : (cfg.result_fail || 'KO'));
+          var resultText = resolveToken(resultTpl, rowCtx);
           var tr = document.createElement('tr');
-          tr.className = passed ? TW.comparisonRowPass : TW.comparisonRowFail;
+          tr.className = status === 'pass'
+            ? TW.comparisonRowPass
+            : (status === 'bypass' ? TW.comparisonRowBypass : TW.comparisonRowFail);
 
           var tdLabel = document.createElement('td');
           tdLabel.className = TW.comparisonTd;
@@ -1056,7 +1127,9 @@
           var tdResult = document.createElement('td');
           tdResult.className = TW.comparisonTd;
           var resultSpan = document.createElement('span');
-          resultSpan.className = passed ? TW.comparisonResultPass : TW.comparisonResultFail;
+          resultSpan.className = status === 'pass'
+            ? TW.comparisonResultPass
+            : (status === 'bypass' ? TW.comparisonResultBypass : TW.comparisonResultFail);
           resultSpan.textContent = resultText;
           tdResult.appendChild(resultSpan);
 
@@ -1292,7 +1365,17 @@
         // Checks without a dedicated field slot use the form summary.
         var checkMsg = (result.data.log || []).map(function (r) { return r.message; }).filter(Boolean).join(' ') || 'Blocked';
         if (changedField && fieldErrorEl(changedField)) {
-          setFieldError(changedField, checkMsg, 'error');
+          // When keepFieldStatus (post-verify), prefer an existing verify error text
+          // so we do not flash empty / overwrite with a weaker summary.
+          var existing = fieldErrorEl(changedField);
+          var keepExisting = options.keepFieldStatus
+            && existing
+            && !existing.hidden
+            && existing.dataset.state === 'error'
+            && String(existing.textContent || '').trim() !== '';
+          if (!keepExisting) {
+            setFieldError(changedField, checkMsg, 'error');
+          }
           setFormMessage('', '');
         } else {
           setFormMessage(checkMsg, 'blocked');
@@ -1906,24 +1989,45 @@
         // Never runChecks(null): a global on_change sweep would evaluate later-step gates
         // (e.g. teacher) while still on the student step. /verify already scoped when enabled.
         // Keep verify ok/error visible until the input changes or verify runs again.
+        var runClientChecks = vbtn.getAttribute('data-vforms-verify-run-checks') !== '0';
         if (result.ok) {
           var okMsg = result.data.message || 'OK';
           setFieldError(fieldName, okMsg, 'ok');
           setFormMessage('', '');
           setProgressionBlocked(false);
-          if (vbtn.getAttribute('data-vforms-verify-run-checks') !== '0') {
+          if (runClientChecks) {
             var checkResult = await runChecks(fieldName, { keepFieldStatus: true });
             if (!checkResult.blocked) {
               setFieldError(fieldName, okMsg, 'ok');
             }
           }
         } else {
+          // Always surface the verify/check message on the field immediately
+          // (do not wait for Continua comunque toggle).
           applyErrorPayload(Object.assign({}, result.data, { ok: false }), { preserveOtherFieldErrors: true });
-          if (!result.data.field_errors || !Object.keys(result.data.field_errors).length) {
-            setFieldError(fieldName, result.data.message || 'Error', 'error');
+          var errText = result.data.message || '';
+          if (result.data.field_errors && result.data.field_errors[fieldName]) {
+            var bag = result.data.field_errors[fieldName];
+            errText = Array.isArray(bag) ? bag.filter(Boolean).join(' ') : String(bag || errText);
+          }
+          if (!errText && result.data.log) {
+            errText = (result.data.log || []).map(function (r) { return r && !r.passed ? r.message : ''; }).filter(Boolean).join(' ');
+          }
+          if (errText) {
+            setFieldError(fieldName, errText, 'error');
             setFormMessage('', '');
           }
-          if (result.data.blocked) setProgressionBlocked(true);
+          if (result.data.blocked || result.data.found) {
+            setProgressionBlocked(!!result.data.blocked);
+          }
+          // Sync visibility/gates after a found-but-blocked verify so bypass
+          // checkboxes appear; keep the field error (keepFieldStatus).
+          if (result.data.found && runClientChecks) {
+            await runChecks(fieldName, { keepFieldStatus: true });
+            if (errText) {
+              setFieldError(fieldName, errText, 'error');
+            }
+          }
         }
         vbtn.disabled = false;
       });

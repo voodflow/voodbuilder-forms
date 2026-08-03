@@ -6,11 +6,12 @@
             @endif
 
             <div
-                class="vb-admin-form-mount max-w-3xl"
+                class="vb-admin-form-mount w-full"
                 data-vforms-managed-form="{{ $formId }}"
                 data-vforms-form-action="{{ $this->schemaUrl() }}/submit"
                 data-vforms-form-mount="{{ $formId }}"
                 data-vforms-forms-channel="admin"
+                data-vforms-source="admin"
             >
                 {!! $this->formHtml() !!}
             </div>

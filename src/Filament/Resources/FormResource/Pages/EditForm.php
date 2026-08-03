@@ -20,6 +20,16 @@ class EditForm extends EditRecord
     }
 
     /**
+     * Embed tokens live in the form “Embed” tab (Livewire), not below Save.
+     *
+     * @return array<class-string>
+     */
+    public function getRelationManagers(): array
+    {
+        return [];
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */

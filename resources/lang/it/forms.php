@@ -62,7 +62,28 @@ return [
         'steps' => 'Steps / tab',
         'fields' => 'Campi',
         'checks' => 'Controlli / gate',
+        'access' => 'Accesso',
+        'embed' => 'Embed',
         'settings' => 'Impostazioni',
+    ],
+
+    'runtime' => [
+        'back' => 'Indietro',
+        'continue' => 'Continua',
+        'submit' => 'Invia',
+        'blocked' => 'Bloccato',
+        'verified' => 'Verificato.',
+        'verify_error' => 'Impossibile verificare questo valore.',
+    ],
+
+    'access' => [
+        'fill_public' => 'Pubblico (chiunque con il link)',
+        'fill_authenticated' => 'Solo utenti autenticati',
+        'fill_roles' => 'Solo ruoli specifici',
+        'on_delete_block' => 'Blocca eliminazione se ci sono submission (più sicuro)',
+        'on_delete_soft' => 'Soft-delete del form e conserva le submission',
+        'on_delete_cascade' => 'Elimina anche le submission (cascade)',
+        'delete_blocked_has_submissions' => 'Questo form ha submission. Cambia la policy di eliminazione o rimuovi prima le submission.',
     ],
 
     'fields' => [
@@ -133,17 +154,29 @@ return [
         'public_embed_url' => 'URL embed',
         'iframe_snippet_label' => 'Iframe partner',
         'embed_token_required_note' => 'Crea un token embed per ogni origine partner (relazione «Token embed»). L’URL iframe deve includere ?embed_token=… — altrimenti il form non si carica.',
+        'embed_lang_note' => 'Opzionale: aggiungi ?lang=en (o ?locale=en) per la lingua di chrome / validazione. Solo le locale abilitate sull’host sono accettate; le etichette dei campi restano come scritte nello schema.',
         'embed_samesite_note' => 'Gli iframe cross-site richiedono cookie di terze parti per la sessione CSRF: l’host può impostare SESSION_SAME_SITE=none;Secure. Non disabilitare mai il CSRF per gli embed.',
         'form' => 'Form',
         'source' => 'Sorgente',
         'embed_token' => 'Token embed',
         'embed_origin' => 'Origine embed',
         'embed_url' => 'URL embed',
+        'submitted_by' => 'Inviato da',
+        'user_id' => 'ID utente',
+        'access_fill' => 'Chi può compilare (runtime pubblico)',
+        'access_fill_roles' => 'Ruoli compilazione',
+        'access_fill_roles_help' => 'Nomi ruolo Spatie. Usati solo se la modalità è “Solo ruoli specifici”.',
+        'access_view_submissions_roles' => 'Vedi submission — ruoli extra',
+        'access_view_submissions_roles_help' => 'Opzionale. Vuoto = chiunque con View:FormSubmission. Altrimenti serve anche uno di questi ruoli.',
+        'access_on_delete' => 'Alla eliminazione del form',
+        'access_on_delete_help' => 'Di default blocca se ci sono submission. Soft-delete conserva le righe; cascade le elimina.',
     ],
 
     'sections' => [
         'public_embed' => 'Pagine pubbliche e embed',
         'public_embed_help' => 'HTML standalone su questo host. Gli iframe cross-site richiedono un token embed (relazione sotto): senza token + origine corrispondente l’embed non si carica. allowed_embed_origins resta opzionale per ampliare CSP.',
+        'access' => 'Chi può compilare e gestire',
+        'access_help' => 'Creare form richiede il permesso Shield Create:Form. Il pubblico di compilazione vale per /view e /embed. Le submission possono essere ristrette per ruolo Spatie (vuoto = chiunque con View:FormSubmission).',
     ],
 
     'submission_source' => [
@@ -157,6 +190,7 @@ return [
         'title' => 'Token embed',
         'created' => 'Token embed creato',
         'created_body' => 'Copia il token nell’URL iframe del partner (?embed_token=…).',
+        'save_form_first' => 'Salva il form una volta per gestire i token embed.',
         'fields' => [
             'name' => 'Etichetta',
             'name_help' => 'Nome interno per le analitiche (es. Homepage partner).',

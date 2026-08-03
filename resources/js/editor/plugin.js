@@ -2,12 +2,33 @@
  * Optional page-editor companion plugin — registers via the page-editor bridge
  * without patching voodbuilder core plugin-bridge.js.
  *
- * Path installs: add this package to core's plugin-bridge glob OR load this
- * file on the editor page so mount() runs. HTML blocks already work from PHP;
- * mount() adds a DomComponent type so managed forms stay selectable / locked.
+ * Managed forms are schema-driven HTML (FormRenderer), not editable Grapes layouts.
+ * Children are locked so toggling Layers eye icons does nothing useful — change
+ * fields/widths/visibility in Forms admin instead.
  */
 (function (window) {
   'use strict';
+
+  function lockDescendants(component) {
+    if (!component || typeof component.components !== 'function') {
+      return;
+    }
+    component.components().forEach(function (child) {
+      child.set({
+        selectable: false,
+        hoverable: false,
+        highlightable: false,
+        editable: false,
+        droppable: false,
+        draggable: false,
+        copyable: false,
+        removable: false,
+        layerable: false,
+        locked: true,
+      });
+      lockDescendants(child);
+    });
+  }
 
   function registerManagedFormType(editor) {
     if (!editor || !editor.DomComponents || editor.DomComponents.getType('vforms-managed-form')) {
@@ -26,7 +47,7 @@
       },
       model: {
         defaults: {
-          name: 'Managed form',
+          name: 'Managed form (schema)',
           tagName: 'section',
           droppable: false,
           stylable: true,
@@ -34,6 +55,58 @@
           attributes: {
             'data-vforms-block': 'managed',
           },
+        },
+        init: function () {
+          this.lockFormChildren();
+          this.on('change:components', this.lockFormChildren);
+        },
+        /**
+         * Lock schema markup, but keep the content-width container selectable
+         * enough for the toolbar (width lives on that wrapper, not the section).
+         */
+        lockFormChildren: function () {
+          var self = this;
+          if (!self || typeof self.components !== 'function') {
+            return;
+          }
+          self.components().forEach(function (child) {
+            var attrs = child.getAttributes ? child.getAttributes() : {};
+            var classes = child.getClasses ? child.getClasses() : [];
+            var isContentShell = String(attrs['data-voodbuilder-role'] || '') === 'content'
+              || classes.indexOf('voodbuilder-editor-container') !== -1
+              || String(attrs['data-voodbuilder-layout'] || '') === 'container';
+
+            if (isContentShell) {
+              child.set({
+                selectable: true,
+                hoverable: true,
+                highlightable: true,
+                editable: false,
+                droppable: false,
+                draggable: false,
+                copyable: false,
+                removable: false,
+                layerable: true,
+                locked: false,
+              });
+              lockDescendants(child);
+              return;
+            }
+
+            child.set({
+              selectable: false,
+              hoverable: false,
+              highlightable: false,
+              editable: false,
+              droppable: false,
+              draggable: false,
+              copyable: false,
+              removable: false,
+              layerable: false,
+              locked: true,
+            });
+            lockDescendants(child);
+          });
         },
       },
     });
@@ -56,7 +129,6 @@
     window.VformsEditorPlugin = plugin;
   }
 
-  // Spatie/path discovery export (when bundled via plugin-bridge glob).
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = { register: function (registerPlugin) { registerPlugin(plugin); }, default: plugin };
   }

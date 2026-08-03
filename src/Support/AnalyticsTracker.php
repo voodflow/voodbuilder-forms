@@ -32,12 +32,21 @@ final class AnalyticsTracker
             return;
         }
 
+        if (isset($meta['source']) && ! array_key_exists('source', $payload)) {
+            $payload['source'] = $meta['source'];
+        }
+        if (isset($meta['embed_origin']) && ! array_key_exists('embed_origin', $payload)) {
+            $payload['embed_origin'] = $meta['embed_origin'];
+        }
+
         FormEvent::query()->create([
             'form_id' => $form->getKey(),
             'submission_id' => $submission?->getKey(),
             'event' => $event,
             'payload' => $payload === [] ? null : $payload,
-            'channel' => isset($meta['channel']) ? mb_substr((string) $meta['channel'], 0, 16) : null,
+            'channel' => isset($meta['source'])
+                ? mb_substr((string) $meta['source'], 0, 16)
+                : (isset($meta['channel']) ? mb_substr((string) $meta['channel'], 0, 16) : null),
             'ip_hash' => isset($meta['ip']) ? hash('sha256', (string) $meta['ip']) : null,
         ]);
     }

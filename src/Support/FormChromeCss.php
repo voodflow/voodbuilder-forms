@@ -40,10 +40,11 @@ final class FormChromeCss
   --vforms-text-muted:var(--color-vp-text-2,#67676c);
   --vforms-text-soft:var(--color-vp-text-3,#929295);
   --vforms-divider:var(--color-vp-divider,#e2e2e3);
-  --vforms-tint:color-mix(in srgb,var(--vforms-brand) 10%,var(--vforms-bg));
-  --vforms-tint-strong:color-mix(in srgb,var(--vforms-brand) 14%,var(--vforms-bg));
-  --vforms-tint-border:color-mix(in srgb,var(--vforms-brand) 28%,var(--vforms-divider));
-  --vforms-tint-border-strong:color-mix(in srgb,var(--vforms-brand) 38%,var(--vforms-divider));
+  --vforms-tint:color-mix(in srgb,var(--color-vp-brand-1,var(--vforms-brand-strong)) 10%,var(--color-vp-bg-elv,var(--vforms-bg)));
+  --vforms-tint-strong:color-mix(in srgb,var(--color-vp-brand-1,var(--vforms-brand-strong)) 14%,var(--color-vp-bg-elv,var(--vforms-bg)));
+  --vforms-tint-border:color-mix(in srgb,var(--color-vp-brand-1,var(--vforms-brand-strong)) 28%,var(--color-vp-divider,var(--vforms-divider)));
+  --vforms-tint-border-strong:color-mix(in srgb,var(--color-vp-brand-1,var(--vforms-brand-strong)) 38%,var(--color-vp-divider,var(--vforms-divider)));
+  color-scheme:light dark;
   display:block;width:100%;box-sizing:border-box;color:var(--vforms-text);font-size:14px;line-height:1.45
 }
 .vforms-form *,.vforms-form *::before,.vforms-form *::after{box-sizing:border-box}
@@ -76,11 +77,14 @@ final class FormChromeCss
 }
 .vforms-form-label{display:block;width:100%;margin:0 0 .35rem;font-weight:600;color:var(--vforms-text)}
 .vforms-form-req{color:#ef4444}
-.vforms-form-control{display:block;width:100%;border:1px solid var(--vforms-divider);border-radius:.5rem;background:var(--vforms-bg);padding:.55rem .75rem;font:inherit;color:inherit}
-.vforms-form-control:focus{outline:2px solid color-mix(in srgb,var(--vforms-brand) 55%,transparent);outline-offset:1px;border-color:var(--vforms-brand)}
-.vforms-form-control[readonly]{border-color:var(--vforms-tint-border);background:var(--vforms-tint);color:var(--vforms-text);font-weight:500;cursor:default}
-.vforms-form-control--info{border-color:var(--vforms-tint-border-strong);background:var(--vforms-tint-strong);color:var(--vforms-brand-strong);font-weight:600;resize:none;cursor:default}
-.vforms-form-control--info:focus,.vforms-form-control[readonly]:focus{outline:none;border-color:var(--vforms-tint-border-strong)}
+.vforms-form-control{display:block;width:100%;border:1px solid var(--vforms-divider);border-radius:.5rem;background:var(--vforms-bg)!important;padding:.55rem .75rem;font:inherit;color:var(--vforms-text)!important}
+.vforms-form-control:focus{outline:2px solid color-mix(in srgb,var(--vforms-brand) 55%,transparent);outline-offset:1px;border-color:var(--vforms-brand)!important}
+.vforms-form-control[readonly],.vforms-form-control:disabled{border-color:var(--vforms-tint-border)!important;background:var(--vforms-tint)!important;color:var(--vforms-text)!important;font-weight:500;cursor:default}
+.vforms-form-control--info{border-color:var(--vforms-tint-border-strong)!important;background:var(--vforms-tint-strong)!important;color:var(--vforms-brand-strong)!important;font-weight:600;resize:none;cursor:default}
+.vforms-form-control--info:focus,.vforms-form-control[readonly]:focus{outline:none;border-color:var(--vforms-tint-border-strong)!important}
+.vforms-form-btn--primary{background:var(--vforms-brand)!important;border-color:var(--vforms-brand)!important;color:#fff!important}
+.vforms-form-btn--primary:hover:not(:disabled){background:var(--vforms-brand-strong)!important;border-color:var(--vforms-brand-strong)!important}
+.vforms-form-btn--ghost{background:var(--vforms-bg-muted)!important;border-color:var(--vforms-divider)!important;color:var(--vforms-text)!important}
 .vforms-form-help,.vforms-form-editor-hint,.vforms-form-panel__desc,.vforms-form-verify-status,.vforms-form-field-error{display:block;width:100%;margin:.35rem 0 0;font-size:12px;color:var(--vforms-text-muted)}
 .vforms-form-verify-status[data-state="ok"],.vforms-form-field-error[data-state="ok"]{color:#15803d}
 .vforms-form-verify-status[data-state="error"],.vforms-form-field-error,.vforms-form-field-error[data-state="error"]{color:#b91c1c}
@@ -90,10 +94,7 @@ final class FormChromeCss
 .vforms-form-actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.25rem;align-items:center;width:100%}
 .vforms-form-btn{appearance:none;border:1px solid transparent;border-radius:.5rem;padding:.6rem 1.1rem;font:inherit;font-weight:600;cursor:pointer;line-height:1.25}
 .vforms-form-btn:disabled{opacity:.45;cursor:not-allowed}
-.vforms-form-btn--primary{background:var(--vforms-brand);border-color:var(--vforms-brand);color:#fff}
-.vforms-form-btn--primary:hover:not(:disabled){background:var(--vforms-brand-strong);border-color:var(--vforms-brand-strong)}
-.vforms-form-btn--ghost{background:var(--vforms-bg-muted);border-color:var(--vforms-divider);color:var(--vforms-text)}
-.vforms-form-btn--ghost:hover:not(:disabled){background:color-mix(in srgb,var(--vforms-divider) 65%,var(--vforms-bg-muted));border-color:var(--vforms-text-soft)}
+.vforms-form-btn--ghost:hover:not(:disabled){background:color-mix(in srgb,var(--vforms-divider) 65%,var(--vforms-bg-muted))!important;border-color:var(--vforms-text-soft)!important}
 .vforms-form-message{margin-top:.75rem;font-size:13px}
 .vforms-form-message[data-state="ok"]{color:#15803d}
 .vforms-form-message[data-state="error"],.vforms-form-message[data-state="blocked"]{color:#b91c1c}
@@ -117,14 +118,34 @@ final class FormChromeCss
 .vforms-form-verify .vforms-form-btn{flex-shrink:0;white-space:nowrap}
 .vforms-check-row{position:relative;display:flex;column-gap:.75rem;row-gap:.25rem;align-items:flex-start;width:100%;max-width:100%}
 .vforms-check-control{display:flex;height:1.5rem;flex-shrink:0;align-items:center}
-.vforms-check-control input[type="checkbox"],.vforms-check-control input[type="radio"],.vforms-checkbox-input,.vforms-radio-input{width:1rem;height:1rem;margin:0;flex-shrink:0;accent-color:var(--vforms-brand)}
+.vforms-check-control input[type="checkbox"],.vforms-check-control input[type="radio"],.vforms-checkbox-input,.vforms-radio-input{
+  -webkit-appearance:none;appearance:none;width:1.05rem;height:1.05rem;margin:0;flex-shrink:0;
+  border:1.5px solid var(--vforms-divider);border-radius:.28rem;background:var(--vforms-bg)!important;
+  color-scheme:light;accent-color:var(--vforms-brand);cursor:pointer;vertical-align:middle;
+  box-shadow:inset 0 0 0 1px transparent
+}
+.vforms-check-control input[type="radio"],.vforms-radio-input{border-radius:999px}
+.vforms-check-control input[type="checkbox"]:checked,.vforms-checkbox-input:checked,
+.vforms-check-control input[type="radio"]:checked,.vforms-radio-input:checked{
+  background:var(--vforms-brand)!important;border-color:var(--vforms-brand)!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M3.5 8.5l3 3 6-7' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;
+  background-size:78% 78%!important;background-position:center!important;background-repeat:no-repeat!important
+}
+.vforms-check-control input[type="radio"]:checked,.vforms-radio-input:checked{
+  background-image:radial-gradient(circle at center, #fff 0 35%, transparent 38%)!important
+}
+.vforms-check-control input[type="checkbox"]:focus-visible,.vforms-checkbox-input:focus-visible,
+.vforms-check-control input[type="radio"]:focus-visible,.vforms-radio-input:focus-visible{
+  outline:2px solid color-mix(in srgb,var(--vforms-brand) 55%,transparent);outline-offset:2px
+}
 .vforms-check-copy{font-size:.875rem;line-height:1.5;min-width:0;flex:1}
 .vforms-check-label{display:inline-block;font-weight:500;color:var(--vforms-text);cursor:pointer}
 .vforms-check-description{margin:.15rem 0 0;color:var(--vforms-text-muted)}
 .vforms-tags{display:flex;flex-direction:column;gap:.5rem;width:100%}
 .vforms-tags__chips{display:flex;flex-wrap:wrap;gap:.35rem;min-height:0}
-.vforms-tags__chip{display:inline-flex;align-items:center;gap:.35rem;padding:.25rem .55rem;border-radius:.4rem;background:var(--vforms-tint-strong);color:var(--vforms-brand-strong);font-size:13px}
-.vforms-tags__chip-remove{appearance:none;border:0;background:transparent;color:inherit;cursor:pointer;font:inherit;line-height:1;padding:0}
+.vforms-tags__chip{display:inline-flex;align-items:center;gap:.35rem;padding:.25rem .55rem;border-radius:.4rem;border:1px solid var(--vforms-tint-border);background:var(--color-vp-gray-soft,var(--vforms-tint-strong));color:var(--vforms-brand-strong);font-size:13px;font-weight:500}
+.vforms-tags__chip-remove{appearance:none;border:0;background:transparent;color:inherit;opacity:.75;cursor:pointer;font:inherit;line-height:1;padding:0}
+.vforms-tags__chip-remove:hover{opacity:1}
 .vforms-tags__values{display:none}
 .vforms-typeahead{position:relative;width:100%}
 .vforms-typeahead__list{position:absolute;z-index:40;left:0;right:0;top:calc(100% + .25rem);margin:0;padding:.25rem;list-style:none;max-height:16rem;overflow:auto;border:1px solid var(--vforms-divider);border-radius:.5rem;background:var(--vforms-bg);box-shadow:0 10px 25px color-mix(in srgb,var(--vforms-text) 12%,transparent)}
@@ -141,8 +162,10 @@ final class FormChromeCss
 .vforms-comparison-td{color:var(--vforms-text)}
 .vforms-comparison-row--pass{border-bottom:1px solid var(--vforms-divider);background:#f0fdf4}
 .vforms-comparison-row--fail{border-bottom:1px solid var(--vforms-divider);background:#fef2f2}
+.vforms-comparison-row--bypass{border-bottom:1px solid var(--vforms-divider);background:#fffbeb}
 .vforms-comparison-result--pass{font-weight:600;color:#166534}
 .vforms-comparison-result--fail{font-weight:600;color:#991b1b}
+.vforms-comparison-result--bypass{font-weight:600;color:#92400e}
 .vforms-comparison-empty{margin:0;padding:.5rem .25rem;font-size:14px;color:var(--vforms-text-muted)}
 </style>
 CSS;

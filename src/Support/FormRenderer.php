@@ -34,7 +34,9 @@ final class FormRenderer
         $prefix = trim((string) config('vforms.'.$prefixKey, $prefixDefault), '/');
         $action = e(url($prefix.'/'.$form->getKey().'/submit'));
         $formId = e((string) $form->getKey());
-        $submitLabel = e((string) ($settings['submit_label'] ?? 'Submit'));
+        $submitLabel = e((string) ($settings['submit_label'] ?? FormsLang::get('runtime.submit', 'Submit')));
+        $backLabel = e(FormsLang::get('runtime.back', 'Back'));
+        $continueLabel = e(FormsLang::get('runtime.continue', 'Continue'));
         $navAttr = e($navigation);
         $channelAttr = e($channel);
 
@@ -76,8 +78,8 @@ final class FormRenderer
                 .'</button>';
         }
         if ($navigation === FormComposableArchitecture::NAV_STEPS && count($steps) > 1) {
-            $parts[] = '<button type="button" class="'.FormTailwind::BTN_GHOST.'" data-vforms-form-prev hidden>Back</button>';
-            $parts[] = '<button type="button" class="'.FormTailwind::BTN_PRIMARY.'" data-vforms-form-next>Continue</button>';
+            $parts[] = '<button type="button" class="'.FormTailwind::BTN_GHOST.'" data-vforms-form-prev hidden>'.$backLabel.'</button>';
+            $parts[] = '<button type="button" class="'.FormTailwind::BTN_PRIMARY.'" data-vforms-form-next>'.$continueLabel.'</button>';
         }
         $parts[] = '<button type="submit" class="'.FormTailwind::BTN_PRIMARY.'" data-vforms-form-submit'.($navigation === FormComposableArchitecture::NAV_STEPS && count($steps) > 1 ? ' hidden' : '').'>'.$submitLabel.'</button>';
         $parts[] = '</div>';
@@ -184,9 +186,16 @@ final class FormRenderer
         $width = (string) ($field['width'] ?? 'full');
         $requiredMark = $required ? ' <span class="'.FormTailwind::REQ.'">*</span>' : '';
         $requiredAttr = $required ? ' required' : '';
+        $isInfoUi = ($field['ui'] ?? null) === 'info';
         $wrapClass = $type === 'hidden'
             ? FormTailwind::FIELD_HIDDEN
             : FormTailwind::fieldWrap($width);
+        if ($isInfoUi && $type !== 'hidden') {
+            $wrapClass .= ' '.FormTailwind::FIELD_INFO;
+        }
+        $controlClass = $isInfoUi ? FormTailwind::CONTROL_INFO : FormTailwind::CONTROL;
+        $fieldAttrs = is_array($field['attrs'] ?? null) ? $field['attrs'] : [];
+        $attrsHtml = $this->htmlAttrs($fieldAttrs, skip: ['rows', 'class']);
 
         if ($type === 'heading') {
             return '<div class="'.$wrapClass.'" data-vforms-field="'.$safeName.'" data-vforms-field-type="heading">'
@@ -204,14 +213,27 @@ final class FormRenderer
 
         if ($type === 'comparison_list') {
             $empty = e((string) ($field['empty_text'] ?? ''));
+            $colItem = e((string) ($field['column_item'] ?? 'Locale'));
+            $colMeta = e((string) ($field['column_meta'] ?? 'Livello richiesto'));
+            $colResult = e((string) ($field['column_result'] ?? 'Esito'));
             $config = htmlspecialchars(
                 json_encode([
                     'source_field' => (string) ($field['source_field'] ?? ''),
                     'compare_left' => (string) ($field['compare_left'] ?? ''),
                     'compare_meta' => (string) ($field['compare_meta'] ?? 'required_level'),
                     'operator' => (string) ($field['operator'] ?? 'gte'),
+                    'display' => (string) ($field['display'] ?? 'table'),
+                    'column_item' => (string) ($field['column_item'] ?? 'Locale'),
+                    'column_meta' => (string) ($field['column_meta'] ?? 'Livello richiesto'),
+                    'column_result' => (string) ($field['column_result'] ?? 'Esito'),
+                    'result_pass' => (string) ($field['result_pass'] ?? 'può accedere'),
+                    'result_fail' => (string) ($field['result_fail'] ?? 'non può accedere'),
+                    'result_bypass' => (string) ($field['result_bypass'] ?? 'garantito manualmente'),
                     'row_pass' => (string) ($field['row_pass'] ?? ''),
                     'row_fail' => (string) ($field['row_fail'] ?? ''),
+                    'row_bypass' => (string) ($field['row_bypass'] ?? ''),
+                    'bypass_fields' => is_array($field['bypass_fields'] ?? null) ? array_values($field['bypass_fields']) : [],
+                    'bypass_field' => (string) ($field['bypass_field'] ?? ''),
                     'empty_text' => (string) ($field['empty_text'] ?? ''),
                 ], JSON_UNESCAPED_UNICODE) ?: '{}',
                 ENT_NOQUOTES | ENT_SUBSTITUTE | ENT_HTML5,
@@ -221,27 +243,33 @@ final class FormRenderer
 
             return '<div class="'.$wrapClass.'" data-vforms-field="'.$safeName.'" data-vforms-field-type="comparison_list" data-vforms-field-step="'.e((string) ($field['step'] ?? '')).'">'
                 .'<label class="'.FormTailwind::LABEL.'">'.$label.'</label>'
-                .'<ul class="'.FormTailwind::COMPARISON_LIST.'" data-vforms-comparison-list="'.$safeName.'" data-vforms-comparison-config=\''.$config.'\'>'
-                .($empty !== '' ? '<li class="'.FormTailwind::COMPARISON_EMPTY.'">'.$empty.'</li>' : '')
-                .'</ul>'
+                .'<div class="'.FormTailwind::COMPARISON_LIST.'" data-vforms-comparison-list="'.$safeName.'" data-vforms-comparison-config=\''.$config.'\'>'
+                .'<p class="'.FormTailwind::COMPARISON_EMPTY.'">'.$empty.'</p>'
+                .'<table class="'.FormTailwind::COMPARISON_TABLE.' hidden" aria-hidden="true">'
+                .'<thead class="'.FormTailwind::COMPARISON_THEAD.'"><tr>'
+                .'<th class="'.FormTailwind::COMPARISON_TH.'">'.$colItem.'</th>'
+                .'<th class="'.FormTailwind::COMPARISON_TH.'">'.$colMeta.'</th>'
+                .'<th class="'.FormTailwind::COMPARISON_TH.'">'.$colResult.'</th>'
+                .'</tr></thead><tbody></tbody></table>'
+                .'</div>'
                 .($help !== '' ? '<p class="'.FormTailwind::HELP.'">'.e($help).'</p>' : '')
                 .'</div>';
         }
 
         $control = match ($type) {
-            'textarea' => '<textarea id="'.$id.'" name="'.$safeName.'" rows="4" class="'.FormTailwind::CONTROL.'" placeholder="'.$placeholder.'"'.$requiredAttr.'></textarea>',
+            'textarea' => '<textarea id="'.$id.'" name="'.$safeName.'" rows="'.e((string) (($fieldAttrs['rows'] ?? null) ?: ($isInfoUi ? '2' : '4'))).'" class="'.$controlClass.'" placeholder="'.$placeholder.'"'.$requiredAttr.$attrsHtml.'></textarea>',
             'select' => $this->renderSelect($id, $safeName, $field, $requiredAttr),
             'tags' => $this->renderTags($id, $safeName, $field, $requiredAttr),
             'search' => $this->renderTypeahead($id, $safeName, $field, $placeholder, $requiredAttr),
             'radio' => $this->renderRadio($safeName, $field, $requiredAttr),
             'checkbox' => $this->renderCheckbox($id, $safeName, $label, $help, $requiredAttr, $requiredMark),
             'verify' => $this->renderVerify($id, $safeName, $field, $placeholder, $requiredAttr),
-            'file' => '<input id="'.$id.'" type="file" name="'.$safeName.'" class="'.FormTailwind::CONTROL.'"'.$requiredAttr.' />',
+            'file' => '<input id="'.$id.'" type="file" name="'.$safeName.'" class="'.$controlClass.'"'.$requiredAttr.$attrsHtml.' />',
             'signature' => '<div class="'.FormTailwind::SIGNATURE.'" data-vforms-signature="'.$safeName.'"><canvas class="'.FormTailwind::SIGNATURE_CANVAS.'" width="400" height="140"></canvas>'
                 .'<input type="hidden" name="'.$safeName.'" value="" />'
                 .'<button type="button" class="'.FormTailwind::BTN_GHOST.'" data-vforms-signature-clear>Clear</button></div>',
             'hidden' => '<input id="'.$id.'" type="hidden" name="'.$safeName.'" value="'.e((string) ($field['default'] ?? '')).'" />',
-            default => '<input id="'.$id.'" type="'.e($this->inputType($type)).'" name="'.$safeName.'" class="'.FormTailwind::CONTROL.'" placeholder="'.$placeholder.'"'.$requiredAttr.' />',
+            default => '<input id="'.$id.'" type="'.e($this->inputType($type)).'" name="'.$safeName.'" class="'.$controlClass.'" placeholder="'.$placeholder.'"'.$requiredAttr.$attrsHtml.' />',
         };
 
         $labelHtml = in_array($type, ['checkbox', 'hidden'], true)
@@ -282,7 +310,7 @@ final class FormRenderer
         );
         $visJson = str_replace("'", '&#39;', $visJson);
 
-        return '<div class="'.$wrapClass.'" data-vforms-field="'.$safeName.'" data-vforms-field-type="'.e($type).'" data-vforms-field-step="'.e((string) ($field['step'] ?? '')).'" data-vforms-data-source="'.e((string) ($field['data_source'] ?? '')).'" data-vforms-data-source-mode="'.e((string) ($field['data_source_mode'] ?? '')).'" data-vforms-visibility-mode="'.$visMode.'" data-vforms-visibility=\''.$visJson.'\'>'
+        return '<div class="'.$wrapClass.'" data-vforms-field="'.$safeName.'" data-vforms-field-type="'.e($type).'" data-vforms-field-step="'.e((string) ($field['step'] ?? '')).'" data-vforms-data-source="'.e((string) ($field['data_source'] ?? '')).'" data-vforms-data-source-mode="'.e((string) ($field['data_source_mode'] ?? '')).'"'.($isInfoUi ? ' data-vforms-ui="info"' : '').' data-vforms-visibility-mode="'.$visMode.'" data-vforms-visibility=\''.$visJson.'\'>'
             .$labelHtml
             .$control
             .$statusHtml
@@ -384,23 +412,13 @@ final class FormRenderer
      */
     private function renderTags(string $id, string $name, array $field, string $requiredAttr): string
     {
-        $options = is_array($field['options'] ?? null) ? $field['options'] : [];
-        $placeholder = e((string) ($field['placeholder'] ?? 'Add…'));
+        $placeholder = e((string) ($field['placeholder'] ?? 'Search and add…'));
         $html = '<div class="'.FormTailwind::TAGS.'" data-vforms-tags="'.$name.'">';
         $html .= '<div class="'.FormTailwind::TAGS_CHIPS.'" data-vforms-tags-chips></div>';
-        $html .= '<select id="'.$id.'" class="'.FormTailwind::CONTROL.'" data-vforms-tags-picker'.$requiredAttr.'>';
-        $html .= '<option value="">'.$placeholder.'</option>';
-
-        foreach ($options as $option) {
-            if (! is_array($option)) {
-                continue;
-            }
-            $value = e((string) ($option['value'] ?? ''));
-            $label = e((string) ($option['label'] ?? $option['value'] ?? ''));
-            $html .= '<option value="'.$value.'">'.$label.'</option>';
-        }
-
-        $html .= '</select>';
+        $html .= '<div class="'.FormTailwind::TYPEAHEAD.'" data-vforms-tags-combobox>';
+        $html .= '<input id="'.$id.'" type="text" class="'.FormTailwind::CONTROL.'" placeholder="'.$placeholder.'" autocomplete="off" inputmode="search" data-vforms-tags-picker role="combobox" aria-autocomplete="list" aria-expanded="false"'.$requiredAttr.' />';
+        $html .= '<ul class="'.FormTailwind::TYPEAHEAD_LIST.'" role="listbox" data-vforms-tags-list hidden></ul>';
+        $html .= '</div>';
         $html .= '<div class="'.FormTailwind::TAGS_VALUES.'" data-vforms-tags-values></div>';
         $html .= '</div>';
 
@@ -449,5 +467,32 @@ final class FormRenderer
             'datetime' => 'datetime-local',
             default => 'text',
         };
+    }
+
+    /**
+     * @param  array<string, mixed>  $attrs
+     * @param  list<string>  $skip
+     */
+    private function htmlAttrs(array $attrs, array $skip = []): string
+    {
+        $html = '';
+
+        foreach ($attrs as $key => $value) {
+            $name = strtolower(trim((string) $key));
+            if ($name === '' || in_array($name, $skip, true) || ! preg_match('/^[a-z][a-z0-9_-]*$/', $name)) {
+                continue;
+            }
+            if ($value === false || $value === null) {
+                continue;
+            }
+            if ($value === true || $value === '') {
+                $html .= ' '.e($name);
+
+                continue;
+            }
+            $html .= ' '.e($name).'="'.e((string) $value).'"';
+        }
+
+        return $html;
     }
 }

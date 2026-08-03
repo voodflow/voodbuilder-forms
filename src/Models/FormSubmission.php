@@ -7,6 +7,7 @@ namespace Voodflow\Vforms\Models;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Voodflow\Vforms\Enums\SubmissionSource;
 use Voodflow\Vforms\Enums\SubmissionStatus;
 
 class FormSubmission extends Model
@@ -17,8 +18,12 @@ class FormSubmission extends Model
 
     protected $fillable = [
         'form_id',
+        'user_id',
         'submission_number',
         'status',
+        'source',
+        'embed_token_id',
+        'embed_origin',
         'payload',
         'resolved',
         'check_log',
@@ -40,6 +45,7 @@ class FormSubmission extends Model
             'resolved' => 'array',
             'check_log' => 'array',
             'status' => SubmissionStatus::class,
+            'source' => SubmissionSource::class,
             'processed_at' => 'datetime',
         ];
     }
@@ -50,5 +56,25 @@ class FormSubmission extends Model
     public function form(): BelongsTo
     {
         return $this->belongsTo(Form::class, 'form_id');
+    }
+
+    /**
+     * Authenticated submitter when the request had a logged-in user.
+     *
+     * @return BelongsTo<\Illuminate\Foundation\Auth\User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        $userModel = config('auth.providers.users.model', \Illuminate\Foundation\Auth\User::class);
+
+        return $this->belongsTo($userModel, 'user_id');
+    }
+
+    /**
+     * @return BelongsTo<FormEmbedToken, $this>
+     */
+    public function embedToken(): BelongsTo
+    {
+        return $this->belongsTo(FormEmbedToken::class, 'embed_token_id');
     }
 }

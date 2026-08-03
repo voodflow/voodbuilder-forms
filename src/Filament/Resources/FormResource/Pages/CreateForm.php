@@ -12,6 +12,16 @@ class CreateForm extends CreateRecord
     protected static string $resource = FormResource::class;
 
     /**
+     * Embed tokens are managed on the Embed tab after the form is saved.
+     *
+     * @return array<class-string>
+     */
+    public function getRelationManagers(): array
+    {
+        return [];
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
