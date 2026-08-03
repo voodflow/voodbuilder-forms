@@ -65,13 +65,15 @@ Rejected entries: `*`, `null`, `javascript:`, `data:`, paths, wildcards.
 
 ```html
 <iframe
-  src="https://your-app.example/forms/your-slug/embed?theme=auto&brand=0ea5e9"
+  src="https://your-app.example/forms/your-slug/embed?theme=auto&brand=0ea5e9&lang=en"
   title="Your form"
   style="width:100%;min-height:640px;border:0;"
   loading="lazy"
   referrerpolicy="strict-origin-when-cross-origin"
 ></iframe>
 ```
+
+Optional locale: `?lang=en` or `?locale=it` (host whitelist only — typically `cosmolab.locales`). Switches package chrome strings (Continue/Back/Submit) and validation locale; **field labels stay as authored** in the schema unless you maintain translated content yourself.
 
 Filament Settings shows a copy-paste snippet after the slug is saved.
 
