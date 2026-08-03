@@ -41,6 +41,12 @@ final class Comparison
             'is_not_empty' => 'not empty',
             'is_true' => 'is true',
             'is_false' => 'is false',
+            /** Left >= every value in Right (Right may be a list from multi-select meta). */
+            'gte_all' => '>= all (list)',
+            'lte_all' => '<= all (list)',
+            'gt_all' => '> all (list)',
+            'lt_all' => '< all (list)',
+            'eq_all' => '= all (list)',
         ];
     }
 
@@ -82,6 +88,11 @@ final class Comparison
             '<=', 'less_or_equal', 'less_than_or_equal' => 'lte',
             'like' => 'contains',
             'not_like' => 'not_contains',
+            'every_gte', 'gte_every' => 'gte_all',
+            'every_lte', 'lte_every' => 'lte_all',
+            'every_gt', 'gt_every' => 'gt_all',
+            'every_lt', 'lt_every' => 'lt_all',
+            'every_eq', 'eq_every' => 'eq_all',
             default => $op,
         };
     }
@@ -105,10 +116,6 @@ final class Comparison
         ], true);
     }
 
-    /**
-     * @param  mixed  $left
-     * @param  mixed  $right
-     */
     public static function evaluate(mixed $left, string $operator, mixed $right): bool
     {
         $op = self::normalizeOperator($operator);
@@ -132,8 +139,34 @@ final class Comparison
             'is_not_empty' => filled($left),
             'is_true' => (bool) filter_var($left, FILTER_VALIDATE_BOOLEAN),
             'is_false' => ! filter_var($left, FILTER_VALIDATE_BOOLEAN),
+            'gte_all' => self::compareAll($left, $right, static fn (mixed $l, mixed $r): bool => self::toFloat($l) >= self::toFloat($r)),
+            'lte_all' => self::compareAll($left, $right, static fn (mixed $l, mixed $r): bool => self::toFloat($l) <= self::toFloat($r)),
+            'gt_all' => self::compareAll($left, $right, static fn (mixed $l, mixed $r): bool => self::toFloat($l) > self::toFloat($r)),
+            'lt_all' => self::compareAll($left, $right, static fn (mixed $l, mixed $r): bool => self::toFloat($l) < self::toFloat($r)),
+            'eq_all' => self::compareAll($left, $right, static fn (mixed $l, mixed $r): bool => self::looseEquals($l, $r)),
             default => false,
         };
+    }
+
+    /**
+     * Vacuous truth when the right-hand list is empty (no selected rooms → pass).
+     *
+     * @param  callable(mixed, mixed): bool  $predicate
+     */
+    private static function compareAll(mixed $left, mixed $right, callable $predicate): bool
+    {
+        $items = self::toList($right);
+        if ($items === []) {
+            return true;
+        }
+
+        foreach ($items as $item) {
+            if (! $predicate($left, $item)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static function looseEquals(mixed $left, mixed $right): bool

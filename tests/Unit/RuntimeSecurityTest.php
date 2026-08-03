@@ -43,6 +43,7 @@ final class RuntimeSecurityTest extends TestCase
             'resolved' => ['spoof' => true],
             'email' => 'a@b.c',
             'evil' => ['nested' => true],
+            'labs' => ['LAB-A', 'LAB-B', ['nested' => 1]],
             'bad key' => 'nope',
             '<script>' => 'xss',
             'ok_field' => str_repeat('A', 50),
@@ -56,6 +57,7 @@ final class RuntimeSecurityTest extends TestCase
         $this->assertArrayNotHasKey('bad key', $out);
         $this->assertArrayNotHasKey('<script>', $out);
         $this->assertSame('a@b.c', $out['email']);
+        $this->assertSame(['LAB-A', 'LAB-B'], $out['labs']);
         $this->assertSame(str_repeat('A', 50), $out['ok_field']);
     }
 

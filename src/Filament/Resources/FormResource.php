@@ -134,6 +134,53 @@ class FormResource extends Resource
                                         ->columnSpan(6),
                                 ]),
                             ]),
+                        Tab::make(FormsLang::get('tabs.steps', 'Steps / tabs'))
+                            ->icon('heroicon-o-rectangle-stack')
+                            ->schema([
+                                Select::make('schema.settings.navigation')
+                                    ->label(FormsLang::get('fields.navigation', 'Navigation'))
+                                    ->options(FormComposableArchitecture::navigationOptions())
+                                    ->default(FormComposableArchitecture::NAV_NONE)
+                                    ->live()
+                                    ->native(false)
+                                    ->helperText(FormsLang::get('fields.navigation_help', 'Create steps below, then assign each field to a step on the Fields tab.')),
+                                Repeater::make('schema.steps')
+                                    ->label(FormsLang::get('fields.steps', 'Steps / tabs'))
+                                    ->helperText(FormsLang::get('fields.steps_help', 'Define wizard steps or tabs here. Field assignment happens on the Fields tab.'))
+                                    ->default([])
+                                    ->live()
+                                    ->reorderable()
+                                    ->collapsible()
+                                    ->itemLabel(fn (array $state): ?string => $state['label'] ?? $state['id'] ?? null)
+                                    ->schema([
+                                        Grid::make(12)->schema([
+                                            TextInput::make('label')
+                                                ->required()
+                                                ->maxLength(120)
+                                                ->live(onBlur: true)
+                                                ->afterStateUpdated(function (?string $state, callable $set, callable $get): void {
+                                                    if (blank($get('id'))) {
+                                                        $set('id', Str::slug((string) $state));
+                                                    }
+                                                })
+                                                ->columnSpan(5),
+                                            TextInput::make('id')
+                                                ->required()
+                                                ->maxLength(64)
+                                                ->helperText(FormsLang::get('fields.step_id_help', 'Auto-filled from the label; edit only if you need a stable key.'))
+                                                ->columnSpan(3),
+                                            TextInput::make('description')
+                                                ->columnSpan(4),
+                                        ]),
+                                    ])
+                                    ->addActionLabel(FormsLang::get('actions.add_step', 'Add step'))
+                                    ->visible(fn (Get $get): bool => in_array(
+                                        (string) $get('schema.settings.navigation'),
+                                        [FormComposableArchitecture::NAV_STEPS, FormComposableArchitecture::NAV_TABS],
+                                        true,
+                                    ))
+                                    ->columnSpanFull(),
+                            ]),
                         Tab::make(__('vforms::forms.tabs.fields'))
                             ->icon('heroicon-o-queue-list')
                             ->schema([
@@ -152,6 +199,11 @@ class FormResource extends Resource
                                                 ->live()
                                                 ->native(false)
                                                 ->afterStateUpdated(function (?string $state, callable $set, callable $get): void {
+                                                    if ($state === 'verify') {
+                                                        $set('dynamic_enabled', true);
+                                                        $set('data_source_mode', 'lookup');
+                                                    }
+
                                                     $modes = app(FieldTypeRegistry::class)->dataSourceModes((string) $state);
                                                     if ($modes === []) {
                                                         $set('data_source', null);
@@ -167,23 +219,61 @@ class FormResource extends Resource
                                                 })
                                                 ->columnSpan(2),
                                             Toggle::make('required')->inline(false)->columnSpan(2),
+                                            Toggle::make('dynamic_enabled')
+                                                ->label(FormsLang::get('fields.dynamic', 'Dynamic'))
+                                                ->helperText(FormsLang::get('fields.dynamic_help', 'Data source, autofill map, and conditional visibility.'))
+                                                ->dehydrated(false)
+                                                ->live()
+                                                ->default(false)
+                                                ->afterStateHydrated(function (Toggle $component, mixed $state, callable $get): void {
+                                                    $hasDynamic = filled($get('data_source'))
+                                                        || (is_array($get('fill_map')) && $get('fill_map') !== [])
+                                                        || (($get('visibility.mode') ?? 'always') !== 'always')
+                                                        || filled($get('visibility.rules_summary'))
+                                                        || (is_array($get('visibility.rules')) && $get('visibility.rules') !== [])
+                                                        || $get('type') === 'verify';
+
+                                                    $component->state($hasDynamic);
+                                                })
+                                                ->afterStateUpdated(function (?bool $state, callable $set): void {
+                                                    if ($state) {
+                                                        return;
+                                                    }
+
+                                                    $set('data_source', null);
+                                                    $set('data_source_mode', null);
+                                                    $set('fill_map', []);
+                                                    $set('visibility.mode', 'always');
+                                                    $set('visibility.rules', []);
+                                                    $set('visibility.rules_summary', null);
+                                                })
+                                                ->visible(fn (callable $get): bool => $get('type') !== 'verify')
+                                                ->columnSpan(2),
                                             Select::make('data_source')
                                                 ->label('Data source')
                                                 ->options(fn (): array => FormDataSource::query()->orderBy('name')->pluck('name', 'slug')->all())
                                                 ->searchable()
                                                 ->nullable()
-                                                ->visible(fn (callable $get): bool => filled($get('type')) && app(FieldTypeRegistry::class)->supportsDataSource((string) $get('type')))
+                                                ->visible(fn (callable $get): bool => (
+                                                    (bool) $get('dynamic_enabled') || $get('type') === 'verify'
+                                                ) && filled($get('type'))
+                                                    && app(FieldTypeRegistry::class)->supportsDataSource((string) $get('type')))
                                                 ->columnSpan(3),
                                             Select::make('data_source_mode')
                                                 ->options(fn (callable $get): array => app(FieldTypeRegistry::class)->dataSourceModes((string) $get('type')))
                                                 ->nullable()
                                                 ->native(false)
-                                                ->visible(fn (callable $get): bool => filled($get('type')) && app(FieldTypeRegistry::class)->supportsDataSource((string) $get('type')))
+                                                ->visible(fn (callable $get): bool => (
+                                                    (bool) $get('dynamic_enabled') || $get('type') === 'verify'
+                                                ) && filled($get('type'))
+                                                    && app(FieldTypeRegistry::class)->supportsDataSource((string) $get('type')))
                                                 ->columnSpan(3),
                                             KeyValue::make('fill_map')
                                                 ->label('Fill other fields (field → meta key)')
                                                 ->helperText('After lookup/select, copy meta into other fields. Key = target field name, value = meta key from the data source.')
-                                                ->visible(fn (callable $get): bool => filled($get('data_source')))
+                                                ->visible(fn (callable $get): bool => (
+                                                    (bool) $get('dynamic_enabled') || $get('type') === 'verify'
+                                                ) && filled($get('data_source')))
                                                 ->columnSpanFull(),
                                             TextInput::make('verify_label')
                                                 ->label(FormsLang::get('fields.verify_label', 'Verify button label'))
@@ -213,9 +303,34 @@ class FormResource extends Resource
                                                 ->native(false)
                                                 ->helperText(FormsLang::get('fields.width_help', 'Use half + half to place fields side by side.'))
                                                 ->columnSpan(2),
-                                            TextInput::make('step')
-                                                ->label(FormsLang::get('fields.step', 'Step / tab id'))
-                                                ->helperText(FormsLang::get('fields.step_help', 'Must match a Step id when navigation is Steps or Tabs.'))
+                                            Select::make('step')
+                                                ->label(FormsLang::get('fields.step', 'Step / tab'))
+                                                ->options(function (Get $get): array {
+                                                    $steps = $get('../../steps');
+                                                    if (! is_array($steps)) {
+                                                        return ['' => FormsLang::get('fields.step_none', '— None —')];
+                                                    }
+
+                                                    $out = ['' => FormsLang::get('fields.step_none', '— None —')];
+                                                    foreach ($steps as $step) {
+                                                        if (! is_array($step) || blank($step['id'] ?? null)) {
+                                                            continue;
+                                                        }
+                                                        $id = (string) $step['id'];
+                                                        $out[$id] = (string) ($step['label'] ?? $id);
+                                                    }
+
+                                                    return $out;
+                                                })
+                                                ->searchable()
+                                                ->nullable()
+                                                ->native(false)
+                                                ->helperText(FormsLang::get('fields.step_help', 'Pick a step defined on the Steps / tabs tab.'))
+                                                ->visible(fn (Get $get): bool => in_array(
+                                                    (string) $get('../../settings.navigation'),
+                                                    [FormComposableArchitecture::NAV_STEPS, FormComposableArchitecture::NAV_TABS],
+                                                    true,
+                                                ) || filled($get('../../steps')))
                                                 ->columnSpan(2),
                                             Select::make('visibility.mode')
                                                 ->label(FormsLang::get('fields.visibility_mode', 'Visibility'))
@@ -225,7 +340,9 @@ class FormResource extends Resource
                                                     'unless' => 'Unless rules match',
                                                 ])
                                                 ->default('always')
+                                                ->live()
                                                 ->native(false)
+                                                ->visible(fn (callable $get): bool => (bool) $get('dynamic_enabled') || $get('type') === 'verify')
                                                 ->columnSpan(3),
                                             TextInput::make('visibility.rules_summary')
                                                 ->label(FormsLang::get('fields.visibility_rules', 'Visibility rules (JSON)'))
@@ -249,25 +366,12 @@ class FormResource extends Resource
 
                                                     return null;
                                                 })
+                                                ->visible(fn (callable $get): bool => ((bool) $get('dynamic_enabled') || $get('type') === 'verify')
+                                                    && in_array((string) ($get('visibility.mode') ?? 'always'), ['when', 'unless'], true))
                                                 ->columnSpan(9),
                                         ]),
                                     ])
                                     ->addActionLabel(FormsLang::get('actions.add_field', 'Add field'))
-                                    ->columnSpanFull(),
-                                Repeater::make('schema.steps')
-                                    ->label(FormsLang::get('fields.steps', 'Steps / tabs'))
-                                    ->helperText(FormsLang::get('fields.steps_help', 'Optional. Used when Settings → Navigation is Steps or Tabs.'))
-                                    ->default([])
-                                    ->collapsed()
-                                    ->itemLabel(fn (array $state): ?string => $state['label'] ?? $state['id'] ?? null)
-                                    ->schema([
-                                        Grid::make(12)->schema([
-                                            TextInput::make('id')->required()->maxLength(64)->columnSpan(3),
-                                            TextInput::make('label')->required()->maxLength(120)->columnSpan(4),
-                                            TextInput::make('description')->columnSpan(5),
-                                        ]),
-                                    ])
-                                    ->addActionLabel(FormsLang::get('actions.add_step', 'Add step'))
                                     ->columnSpanFull(),
                                 Repeater::make('schema.actions')
                                     ->label(FormsLang::get('fields.actions', 'Action buttons'))
@@ -403,12 +507,6 @@ class FormResource extends Resource
                                         ->label(fn (): string => VoodflowIntegration::enabled()
                                             ? FormsLang::get('fields.dispatch_event_voodflow', 'Dispatch FormSubmitted (Voodflow / listeners)')
                                             : FormsLang::get('fields.dispatch_event', 'Dispatch FormSubmitted event')),
-                                    Select::make('schema.settings.navigation')
-                                        ->label(FormsLang::get('fields.navigation', 'Navigation'))
-                                        ->options(FormComposableArchitecture::navigationOptions())
-                                        ->default(FormComposableArchitecture::NAV_NONE)
-                                        ->native(false)
-                                        ->helperText(FormsLang::get('fields.navigation_help', 'Steps/Tabs use the Steps list on the Fields tab.')),
                                     Select::make('schema.settings.layout_mode')
                                         ->label(FormsLang::get('fields.layout_mode', 'Layout mode'))
                                         ->options(FormComposableArchitecture::layoutModeOptions())

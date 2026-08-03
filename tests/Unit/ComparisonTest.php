@@ -38,6 +38,16 @@ final class ComparisonTest extends TestCase
         $this->assertTrue(Comparison::evaluate(false, 'is_false', null));
     }
 
+    public function test_gte_all_against_list(): void
+    {
+        $this->assertTrue(Comparison::evaluate(5, 'gte_all', [1, 4, 5]));
+        $this->assertFalse(Comparison::evaluate(3, 'gte_all', [1, 4, 5]));
+        $this->assertTrue(Comparison::evaluate(3, 'gte_all', []));
+        $this->assertTrue(Comparison::evaluate(4, 'gte_all', 4));
+        $this->assertTrue(Comparison::evaluate(5, 'every_gte', [2, 3]));
+        $this->assertSame('gte_all', Comparison::normalizeOperator('gte_every'));
+    }
+
     public function test_normalize_operator_aliases(): void
     {
         $this->assertSame('gte', Comparison::normalizeOperator('>='));

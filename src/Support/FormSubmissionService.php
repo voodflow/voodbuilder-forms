@@ -174,9 +174,27 @@ final class FormSubmissionService
                     'required', 'nullable', 'string', 'email', 'numeric', 'integer',
                     'min', 'max', 'between', 'in', 'regex', 'url', 'uuid', 'boolean',
                     'alpha', 'alpha_num', 'alpha_dash', 'digits', 'digits_between',
-                    'date',
+                    'date', 'array',
                 ], true);
             }));
+
+            $isTags = $type === FormFieldType::Tags;
+
+            if ($isTags) {
+                if (! in_array('array', $fieldRules, true)) {
+                    array_unshift($fieldRules, 'array');
+                }
+                if (($field['required'] ?? false) && ! in_array('required', $fieldRules, true)) {
+                    array_unshift($fieldRules, 'required');
+                } elseif (! ($field['required'] ?? false) && ! in_array('nullable', $fieldRules, true) && ! in_array('required', $fieldRules, true)) {
+                    array_unshift($fieldRules, 'nullable');
+                }
+                $rules[$name] = $fieldRules;
+                $rules[$name.'.*'] = ['string', 'max:200'];
+                $attributes[$name] = (string) ($field['label'] ?? $name);
+
+                continue;
+            }
 
             if (($field['required'] ?? false) && ! in_array('required', $fieldRules, true)) {
                 array_unshift($fieldRules, 'required');
@@ -226,22 +244,105 @@ final class FormSubmissionService
                 continue;
             }
 
-            if (! filled($payload[$name] ?? null) || ! filled($field['data_source'] ?? null)) {
+            if (! filled($field['data_source'] ?? null)) {
                 continue;
             }
 
-            $rows = $this->dataSources->resolveForField($field, [
-                'value' => $payload[$name],
-                'query' => $payload[$name],
-                'limit' => 1,
-            ]);
-
-            if ($rows !== []) {
-                $resolved[$name] = $rows[0];
+            $raw = $payload[$name] ?? null;
+            $values = self::payloadValues($raw);
+            if ($values === []) {
+                continue;
             }
+
+            $isMulti = ($type === FormFieldType::Tags->value) || count($values) > 1;
+            $items = [];
+
+            foreach ($values as $value) {
+                $rows = $this->dataSources->resolveForField($field, [
+                    'value' => $value,
+                    'query' => $value,
+                    'limit' => 1,
+                ]);
+                if ($rows !== []) {
+                    $items[] = $rows[0];
+                }
+            }
+
+            if ($items === []) {
+                continue;
+            }
+
+            if (! $isMulti) {
+                $resolved[$name] = $items[0];
+
+                continue;
+            }
+
+            $resolved[$name] = self::aggregateResolvedItems($items);
         }
 
         return $resolved;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function payloadValues(mixed $raw): array
+    {
+        if ($raw === null || $raw === '' || $raw === []) {
+            return [];
+        }
+
+        if (is_array($raw)) {
+            $out = [];
+            foreach ($raw as $item) {
+                if (is_scalar($item) && filled((string) $item)) {
+                    $out[] = (string) $item;
+                }
+            }
+
+            return array_values(array_unique($out));
+        }
+
+        if (is_scalar($raw) && filled((string) $raw)) {
+            return [(string) $raw];
+        }
+
+        return [];
+    }
+
+    /**
+     * Multi-select / tags: expose list values plus per-meta-key lists for gte_all checks.
+     *
+     * @param  list<array<string, mixed>>  $items
+     * @return array{value: list<mixed>, label: string, items: list<array<string, mixed>>, meta: array<string, list<mixed>>}
+     */
+    private static function aggregateResolvedItems(array $items): array
+    {
+        $metaLists = [];
+        foreach ($items as $item) {
+            $meta = is_array($item['meta'] ?? null) ? $item['meta'] : [];
+            foreach ($meta as $key => $val) {
+                if (! is_string($key) || $key === '') {
+                    continue;
+                }
+                $metaLists[$key][] = $val;
+            }
+        }
+
+        $labels = [];
+        $values = [];
+        foreach ($items as $item) {
+            $values[] = $item['value'] ?? null;
+            $labels[] = (string) ($item['label'] ?? $item['value'] ?? '');
+        }
+
+        return [
+            'value' => $values,
+            'label' => implode(', ', array_filter($labels, static fn (string $l): bool => $l !== '')),
+            'items' => $items,
+            'meta' => $metaLists,
+        ];
     }
 
     /**

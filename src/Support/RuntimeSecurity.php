@@ -36,8 +36,32 @@ final class RuntimeSecurity
             if (is_string($value) && mb_strlen($value) > $maxString) {
                 $input[$key] = mb_substr($value, 0, $maxString);
             } elseif (is_array($value)) {
-                // Nested objects are not accepted as field values.
-                unset($input[$key]);
+                // Flat scalar lists only (tags / multi-select). Reject assoc / nested.
+                if (! array_is_list($value)) {
+                    unset($input[$key]);
+
+                    continue;
+                }
+                $list = [];
+                foreach ($value as $item) {
+                    if (is_array($item) || is_object($item)) {
+                        continue;
+                    }
+                    if (is_string($item) && mb_strlen($item) > $maxString) {
+                        $item = mb_substr($item, 0, $maxString);
+                    }
+                    if (is_scalar($item) || $item === null) {
+                        $list[] = $item;
+                    }
+                    if (count($list) >= 100) {
+                        break;
+                    }
+                }
+                if ($list === []) {
+                    unset($input[$key]);
+                } else {
+                    $input[$key] = $list;
+                }
             } elseif (is_object($value)) {
                 unset($input[$key]);
             }

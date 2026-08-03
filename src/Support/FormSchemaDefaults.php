@@ -15,14 +15,19 @@ namespace Voodflow\Vforms\Support;
  *   - name: email, type: verify, data_source: users-by-email,
  *     data_source_mode: lookup, verify_label: "Check",
  *     meta_paths: { access_level: "access_level" }
- *   - name: lab_id, type: select, data_source: labs,
- *     data_source_mode: options, meta_paths: { access_level: "access_level" }
+ *   - name: labs, type: tags, data_source: labs,
+ *     data_source_mode: options, meta_paths: { required_level: "required_level" }
+ *   - name: continue_anyway, type: checkbox
  *
- * checks (on_change when lab_id changes):
+ * checks (on_change):
  *   left:  {{resolved.email.meta.access_level}}
- *   op:    gte
- *   right: {{resolved.lab_id.meta.access_level}}
+ *   op:    gte_all
+ *   right: {{resolved.labs.meta.required_level}}
  *   on_fail: block
+ *
+ * Optional bypass (logic OR):
+ *   {{resolved.email.meta.training_valid}} is_true
+ *   OR {{fields.continue_anyway}} is_true
  *
  * On submit: store submission → FormSubmitted → optional Voodflow workflow
  * when that companion is installed (mail, document, DB write).
@@ -76,6 +81,7 @@ final class FormSchemaDefaults
             'outro_text' => '',
             /**
              * none | steps | tabs — Filament-like navigation over schema.steps.
+             *
              * @see FormComposableArchitecture
              */
             'navigation' => FormComposableArchitecture::NAV_NONE,

@@ -50,6 +50,7 @@ return [
     ],
     'tabs' => [
         'general' => 'General',
+        'steps' => 'Steps / pestañas',
         'fields' => 'Campos',
         'checks' => 'Controles',
         'settings' => 'Ajustes',

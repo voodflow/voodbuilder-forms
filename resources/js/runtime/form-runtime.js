@@ -32,6 +32,42 @@
     return !!(field && (field.type === 'search' || field.data_source_mode === 'search'));
   }
 
+  function buildTags(field) {
+    var root = document.createElement('div');
+    root.className = 'vforms-tags';
+    root.setAttribute('data-vforms-tags', field.name);
+
+    var chips = document.createElement('div');
+    chips.className = 'vforms-tags__chips';
+    chips.setAttribute('data-vforms-tags-chips', '');
+
+    var picker = document.createElement('select');
+    picker.className = 'vforms-form-control';
+    picker.id = 'vforms-form-' + field.name;
+    picker.setAttribute('data-vforms-tags-picker', '');
+    if (field.required) picker.required = true;
+    var empty = document.createElement('option');
+    empty.value = '';
+    empty.textContent = field.placeholder || 'Add…';
+    picker.appendChild(empty);
+    (field.options || []).forEach(function (opt) {
+      if (!opt || typeof opt !== 'object') return;
+      var o = document.createElement('option');
+      o.value = opt.value == null ? '' : String(opt.value);
+      o.textContent = opt.label || opt.value;
+      picker.appendChild(o);
+    });
+
+    var values = document.createElement('div');
+    values.className = 'vforms-tags__values';
+    values.setAttribute('data-vforms-tags-values', '');
+
+    root.appendChild(chips);
+    root.appendChild(picker);
+    root.appendChild(values);
+    return root;
+  }
+
   function buildTypeahead(field) {
     var root = document.createElement('div');
     root.className = 'vforms-typeahead';
@@ -178,6 +214,8 @@
       cbLabel.appendChild(input);
       cbLabel.appendChild(document.createTextNode(' ' + (field.label || field.name)));
       wrap.appendChild(cbLabel);
+    } else if (type === 'tags') {
+      wrap.appendChild(buildTags(field));
     } else if (wantsTypeahead(field)) {
       wrap.appendChild(buildTypeahead(field));
     } else if (type === 'verify') {
@@ -438,6 +476,7 @@
       if (domType !== String(field.type || 'text')) return true;
       if (wantsTypeahead(field) && !wrap.querySelector('[data-vforms-typeahead]')) return true;
       if (field.type === 'select' && !wrap.querySelector('select')) return true;
+      if (field.type === 'tags' && !wrap.querySelector('[data-vforms-tags]')) return true;
     }
     return false;
   }
@@ -457,7 +496,7 @@
     return false;
   }
 
-  var SCOPED_CSS = '<style data-vforms-css>.vforms-form{display:block;width:100%;box-sizing:border-box;color:#0f172a;font-size:14px;line-height:1.45}.vforms-form *,.vforms-form *::before,.vforms-form *::after{box-sizing:border-box}.vforms-form-grid{display:flex;flex-wrap:wrap;gap:1rem;margin:0}.vforms-form-field{width:100%;min-width:0;display:flex;flex-direction:column;align-items:stretch}.vforms-form-field--half{width:calc(50% - .5rem)}.vforms-form-field--third{width:calc(33.333% - .67rem)}.vforms-form-field--two_thirds{width:calc(66.666% - .34rem)}@media (max-width:720px){.vforms-form-field--half,.vforms-form-field--third,.vforms-form-field--two_thirds{width:100%}}.vforms-form-label{display:block;width:100%;margin:0 0 .35rem;font-weight:600}.vforms-form-req{color:#ef4444}.vforms-form-control{display:block;width:100%;border:1px solid #cbd5e1;border-radius:.5rem;background:#fff;padding:.55rem .75rem;font:inherit;color:inherit}.vforms-form-help,.vforms-form-panel__desc,.vforms-form-verify-status,.vforms-form-field-error{display:block;width:100%;margin:.35rem 0 0;font-size:12px;color:#64748b}.vforms-form-verify-status[data-state="ok"]{color:#15803d}.vforms-form-verify-status[data-state="error"],.vforms-form-field-error{color:#b91c1c}.vforms-form-panel{display:block;width:100%}.vforms-form-panel__desc{margin:0 0 1rem}.vforms-form-intro,.vforms-form-outro{margin:0 0 1rem;color:#475569}.vforms-form-actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.25rem;align-items:center}.vforms-form-btn{appearance:none;border:0;border-radius:.5rem;padding:.6rem 1.1rem;font:inherit;font-weight:600;cursor:pointer}.vforms-form-btn--primary{background:#0284c7;color:#fff}.vforms-form-btn--ghost{background:#e2e8f0;color:#0f172a}.vforms-form-message{margin-top:.75rem;font-size:13px}.vforms-form-message[data-state="ok"]{color:#15803d}.vforms-form-message[data-state="error"],.vforms-form-message[data-state="blocked"]{color:#b91c1c}.vforms-form-honeypot{position:absolute!important;left:-9999px!important}.vforms-form-tabs{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 1rem}.vforms-form-tab{appearance:none;border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:.4rem .9rem;cursor:pointer;font:inherit}.vforms-form-tab.is-active{background:#0284c7;border-color:#0284c7;color:#fff}.vforms-form-steps{display:flex;flex-wrap:wrap;gap:.75rem;list-style:none;margin:0 0 1rem;padding:0}.vforms-form-step{display:flex;align-items:center;gap:.4rem;color:#64748b;font-size:13px}.vforms-form-step.is-active{color:#0284c7;font-weight:600}.vforms-form-step__index{display:inline-flex;width:1.4rem;height:1.4rem;align-items:center;justify-content:center;border-radius:999px;background:#e2e8f0;font-size:12px}.vforms-form-step.is-active .vforms-form-step__index{background:#0284c7;color:#fff}.vforms-form-check{display:inline-flex;align-items:center;gap:.5rem}.vforms-typeahead{position:relative}.vforms-typeahead__list{position:absolute;z-index:40;left:0;right:0;top:calc(100% + .25rem);margin:0;padding:.25rem;list-style:none;max-height:16rem;overflow:auto;border:1px solid #cbd5e1;border-radius:.5rem;background:#fff;box-shadow:0 10px 25px rgba(15,23,42,.12)}.vforms-typeahead__option{display:block;width:100%;text-align:left;border:0;background:transparent;border-radius:.35rem;padding:.45rem .6rem;font:inherit;color:inherit;cursor:pointer}.vforms-typeahead__option:hover,.vforms-typeahead__option.is-active{background:#e0f2fe;color:#0c4a6e}.vforms-typeahead__empty{padding:.55rem .6rem;color:#64748b;font-size:12px}</style>';
+  var SCOPED_CSS = '<style data-vforms-css>.vforms-form{display:block;width:100%;box-sizing:border-box;color:#0f172a;font-size:14px;line-height:1.45}.vforms-form *,.vforms-form *::before,.vforms-form *::after{box-sizing:border-box}.vforms-form-grid{display:flex;flex-wrap:wrap;gap:1rem;margin:0}.vforms-form-field{width:100%;min-width:0;display:flex;flex-direction:column;align-items:stretch}.vforms-form-field--half{width:calc(50% - .5rem)}.vforms-form-field--third{width:calc(33.333% - .67rem)}.vforms-form-field--two_thirds{width:calc(66.666% - .34rem)}@media (max-width:720px){.vforms-form-field--half,.vforms-form-field--third,.vforms-form-field--two_thirds{width:100%}}.vforms-form-label{display:block;width:100%;margin:0 0 .35rem;font-weight:600}.vforms-form-req{color:#ef4444}.vforms-form-control{display:block;width:100%;border:1px solid #cbd5e1;border-radius:.5rem;background:#fff;padding:.55rem .75rem;font:inherit;color:inherit}.vforms-form-help,.vforms-form-panel__desc,.vforms-form-verify-status,.vforms-form-field-error{display:block;width:100%;margin:.35rem 0 0;font-size:12px;color:#64748b}.vforms-form-verify-status[data-state="ok"]{color:#15803d}.vforms-form-verify-status[data-state="error"],.vforms-form-field-error{color:#b91c1c}.vforms-form-panel{display:block;width:100%}.vforms-form-panel__desc{margin:0 0 1rem}.vforms-form-intro,.vforms-form-outro{margin:0 0 1rem;color:#475569}.vforms-form-actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.25rem;align-items:center}.vforms-form-btn{appearance:none;border:0;border-radius:.5rem;padding:.6rem 1.1rem;font:inherit;font-weight:600;cursor:pointer}.vforms-form-btn:disabled{opacity:.45;cursor:not-allowed}.vforms-form-btn--primary{background:#0284c7;color:#fff}.vforms-form-btn--ghost{background:#e2e8f0;color:#0f172a}.vforms-form-message{margin-top:.75rem;font-size:13px}.vforms-form-message[data-state="ok"]{color:#15803d}.vforms-form-message[data-state="error"],.vforms-form-message[data-state="blocked"]{color:#b91c1c}.vforms-form-honeypot{position:absolute!important;left:-9999px!important}.vforms-form-tabs{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 1rem}.vforms-form-tab{appearance:none;border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:.4rem .9rem;cursor:pointer;font:inherit}.vforms-form-tab.is-active{background:#0284c7;border-color:#0284c7;color:#fff}.vforms-form-steps{display:flex;flex-wrap:wrap;gap:.75rem;list-style:none;margin:0 0 1rem;padding:0}.vforms-form-step{display:flex;align-items:center;gap:.4rem;color:#64748b;font-size:13px}.vforms-form-step.is-active{color:#0284c7;font-weight:600}.vforms-form-step__index{display:inline-flex;width:1.4rem;height:1.4rem;align-items:center;justify-content:center;border-radius:999px;background:#e2e8f0;font-size:12px}.vforms-form-step.is-active .vforms-form-step__index{background:#0284c7;color:#fff}.vforms-form-check{display:inline-flex;align-items:center;gap:.5rem}.vforms-tags{display:flex;flex-direction:column;gap:.5rem;width:100%}.vforms-tags__chips{display:flex;flex-wrap:wrap;gap:.35rem}.vforms-tags__chip{display:inline-flex;align-items:center;gap:.35rem;padding:.25rem .55rem;border-radius:.4rem;background:#e0f2fe;color:#0c4a6e;font-size:13px}.vforms-tags__chip-remove{appearance:none;border:0;background:transparent;color:inherit;cursor:pointer;font:inherit;line-height:1;padding:0}.vforms-tags__values{display:none}.vforms-typeahead{position:relative}.vforms-typeahead__list{position:absolute;z-index:40;left:0;right:0;top:calc(100% + .25rem);margin:0;padding:.25rem;list-style:none;max-height:16rem;overflow:auto;border:1px solid #cbd5e1;border-radius:.5rem;background:#fff;box-shadow:0 10px 25px rgba(15,23,42,.12)}.vforms-typeahead__option{display:block;width:100%;text-align:left;border:0;background:transparent;border-radius:.35rem;padding:.45rem .6rem;font:inherit;color:inherit;cursor:pointer}.vforms-typeahead__option:hover,.vforms-typeahead__option.is-active{background:#e0f2fe;color:#0c4a6e}.vforms-typeahead__empty{padding:.55rem .6rem;color:#64748b;font-size:12px}</style>';
 
   function wireForm(form, schema, endpoints, lookupMeta) {
     var resolved = {};
@@ -468,6 +507,13 @@
     var defaultMaxLimit = typeof lookupMeta.max_limit === 'number' ? lookupMeta.max_limit : 25;
 
     function fieldValue(name) {
+      var tagsRoot = form.querySelector('[data-vforms-tags="' + name + '"]');
+      if (tagsRoot) {
+        return Array.prototype.map.call(
+          tagsRoot.querySelectorAll('[data-vforms-tags-value]'),
+          function (el) { return el.value; }
+        );
+      }
       var els = form.elements[name];
       if (!els) return '';
       if (els.length && els[0] && els[0].type === 'radio') {
@@ -478,6 +524,13 @@
       }
       if (els.type === 'checkbox') return !!els.checked;
       return els.value;
+    }
+
+    function setProgressionBlocked(blocked) {
+      form.dataset.vformsBlocked = blocked ? '1' : '0';
+      var nextBtn = form.querySelector('[data-vforms-form-next]');
+      if (nextBtn) nextBtn.disabled = !!blocked;
+      if (btn) btn.disabled = !!blocked;
     }
 
     function fieldErrorEl(name) {
@@ -637,17 +690,22 @@
       });
     }
 
-    async function runChecks(changedField) {
-      if (!endpoints.check) return;
+    async function runChecks(changedField, options) {
+      options = options || {};
+      if (!endpoints.check) return { blocked: false };
       var payload = await collectPayload();
       applyVisibility(payload);
-      var result = await api(endpoints.check, {
+      var body = {
         payload: payload,
         resolved: resolved,
-        trigger: 'on_change',
-        changed_field: changedField,
+        trigger: options.trigger || 'on_change',
         page_path: window.location.pathname,
-      });
+      };
+      // Omit changed_field to evaluate all checks for this trigger (progression / bypass).
+      if (changedField !== null && changedField !== undefined) {
+        body.changed_field = changedField;
+      }
+      var result = await api(endpoints.check, body);
       if (result.data.resolved) {
         resolved = Object.assign(resolved, result.data.resolved);
       }
@@ -660,18 +718,33 @@
         } else {
           setFormMessage(checkMsg, 'blocked');
         }
-        if (btn) btn.disabled = true;
+        setProgressionBlocked(true);
       } else {
         if (changedField) setFieldError(changedField, '', '');
-        setFormMessage('', '');
-        if (btn) btn.disabled = false;
+        if (!options.keepMessage) setFormMessage('', '');
+        setProgressionBlocked(false);
       }
+      return { blocked: !!result.data.blocked, data: result.data };
+    }
+
+    async function evaluateProgression() {
+      // Full on_change sweep (bypass + mid-form gates), then on_step gates.
+      var changeResult = await runChecks(null, { trigger: 'on_change' });
+      if (changeResult.blocked) return true;
+      var stepResult = await runChecks(null, { trigger: 'on_step' });
+      return !!stepResult.blocked;
     }
 
     collectPayload().then(applyVisibility);
 
-    form.addEventListener('change', function () {
+    form.addEventListener('change', function (e) {
       collectPayload().then(applyVisibility);
+      var t = e.target;
+      if (!t || !t.name) return;
+      // Re-evaluate all on_change gates when a checkbox (e.g. bypass) toggles.
+      if (t.type === 'checkbox') {
+        runChecks(null);
+      }
     });
     form.addEventListener('input', function (e) {
       collectPayload().then(applyVisibility);
@@ -687,11 +760,129 @@
       }
     });
 
+    // Tags (multi-select chips) — options list + chip remove.
+    (schema.fields || []).forEach(function (field) {
+      if (!field || !field.name || field.type !== 'tags') return;
+      var tagsRoot = form.querySelector('[data-vforms-tags="' + field.name + '"]');
+      if (!tagsRoot) return;
+      var picker = tagsRoot.querySelector('[data-vforms-tags-picker]');
+      var chipsEl = tagsRoot.querySelector('[data-vforms-tags-chips]');
+      var valuesEl = tagsRoot.querySelector('[data-vforms-tags-values]');
+      if (!picker || !chipsEl || !valuesEl) return;
+
+      var selected = [];
+      var optionMeta = {};
+
+      function syncTagsUi() {
+        chipsEl.innerHTML = '';
+        valuesEl.innerHTML = '';
+        selected.forEach(function (item) {
+          var chip = document.createElement('span');
+          chip.className = 'vforms-tags__chip';
+          chip.textContent = item.label || item.value;
+          var remove = document.createElement('button');
+          remove.type = 'button';
+          remove.className = 'vforms-tags__chip-remove';
+          remove.setAttribute('aria-label', 'Remove');
+          remove.textContent = '×';
+          remove.addEventListener('click', function () {
+            selected = selected.filter(function (s) { return String(s.value) !== String(item.value); });
+            syncTagsUi();
+            runChecks(field.name);
+          });
+          chip.appendChild(remove);
+          chipsEl.appendChild(chip);
+
+          var hidden = document.createElement('input');
+          hidden.type = 'hidden';
+          hidden.name = field.name + '[]';
+          hidden.value = item.value == null ? '' : String(item.value);
+          hidden.setAttribute('data-vforms-tags-value', '');
+          valuesEl.appendChild(hidden);
+        });
+
+        resolved[field.name] = {
+          value: selected.map(function (s) { return s.value; }),
+          label: selected.map(function (s) { return s.label || s.value; }).join(', '),
+          items: selected.map(function (s) {
+            return { value: s.value, label: s.label || '', meta: s.meta || {} };
+          }),
+          meta: (function () {
+            var lists = {};
+            selected.forEach(function (s) {
+              var meta = s.meta || {};
+              Object.keys(meta).forEach(function (k) {
+                if (!lists[k]) lists[k] = [];
+                lists[k].push(meta[k]);
+              });
+            });
+            return lists;
+          })(),
+        };
+
+        Array.prototype.forEach.call(picker.options, function (opt) {
+          if (!opt.value) return;
+          opt.disabled = selected.some(function (s) { return String(s.value) === String(opt.value); });
+        });
+        picker.value = '';
+        if (field.required) {
+          picker.required = selected.length === 0;
+        }
+      }
+
+      async function loadTagOptions() {
+        if (!field.data_source || !endpoints.lookup) return;
+        var result = await api(endpoints.lookup, {
+          field: field.name,
+          query: '',
+          value: null,
+          limit: defaultMaxLimit,
+        });
+        var options = (result.data && result.data.options) || [];
+        var keepFirst = picker.options[0] ? picker.options[0].cloneNode(true) : null;
+        picker.innerHTML = '';
+        if (keepFirst) picker.appendChild(keepFirst);
+        options.forEach(function (opt) {
+          var o = document.createElement('option');
+          o.value = opt.value == null ? '' : String(opt.value);
+          o.textContent = opt.label || o.value;
+          o.dataset.meta = JSON.stringify(opt.meta || {});
+          optionMeta[o.value] = opt.meta || {};
+          picker.appendChild(o);
+        });
+      }
+
+      if (field.data_source && field.data_source_mode === 'options') {
+        loadTagOptions();
+      }
+
+      picker.addEventListener('change', function () {
+        var val = picker.value;
+        if (!val) return;
+        if (selected.some(function (s) { return String(s.value) === String(val); })) {
+          picker.value = '';
+          return;
+        }
+        var label = picker.selectedOptions[0] ? picker.selectedOptions[0].textContent : val;
+        var meta = optionMeta[val] || {};
+        try {
+          if (picker.selectedOptions[0] && picker.selectedOptions[0].dataset.meta) {
+            meta = JSON.parse(picker.selectedOptions[0].dataset.meta || '{}');
+          }
+        } catch (err) {}
+        selected.push({ value: val, label: label, meta: meta });
+        syncTagsUi();
+        runChecks(field.name);
+      });
+    });
+
     (schema.fields || []).forEach(function (field) {
       var mode = field.data_source_mode;
       if ((!mode || !field.data_source) && field.type !== 'verify') return;
       // Skip auto-lookup for verify fields — user presses the button.
       if (field.type === 'verify') return;
+      // Tags have dedicated wiring above.
+      if (field.type === 'tags') return;
       if (!mode || !field.data_source) return;
 
       var typeaheadRoot = form.querySelector('[data-vforms-typeahead="' + field.name + '"]');
@@ -950,14 +1141,15 @@
         if (result.ok) {
           setFieldError(fieldName, result.data.message || 'OK', 'ok');
           setFormMessage('', '');
-          if (btn) btn.disabled = false;
+          setProgressionBlocked(false);
+          await runChecks(null);
         } else {
           applyErrorPayload(Object.assign({}, result.data, { ok: false }), { preserveOtherFieldErrors: true });
           if (!result.data.field_errors || !Object.keys(result.data.field_errors).length) {
             setFieldError(fieldName, result.data.message || 'Error', 'error');
             setFormMessage('', '');
           }
-          if (result.data.blocked && btn) btn.disabled = true;
+          if (result.data.blocked) setProgressionBlocked(true);
         }
         vbtn.disabled = false;
       });
@@ -965,6 +1157,10 @@
 
     form.addEventListener('submit', async function (e) {
       e.preventDefault();
+      if (form.dataset.vformsBlocked === '1') {
+        setFormMessage((schema.settings && schema.settings.blocked_message) || 'Blocked', 'blocked');
+        return;
+      }
       if (btn) btn.disabled = true;
       var payload = await collectPayload();
       payload._page_path = window.location.pathname;
@@ -972,11 +1168,13 @@
       if (result.ok) {
         clearAllFieldErrors();
         setFormMessage(result.data.message || 'OK', 'ok');
+        setProgressionBlocked(false);
       } else {
         applyErrorPayload(Object.assign({}, result.data, { ok: false }), { keepSuccessMessage: true });
+        if (result.data.blocked) setProgressionBlocked(true);
       }
       if (result.data.resolved) resolved = Object.assign(resolved, result.data.resolved);
-      if (btn) btn.disabled = false;
+      if (!result.data.blocked && btn) btn.disabled = false;
     });
 
     form.querySelectorAll('[data-vforms-form-action]').forEach(function (actionBtn) {
@@ -992,6 +1190,7 @@
         if (result.data.resolved) resolved = Object.assign(resolved, result.data.resolved);
         if (result.ok) {
           setFormMessage(result.data.message || 'OK', 'ok');
+          setProgressionBlocked(false);
         } else {
           // Action blockers are form-level unless the API returns field_errors.
           applyErrorPayload(Object.assign({}, result.data, {
@@ -1000,10 +1199,14 @@
               ? result.data.form_errors
               : (result.data.field_errors && Object.keys(result.data.field_errors).length ? [] : [result.data.message || 'Blocked']),
           }));
+          if (result.data.blocked) setProgressionBlocked(true);
         }
         actionBtn.disabled = false;
       });
     });
+
+    form._vformsEvaluateProgression = evaluateProgression;
+    form._vformsSetProgressionBlocked = setProgressionBlocked;
   }
 
   function attr(el, name, legacy) {
@@ -1102,7 +1305,30 @@
     }
 
     if (prev) prev.addEventListener('click', function () { show(Math.max(0, idx - 1)); });
-    if (next) next.addEventListener('click', function () { show(Math.min(panels.length - 1, idx + 1)); });
+    if (next) next.addEventListener('click', async function () {
+      if (next.disabled) return;
+      if (typeof form._vformsEvaluateProgression === 'function') {
+        next.disabled = true;
+        var blocked = false;
+        try {
+          blocked = await form._vformsEvaluateProgression();
+        } catch (err) {
+          console.error('[vforms]', err);
+          blocked = true;
+        }
+        // Re-apply visibility of next vs submit for current step; lock if blocked.
+        show(idx);
+        if (blocked) {
+          if (typeof form._vformsSetProgressionBlocked === 'function') {
+            form._vformsSetProgressionBlocked(true);
+          } else {
+            next.disabled = true;
+          }
+          return;
+        }
+      }
+      show(Math.min(panels.length - 1, idx + 1));
+    });
     show(0);
   }
 

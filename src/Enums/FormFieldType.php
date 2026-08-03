@@ -11,6 +11,8 @@ enum FormFieldType: string
     case Number = 'number';
     case Textarea = 'textarea';
     case Select = 'select';
+    /** Multi-value chip / tag picker (options list or static options). */
+    case Tags = 'tags';
     case Search = 'search';
     case Checkbox = 'checkbox';
     case Radio = 'radio';
@@ -47,7 +49,7 @@ enum FormFieldType: string
         $all = self::dataSourceModeLabels();
 
         $keys = match ($this) {
-            self::Select => ['options'],
+            self::Select, self::Tags => ['options'],
             self::Search => ['search', 'lookup'],
             self::Verify => ['lookup'],
             self::Text, self::Email, self::Number, self::Tel => ['lookup', 'search'],
@@ -98,6 +100,7 @@ enum FormFieldType: string
             self::Number->value => 'Number',
             self::Textarea->value => 'Textarea',
             self::Select->value => 'Select',
+            self::Tags->value => 'Tags (multi-select)',
             self::Search->value => 'Search',
             self::Checkbox->value => 'Checkbox',
             self::Radio->value => 'Radio',

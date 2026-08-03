@@ -1,0 +1,110 @@
+[
+  {
+    "value": "LAB-FIS-01",
+    "label": "Laboratorio Fisica 1",
+    "meta": {
+      "kind": "laboratorio",
+      "required_level": 1,
+      "building": "Edificio A"
+    }
+  },
+  {
+    "value": "LAB-FIS-02",
+    "label": "Laboratorio Fisica 2",
+    "meta": {
+      "kind": "laboratorio",
+      "required_level": 2,
+      "building": "Edificio A"
+    }
+  },
+  {
+    "value": "LAB-CHIM-01",
+    "label": "Laboratorio Chimica generale",
+    "meta": {
+      "kind": "laboratorio",
+      "required_level": 3,
+      "building": "Edificio B"
+    }
+  },
+  {
+    "value": "LAB-CHIM-02",
+    "label": "Laboratorio Chimica organica",
+    "meta": {
+      "kind": "laboratorio",
+      "required_level": 4,
+      "building": "Edificio B"
+    }
+  },
+  {
+    "value": "LAB-BIO-01",
+    "label": "Laboratorio Biologia molecolare",
+    "meta": {
+      "kind": "laboratorio",
+      "required_level": 5,
+      "building": "Edificio C"
+    }
+  },
+  {
+    "value": "LAB-BIO-02",
+    "label": "Laboratorio Cellule staminali",
+    "meta": {
+      "kind": "laboratorio",
+      "required_level": 7,
+      "building": "Edificio C"
+    }
+  },
+  {
+    "value": "LAB-RAD-01",
+    "label": "Laboratorio Radiazioni",
+    "meta": {
+      "kind": "laboratorio",
+      "required_level": 8,
+      "building": "Edificio D"
+    }
+  },
+  {
+    "value": "LAB-CLEAN",
+    "label": "Clean room",
+    "meta": {
+      "kind": "laboratorio",
+      "required_level": 9,
+      "building": "Edificio D"
+    }
+  },
+  {
+    "value": "UFF-DIR",
+    "label": "Ufficio Direzione",
+    "meta": {
+      "kind": "ufficio",
+      "required_level": 0,
+      "building": "Edificio A"
+    }
+  },
+  {
+    "value": "UFF-TAB",
+    "label": "Ufficio TAB",
+    "meta": {
+      "kind": "ufficio",
+      "required_level": 1,
+      "building": "Edificio A"
+    }
+  },
+  {
+    "value": "UFF-DOC",
+    "label": "Ufficio Docenti",
+    "meta": {
+      "kind": "ufficio",
+      "required_level": 2,
+      "building": "Edificio A"
+    }
+  },
+  {
+    "value": "LAB-ELET",
+    "label": "Laboratorio Elettronica",
+    "meta": {
+      "kind": "laboratorio",
+      "required_level": 4,
+      "building": "Edificio E"
+    }
+  }
+]

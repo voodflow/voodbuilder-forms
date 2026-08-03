@@ -23,10 +23,12 @@ final class FieldTypeAndVisibilityTest extends TestCase
     public function test_data_source_modes_depend_on_field_type(): void
     {
         $this->assertSame(['options'], array_keys(FormFieldType::Select->dataSourceModes()));
+        $this->assertSame(['options'], array_keys(FormFieldType::Tags->dataSourceModes()));
         $this->assertSame(['lookup'], array_keys(FormFieldType::Verify->dataSourceModes()));
         $this->assertSame(['search', 'lookup'], array_keys(FormFieldType::Search->dataSourceModes()));
         $this->assertSame(['lookup', 'search'], array_keys(FormFieldType::Text->dataSourceModes()));
         $this->assertSame([], FormFieldType::Radio->dataSourceModes());
+        $this->assertArrayHasKey('tags', FormFieldType::options());
     }
 
     public function test_field_type_registry_accepts_custom_types(): void

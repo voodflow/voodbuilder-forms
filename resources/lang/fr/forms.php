@@ -50,6 +50,7 @@ return [
     ],
     'tabs' => [
         'general' => 'Général',
+        'steps' => 'Steps / onglets',
         'fields' => 'Champs',
         'checks' => 'Contrôles',
         'settings' => 'Paramètres',

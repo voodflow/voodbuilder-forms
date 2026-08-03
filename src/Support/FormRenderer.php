@@ -202,6 +202,7 @@ final class FormRenderer
         $control = match ($type) {
             'textarea' => '<textarea id="'.$id.'" name="'.$safeName.'" rows="4" class="vforms-form-control" placeholder="'.$placeholder.'"'.$requiredAttr.'></textarea>',
             'select' => $this->renderSelect($id, $safeName, $field, $requiredAttr),
+            'tags' => $this->renderTags($id, $safeName, $field, $requiredAttr),
             'search' => $this->renderTypeahead($id, $safeName, $field, $placeholder, $requiredAttr),
             'radio' => $this->renderRadio($safeName, $field, $requiredAttr),
             'checkbox' => '<label class="vforms-form-check"><input id="'.$id.'" type="checkbox" name="'.$safeName.'" value="1" class="vforms-form-control"'.$requiredAttr.' /> <span>'.$label.'</span></label>',
@@ -311,6 +312,34 @@ final class FormRenderer
     /**
      * @param  array<string, mixed>  $field
      */
+    private function renderTags(string $id, string $name, array $field, string $requiredAttr): string
+    {
+        $options = is_array($field['options'] ?? null) ? $field['options'] : [];
+        $placeholder = e((string) ($field['placeholder'] ?? 'Add…'));
+        $html = '<div class="vforms-tags" data-vforms-tags="'.$name.'">';
+        $html .= '<div class="vforms-tags__chips" data-vforms-tags-chips></div>';
+        $html .= '<select id="'.$id.'" class="vforms-form-control" data-vforms-tags-picker'.$requiredAttr.'>';
+        $html .= '<option value="">'.$placeholder.'</option>';
+
+        foreach ($options as $option) {
+            if (! is_array($option)) {
+                continue;
+            }
+            $value = e((string) ($option['value'] ?? ''));
+            $label = e((string) ($option['label'] ?? $option['value'] ?? ''));
+            $html .= '<option value="'.$value.'">'.$label.'</option>';
+        }
+
+        $html .= '</select>';
+        $html .= '<div class="vforms-tags__values" data-vforms-tags-values></div>';
+        $html .= '</div>';
+
+        return $html;
+    }
+
+    /**
+     * @param  array<string, mixed>  $field
+     */
     private function renderSelect(string $id, string $name, array $field, string $requiredAttr): string
     {
         $options = is_array($field['options'] ?? null) ? $field['options'] : [];
@@ -366,6 +395,7 @@ final class FormRenderer
 .vforms-form-heading{margin:0;font-size:1.1rem;font-weight:700}
 .vforms-form-actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.25rem;align-items:center}
 .vforms-form-btn{appearance:none;border:0;border-radius:.5rem;padding:.6rem 1.1rem;font:inherit;font-weight:600;cursor:pointer}
+.vforms-form-btn:disabled{opacity:.45;cursor:not-allowed}
 .vforms-form-btn--primary{background:#0284c7;color:#fff}
 .vforms-form-btn--ghost{background:#e2e8f0;color:#0f172a}
 .vforms-form-message{margin-top:.75rem;font-size:13px}
@@ -385,6 +415,11 @@ final class FormRenderer
 .vforms-form-verify{display:flex;gap:.5rem;align-items:stretch}
 .vforms-form-verify .vforms-form-control{flex:1}
 .vforms-form-verify .vforms-form-btn{white-space:nowrap}
+.vforms-tags{display:flex;flex-direction:column;gap:.5rem;width:100%}
+.vforms-tags__chips{display:flex;flex-wrap:wrap;gap:.35rem;min-height:0}
+.vforms-tags__chip{display:inline-flex;align-items:center;gap:.35rem;padding:.25rem .55rem;border-radius:.4rem;background:#e0f2fe;color:#0c4a6e;font-size:13px}
+.vforms-tags__chip-remove{appearance:none;border:0;background:transparent;color:inherit;cursor:pointer;font:inherit;line-height:1;padding:0}
+.vforms-tags__values{display:none}
 .vforms-typeahead{position:relative}
 .vforms-typeahead__list{position:absolute;z-index:40;left:0;right:0;top:calc(100% + .25rem);margin:0;padding:.25rem;list-style:none;max-height:16rem;overflow:auto;border:1px solid #cbd5e1;border-radius:.5rem;background:#fff;box-shadow:0 10px 25px rgba(15,23,42,.12)}
 .vforms-typeahead__option{display:block;width:100%;text-align:left;border:0;background:transparent;border-radius:.35rem;padding:.45rem .6rem;font:inherit;color:inherit;cursor:pointer}
