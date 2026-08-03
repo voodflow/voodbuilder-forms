@@ -743,7 +743,20 @@
         }
         setProgressionBlocked(true);
       } else {
-        if (changedField) setFieldError(changedField, '', '');
+        // Do not wipe verify success next to the field — Continue / runChecks after
+        // a successful verify used to clear the green message immediately.
+        // Status is cleared on input change (stale) or the next verify click.
+        // Check errors (state=error) still clear when checks pass.
+        if (changedField && !options.keepFieldStatus) {
+          var statusEl = fieldErrorEl(changedField);
+          var preserveVerifyOk = statusEl
+            && statusEl.hasAttribute('data-vforms-verify-status')
+            && !statusEl.hidden
+            && statusEl.dataset.state === 'ok';
+          if (!preserveVerifyOk) {
+            setFieldError(changedField, '', '');
+          }
+        }
         if (!options.keepMessage) setFormMessage('', '');
         setProgressionBlocked(false);
       }
@@ -1167,12 +1180,17 @@
         // Field-adjacent status only; never mirror verify field errors into the form summary.
         // Never runChecks(null): a global on_change sweep would evaluate later-step gates
         // (e.g. teacher) while still on the student step. /verify already scoped when enabled.
+        // Keep verify ok/error visible until the input changes or verify runs again.
         if (result.ok) {
-          setFieldError(fieldName, result.data.message || 'OK', 'ok');
+          var okMsg = result.data.message || 'OK';
+          setFieldError(fieldName, okMsg, 'ok');
           setFormMessage('', '');
           setProgressionBlocked(false);
           if (vbtn.getAttribute('data-vforms-verify-run-checks') !== '0') {
-            await runChecks(fieldName);
+            var checkResult = await runChecks(fieldName, { keepFieldStatus: true });
+            if (!checkResult.blocked) {
+              setFieldError(fieldName, okMsg, 'ok');
+            }
           }
         } else {
           applyErrorPayload(Object.assign({}, result.data, { ok: false }), { preserveOtherFieldErrors: true });

@@ -38,3 +38,5 @@ CSRF is enforced by Laravel’s `web` middleware stack on POST endpoints.
 | `scope_step` | Skips checks that declare a different `step` id |
 
 Wizard **Continue** sends `scope_fields` / `scope_step` for the active panel. **Submit** does not use these — `on_submit` evaluates the full check set.
+
+Client-side: verify field status (`data-vforms-verify-status`) is not cleared when checks pass after verify or when Continue re-evaluates the step. The runtime clears it on input (stale value) or when verify / a blocking check writes a new message.

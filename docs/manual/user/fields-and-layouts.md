@@ -9,7 +9,7 @@ description: Field types, visibility, steps and tabs.
 
 text, email, number, textarea, select, **tags** (multi-select chips), search, checkbox, radio, hidden, tel, url, date, datetime, verify, file, signature, heading, html.
 
-**Verify** shows an input plus a button that calls the form verify endpoint (lookup + optional checks). No workflow engine required.
+**Verify** shows an input plus a button that calls the form verify endpoint (lookup + optional checks). No workflow engine required. Success and error messages stay next to the field until the value changes, verify runs again, or a blocking check replaces them — they are not cleared by Continue or other step-scoped `runChecks` sweeps.
 
 **Tags** lets the user pick multiple options as chips. Bind a data source with mode `options` (same as select). Posted value is an array; resolved meta keys are lists usable with `gte_all` (see [Checks and tokens](./checks-and-tokens)).
 
