@@ -41,7 +41,13 @@ final class FormRenderer
         $channelAttr = e($channel);
 
         $parts = [];
-        $parts[] = FormChromeCss::styleTag();
+        // Editor canvas: never embed FormChromeCss — Grapes/LightningCSS expands
+        // `background:var(...)!important` into empty longhands and stores them in
+        // page CSS, which then overrides the public theme. Public theme already
+        // ships FormTailwind utilities + vforms-theme.css.
+        if (! $forEditor) {
+            $parts[] = FormChromeCss::styleTag();
+        }
         $parts[] = '<form class="'.FormTailwind::FORM.'" method="post" action="'.$action.'" data-vforms-form-id="'.$formId.'" data-vforms-form-nav="'.$navAttr.'" data-vforms-form-channel="'.$channelAttr.'" enctype="multipart/form-data" novalidate>';
 
         $intro = trim((string) ($settings['intro_text'] ?? ''));

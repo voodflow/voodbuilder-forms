@@ -11,7 +11,7 @@
   'use strict';
 
   var TW = {
-    form: 'vforms-form block w-full box-border text-vp-text-1 text-sm leading-snug',
+    form: 'vforms-form block w-full box-border text-vp-text-1 text-inherit leading-snug',
     grid: 'vforms-form-grid grid grid-cols-1 md:grid-cols-6 gap-4 m-0 w-full',
     field: 'vforms-form-field min-w-0 flex flex-col items-stretch gap-0',
     fieldFull: 'vforms-form-field--full col-span-1 md:col-span-6 w-full',
@@ -20,55 +20,55 @@
     fieldTwoThirds: 'vforms-form-field--two_thirds col-span-1 md:col-span-4 w-full',
     label: 'vforms-form-label block w-full mb-1.5 font-semibold text-vp-text-1',
     req: 'vforms-form-req text-red-500',
-    control: 'vforms-form-control block w-full rounded-lg px-3 py-2.5 text-inherit focus:outline focus:outline-2 focus:outline-offset-1',
-    controlInfo: 'vforms-form-control vforms-form-control--info block w-full rounded-lg px-3 py-2.5 font-medium focus:outline-none resize-none',
+    control: 'vforms-form-control block w-full min-h-11 rounded-lg border border-solid border-vp-divider bg-vp-bg-elv px-3 py-2.5 text-inherit focus:outline focus:outline-2 focus:outline-offset-1 focus:border-vp-brand-2',
+    controlInfo: 'vforms-form-control vforms-form-control--info block w-full min-h-11 rounded-lg border border-solid border-vp-divider bg-vp-bg-elv px-3 py-2.5 font-medium focus:outline-none resize-none',
     checkboxInput: 'vforms-checkbox-input size-4 rounded border-vp-divider text-vp-brand-2 focus:ring-2 focus:ring-vp-brand-2',
     radioInput: 'vforms-radio-input size-4 border-vp-divider text-vp-brand-2 focus:ring-2 focus:ring-vp-brand-2',
     checkRow: 'vforms-check-row relative flex gap-x-3 w-full max-w-full',
     checkControl: 'vforms-check-control flex h-6 shrink-0 items-center',
-    checkCopy: 'vforms-check-copy text-sm/6 min-w-0 flex-1',
+    checkCopy: 'vforms-check-copy min-w-0 flex-1 leading-normal',
     checkLabel: 'vforms-check-label font-medium text-vp-text-1',
     checkDescription: 'vforms-check-description text-vp-text-2',
-    help: 'vforms-form-help block w-full m-0 mt-1.5 text-xs text-vp-text-2',
-    fieldError: 'vforms-form-field-error block w-full m-0 mt-1.5 text-xs text-red-700',
-    fieldErrorOk: 'vforms-form-field-error block w-full m-0 mt-1.5 text-xs text-green-700',
-    verifyStatus: 'vforms-form-verify-status block w-full m-0 mt-1.5 text-xs text-vp-text-2',
+    help: 'vforms-form-help block w-full m-0 mt-1.5 text-vp-text-2',
+    fieldError: 'vforms-form-field-error block w-full m-0 mt-1.5 text-red-700',
+    fieldErrorOk: 'vforms-form-field-error block w-full m-0 mt-1.5 text-green-700',
+    verifyStatus: 'vforms-form-verify-status block w-full m-0 mt-1.5 text-vp-text-2',
     intro: 'vforms-form-intro m-0 mb-4 text-vp-text-2',
     outro: 'vforms-form-outro m-0 mt-4 text-vp-text-2',
-    heading: 'vforms-form-heading m-0 text-base font-bold text-vp-text-1',
+    heading: 'vforms-form-heading m-0 font-bold text-vp-text-1',
     actions: 'vforms-form-actions flex flex-wrap gap-3 mt-5 items-center w-full',
     btnPrimary: 'vforms-form-btn vforms-form-btn--primary appearance-none border border-transparent rounded-lg px-4 py-2.5 font-semibold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed text-white',
     btnGhost: 'vforms-form-btn vforms-form-btn--ghost appearance-none border rounded-lg px-4 py-2.5 font-semibold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed',
-    message: 'vforms-form-message mt-3 text-sm',
-    messageOk: 'vforms-form-message mt-3 text-sm text-green-700',
-    messageError: 'vforms-form-message mt-3 text-sm text-red-700',
+    message: 'vforms-form-message mt-3',
+    messageOk: 'vforms-form-message mt-3 text-green-700',
+    messageError: 'vforms-form-message mt-3 text-red-700',
     honeypot: 'vforms-form-honeypot absolute -left-[9999px] h-px w-px overflow-hidden',
     tabs: 'vforms-form-tabs flex flex-wrap gap-2 m-0 mb-4 w-full',
-    tab: 'vforms-form-tab appearance-none border border-vp-divider bg-vp-bg-elv rounded-full px-3.5 py-1.5 cursor-pointer text-sm text-vp-text-2',
-    tabActive: 'vforms-form-tab is-active appearance-none border border-vp-brand-2 bg-vp-brand-2 rounded-full px-3.5 py-1.5 cursor-pointer text-sm text-white',
+    tab: 'vforms-form-tab appearance-none border border-vp-divider bg-vp-bg-elv rounded-full px-3.5 py-1.5 cursor-pointer text-vp-text-2',
+    tabActive: 'vforms-form-tab is-active appearance-none border border-vp-brand-2 bg-vp-brand-2 rounded-full px-3.5 py-1.5 cursor-pointer text-white',
     steps: 'vforms-form-steps flex flex-wrap gap-3 list-none m-0 mb-4 p-0 w-full',
-    step: 'vforms-form-step flex items-center gap-1.5 text-xs text-vp-text-2',
-    stepActive: 'vforms-form-step is-active flex items-center gap-1.5 text-xs text-vp-brand-2 font-semibold',
-    stepIndex: 'vforms-form-step__index inline-flex size-5 items-center justify-center rounded-full bg-vp-bg-alt text-[11px] text-vp-text-2',
-    stepIndexActive: 'vforms-form-step__index inline-flex size-5 items-center justify-center rounded-full bg-vp-brand-2 text-[11px] text-white',
+    step: 'vforms-form-step flex items-center gap-1.5 text-vp-text-2',
+    stepActive: 'vforms-form-step is-active flex items-center gap-1.5 text-vp-brand-2 font-semibold',
+    stepIndex: 'vforms-form-step__index inline-flex size-5 items-center justify-center rounded-full bg-vp-bg-alt text-vp-text-2',
+    stepIndexActive: 'vforms-form-step__index inline-flex size-5 items-center justify-center rounded-full bg-vp-brand-2 text-white',
     panel: 'vforms-form-panel block w-full',
-    panelDesc: 'vforms-form-panel__desc m-0 mb-4 text-xs text-vp-text-2 col-span-1 md:col-span-6 w-full',
+    panelDesc: 'vforms-form-panel__desc m-0 mb-4 text-vp-text-2 col-span-1 md:col-span-6 w-full',
     verifyRow: 'vforms-form-verify flex gap-2 items-stretch w-full',
     radios: 'vforms-form-radios flex flex-col gap-1.5 w-full',
     tags: 'vforms-tags flex flex-col gap-2 w-full',
     tagsChips: 'vforms-tags__chips flex flex-wrap gap-1.5 min-h-0',
-    tagsChip: 'vforms-tags__chip inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium bg-vp-gray-soft text-vp-brand-1 border border-vp-divider',
+    tagsChip: 'vforms-tags__chip inline-flex items-center gap-1.5 px-2 py-1 rounded-md font-medium bg-vp-gray-soft text-vp-brand-1 border border-vp-divider',
     tagsChipRemove: 'vforms-tags__chip-remove appearance-none border-0 bg-transparent text-vp-brand-1/70 hover:text-vp-brand-1 cursor-pointer p-0 leading-none',
     tagsValues: 'vforms-tags__values hidden',
     typeahead: 'vforms-typeahead relative w-full',
     typeaheadList: 'vforms-typeahead__list absolute z-40 left-0 right-0 top-[calc(100%+0.25rem)] m-0 p-1 list-none max-h-64 overflow-auto border border-vp-divider rounded-lg bg-vp-bg-elv shadow-lg',
-    typeaheadOption: 'vforms-typeahead__option block w-full text-left border-0 bg-transparent rounded-md px-2.5 py-1.5 text-sm text-inherit cursor-pointer',
-    typeaheadOptionActive: 'vforms-typeahead__option is-active block w-full text-left border-0 rounded-md px-2.5 py-1.5 text-sm cursor-pointer',
-    typeaheadEmpty: 'vforms-typeahead__empty px-2.5 py-2 text-xs text-vp-text-2',
-    htmlBlock: 'vforms-form-html w-full text-sm text-vp-text-2',
+    typeaheadOption: 'vforms-typeahead__option block w-full text-left border-0 bg-transparent rounded-md px-2.5 py-1.5 text-inherit cursor-pointer',
+    typeaheadOptionActive: 'vforms-typeahead__option is-active block w-full text-left border-0 rounded-md px-2.5 py-1.5 cursor-pointer',
+    typeaheadEmpty: 'vforms-typeahead__empty px-2.5 py-2 text-vp-text-2',
+    htmlBlock: 'vforms-form-html w-full text-vp-text-2',
     comparisonList: 'vforms-comparison-list w-full overflow-x-auto',
-    comparisonTable: 'vforms-comparison-table w-full border-collapse text-left text-sm',
-    comparisonThead: 'vforms-comparison-thead border-b border-vp-divider text-xs font-semibold uppercase tracking-wide text-vp-text-2',
+    comparisonTable: 'vforms-comparison-table w-full border-collapse text-left',
+    comparisonThead: 'vforms-comparison-thead border-b border-vp-divider font-semibold uppercase tracking-wide text-vp-text-2',
     comparisonTh: 'vforms-comparison-th px-3 py-2 font-semibold',
     comparisonTd: 'vforms-comparison-td px-3 py-2.5 align-middle text-vp-text-1',
     comparisonRowPass: 'vforms-comparison-row vforms-comparison-row--pass border-b border-vp-divider bg-green-50/60',
@@ -77,10 +77,10 @@
     comparisonResultPass: 'vforms-comparison-result vforms-comparison-result--pass font-medium text-green-800',
     comparisonResultFail: 'vforms-comparison-result vforms-comparison-result--fail font-medium text-red-800',
     comparisonResultBypass: 'vforms-comparison-result vforms-comparison-result--bypass font-medium text-amber-800',
-    comparisonEmpty: 'vforms-comparison-empty m-0 px-1 py-2 text-sm text-vp-text-2',
-    comparisonListRowPass: 'vforms-comparison-row vforms-comparison-row--pass flex gap-3 items-start rounded-lg border border-green-200 bg-green-50 px-3 py-2.5 text-sm text-green-900',
-    comparisonListRowFail: 'vforms-comparison-row vforms-comparison-row--fail flex gap-3 items-start rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-900',
-    comparisonListRowBypass: 'vforms-comparison-row vforms-comparison-row--bypass flex gap-3 items-start rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900',
+    comparisonEmpty: 'vforms-comparison-empty m-0 px-1 py-2 text-vp-text-2',
+    comparisonListRowPass: 'vforms-comparison-row vforms-comparison-row--pass flex gap-3 items-start rounded-lg border border-green-200 bg-green-50 px-3 py-2.5 text-green-900',
+    comparisonListRowFail: 'vforms-comparison-row vforms-comparison-row--fail flex gap-3 items-start rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-red-900',
+    comparisonListRowBypass: 'vforms-comparison-row vforms-comparison-row--bypass flex gap-3 items-start rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-amber-900',
   };
 
   function fieldWidthClass(width) {
@@ -1967,7 +1967,8 @@
     });
 
     form.querySelectorAll('[data-vforms-verify-field]').forEach(function (vbtn) {
-      vbtn.addEventListener('click', async function () {
+      vbtn.addEventListener('click', async function (e) {
+        if (e && typeof e.preventDefault === 'function') e.preventDefault();
         var fieldName = vbtn.getAttribute('data-vforms-verify-field');
         if (!fieldName) return;
         var verifyUrl = endpoints.verify || (endpoints.lookup ? String(endpoints.lookup).replace(/\/lookup$/, '/verify') : null);
@@ -2099,7 +2100,8 @@
     });
 
     form.querySelectorAll('[data-vforms-form-action]').forEach(function (actionBtn) {
-      actionBtn.addEventListener('click', async function () {
+      actionBtn.addEventListener('click', async function (e) {
+        if (e && typeof e.preventDefault === 'function') e.preventDefault();
         if (!endpoints.action) return;
         actionBtn.disabled = true;
         var payload = await collectPayload();
@@ -2211,7 +2213,8 @@
     if (nav === 'tabs') {
       var tabs = form.querySelectorAll('[data-vforms-form-tab]');
       tabs.forEach(function (tab) {
-        tab.addEventListener('click', function () {
+        tab.addEventListener('click', function (e) {
+          if (e && typeof e.preventDefault === 'function') e.preventDefault();
           var id = tab.getAttribute('data-vforms-form-tab');
           tabs.forEach(function (t) {
             var on = t === tab;
@@ -2253,11 +2256,13 @@
       if (submit) submit.hidden = idx < panels.length - 1;
     }
 
-    if (prev) prev.addEventListener('click', function () {
+    if (prev) prev.addEventListener('click', function (e) {
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
       if (form.dataset.vformsLocked === '1') return;
       show(Math.max(0, idx - 1));
     });
-    if (next) next.addEventListener('click', async function () {
+    if (next) next.addEventListener('click', async function (e) {
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
       if (form.dataset.vformsLocked === '1') return;
       if (next.disabled) return;
       if (typeof form._vformsEvaluateProgression === 'function') {

@@ -24,8 +24,10 @@ final class FormChromeCssTest extends TestCase
         $this->assertStringContainsString('data-vforms-css', $css);
         $this->assertStringContainsString('.vforms-form-btn--ghost', $css);
         $this->assertStringContainsString('--vforms-brand', $css);
-        $this->assertStringContainsString('background:var(--vforms-bg-muted)', $css);
+        $this->assertStringContainsString('background-color:var(--vforms-bg-muted)', $css);
         $this->assertStringContainsString('color:var(--vforms-text)', $css);
+        $this->assertStringContainsString('font-size:inherit', $css);
+        $this->assertStringContainsString('border:1px solid var(--vforms-divider)!important', $css);
         $this->assertStringContainsString('.vforms-form-btn--primary', $css);
         $this->assertStringContainsString('.vforms-form-verify', $css);
         $this->assertStringContainsString('.vforms-check-row', $css);
@@ -93,6 +95,11 @@ final class FormChromeCssTest extends TestCase
         $this->assertStringContainsString('vforms-check-control', FormTailwind::CHECK_CONTROL);
         $this->assertStringContainsString('vforms-form-verify', FormTailwind::VERIFY_ROW);
         $this->assertStringContainsString('vforms-form', FormTailwind::FORM);
+        $this->assertStringContainsString('text-inherit', FormTailwind::FORM);
+        $this->assertStringNotContainsString('text-sm', FormTailwind::FORM);
+        $this->assertStringContainsString('border-solid', FormTailwind::CONTROL);
+        $this->assertStringContainsString('border-vp-divider', FormTailwind::CONTROL);
+        $this->assertStringContainsString('bg-vp-bg-elv', FormTailwind::CONTROL);
     }
 
     public function test_runtime_js_keeps_semantic_button_and_checkbox_hooks(): void
@@ -105,5 +112,8 @@ final class FormChromeCssTest extends TestCase
         $this->assertStringContainsString('setFieldVisibility', $js);
         $this->assertStringContainsString("vforms-form-field--hidden", $js);
         $this->assertStringContainsString('resolveVisibilityActual', $js);
+        $this->assertStringContainsString('text-inherit leading-snug', $js);
+        $this->assertStringContainsString('border-solid border-vp-divider', $js);
+        $this->assertStringContainsString('e.preventDefault()', $js);
     }
 }

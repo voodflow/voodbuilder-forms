@@ -99,4 +99,52 @@ final class FormShareAccessAndPresenterTest extends TestCase
         $this->assertSame('12s', FormAnalytics::formatDuration(12));
         $this->assertSame('3m 36s', FormAnalytics::formatDuration(216));
     }
+
+    public function test_analytics_completion_rate_and_source_keys(): void
+    {
+        $this->assertNull(FormAnalytics::completionRate(0, 0, 0));
+        $this->assertSame(50.0, FormAnalytics::completionRate(10, 4, 2));
+        $this->assertSame(30.0, FormAnalytics::completionRate(10, 0, 3));
+        // Submissions can exceed starts (admin Fill / missing track) — never > 100%.
+        $this->assertSame(100.0, FormAnalytics::completionRate(9, 1, 3));
+        $this->assertSame(100.0, FormAnalytics::completionRate(5, 0, 10));
+
+        $this->assertSame('admin', FormAnalytics::normalizeSourceKey('admin'));
+        $this->assertSame('voodbuilder', FormAnalytics::normalizeSourceKey('Voodbuilder'));
+        $this->assertSame('site', FormAnalytics::normalizeSourceKey('site'));
+        $this->assertSame('embed', FormAnalytics::normalizeSourceKey('embed'));
+        $this->assertSame('_unknown', FormAnalytics::normalizeSourceKey(null));
+        $this->assertSame('_unknown', FormAnalytics::normalizeSourceKey('weird'));
+    }
+
+    public function test_analytics_build_breakdown_includes_all_sources(): void
+    {
+        $breakdown = FormAnalytics::buildBreakdown(
+            [
+                'view' => ['admin' => 2, 'embed' => 5],
+                'start' => ['admin' => 1, 'embed' => 3],
+            ],
+            [
+                'admin' => 1,
+                'embed' => 2,
+                '_unknown' => 1,
+            ],
+        );
+
+        $this->assertArrayHasKey('admin', $breakdown);
+        $this->assertArrayHasKey('voodbuilder', $breakdown);
+        $this->assertArrayHasKey('site', $breakdown);
+        $this->assertArrayHasKey('embed', $breakdown);
+        $this->assertArrayHasKey('_unknown', $breakdown);
+
+        $this->assertSame(2, $breakdown['admin']['views']);
+        $this->assertSame(1, $breakdown['admin']['starts']);
+        $this->assertSame(1, $breakdown['admin']['submissions']);
+        $this->assertSame(100.0, $breakdown['admin']['completion_rate']);
+
+        $this->assertSame(5, $breakdown['embed']['views']);
+        $this->assertSame(2, $breakdown['embed']['submissions']);
+        $this->assertSame(0, $breakdown['site']['views']);
+        $this->assertSame(1, $breakdown['_unknown']['submissions']);
+    }
 }

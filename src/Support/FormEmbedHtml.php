@@ -50,7 +50,7 @@ final class FormEmbedHtml
     {
         return <<<'HTML'
 <section class="voodbuilder-editor-section vforms-managed-form-section w-full" data-vforms-managed-form="" data-vforms-form-mount="" data-vforms-block="managed-placeholder">
-  <div class="voodbuilder-editor-container w-full" data-voodbuilder-layout="container" data-voodbuilder-role="content">
+  <div class="voodbuilder-editor-container w-full px-5 py-24" data-voodbuilder-layout="container" data-voodbuilder-role="content">
     <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-6 py-10 text-center">
       <p class="m-0 text-base font-semibold text-slate-900">Managed form</p>
       <p class="m-0 mt-2 text-sm text-slate-600">Create a form in Forms admin, then drag that named form block here. Fields and layout come from the form schema — not from Grapes layers.</p>
@@ -73,7 +73,7 @@ HTML;
         // No <script> here: EditorCustomCodeSanitizer strips scripts on save.
         return <<<HTML
 <section class="voodbuilder-editor-section vforms-managed-form-section w-full" data-vforms-managed-form="{$safeId}"{$slugAttr} data-vforms-form-action="{$action}" data-vforms-form-mount="{$safeId}" data-vforms-source="voodbuilder" data-vforms-block="managed">
-  <div class="voodbuilder-editor-container w-full" data-voodbuilder-layout="container" data-voodbuilder-role="content">
+  <div class="voodbuilder-editor-container w-full px-5 py-24" data-voodbuilder-layout="container" data-voodbuilder-role="content">
 {$innerHtml}
   </div>
 </section>

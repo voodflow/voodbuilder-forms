@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace Voodflow\Vforms\Support;
 
 use Illuminate\Support\Carbon;
+use Voodflow\Vforms\Enums\SubmissionSource;
 use Voodflow\Vforms\Enums\SubmissionStatus;
 use Voodflow\Vforms\Models\Form;
 use Voodflow\Vforms\Models\FormEvent;
 use Voodflow\Vforms\Models\FormSubmission;
 
 /**
- * Aggregate form analytics for Filament Overview.
+ * Aggregate form analytics for Filament Overview (totals + per-source).
  */
 final class FormAnalytics
 {
@@ -26,24 +27,24 @@ final class FormAnalytics
      *     starts_at: ?string,
      *     ends_at: ?string,
      *     max_submissions: ?int,
-     *     submission_count: int
+     *     submission_count: int,
+     *     by_source: array<string, array{
+     *         label: string,
+     *         views: int,
+     *         starts: int,
+     *         submissions: int,
+     *         completion_rate: ?float
+     *     }>
      * }
      */
     public static function summary(Form $form): array
     {
-        $views = self::eventCount($form, 'view');
-        $starts = self::eventCount($form, 'start');
-        $submissions = FormSubmission::query()
-            ->where('form_id', $form->getKey())
-            ->where('status', SubmissionStatus::Passed->value)
-            ->count();
+        $eventTotals = self::eventCountsBySource($form);
+        $submissionTotals = self::submissionCountsBySource($form);
 
-        $completionRate = null;
-        if ($starts > 0) {
-            $completionRate = round(($submissions / $starts) * 100, 1);
-        } elseif ($views > 0 && $submissions > 0) {
-            $completionRate = round(($submissions / $views) * 100, 1);
-        }
+        $views = array_sum($eventTotals['view']);
+        $starts = array_sum($eventTotals['start']);
+        $submissions = array_sum($submissionTotals);
 
         $availability = FormAvailability::for($form);
 
@@ -51,13 +52,14 @@ final class FormAnalytics
             'views' => $views,
             'starts' => $starts,
             'submissions' => $submissions,
-            'completion_rate' => $completionRate,
+            'completion_rate' => self::completionRate($views, $starts, $submissions),
             'avg_seconds' => self::averageCompletionSeconds($form),
             'active' => (bool) $form->enabled,
             'starts_at' => $availability['starts_at'],
             'ends_at' => $availability['ends_at'],
             'max_submissions' => $availability['max_submissions'],
             'submission_count' => $submissions,
+            'by_source' => self::buildBreakdown($eventTotals, $submissionTotals),
         ];
     }
 
@@ -77,12 +79,140 @@ final class FormAnalytics
         return $m.'m '.$s.'s';
     }
 
-    private static function eventCount(Form $form, string $event): int
+    public static function completionRate(int $views, int $starts, int $submissions): ?float
     {
-        return FormEvent::query()
+        // Prefer starts (first field focus) as denominator. Cap at 100% because
+        // submissions can exceed starts (admin Fill, tracking gaps, legacy data).
+        if ($starts > 0) {
+            return round(min(100, ($submissions / $starts) * 100), 1);
+        }
+
+        if ($views > 0 && $submissions > 0) {
+            return round(min(100, ($submissions / $views) * 100), 1);
+        }
+
+        return null;
+    }
+
+    /**
+     * Normalize event channel / submission source to a known key.
+     */
+    public static function normalizeSourceKey(mixed $raw): string
+    {
+        $value = is_string($raw) ? strtolower(trim($raw)) : '';
+        if ($value === '') {
+            return '_unknown';
+        }
+
+        return SubmissionSource::tryFrom($value)?->value ?? '_unknown';
+    }
+
+    private static function sourceLabel(SubmissionSource $source): string
+    {
+        return match ($source) {
+            SubmissionSource::Voodbuilder => 'Page (Voodbuilder)',
+            SubmissionSource::Site => 'Site route',
+            SubmissionSource::Embed => 'External embed',
+            SubmissionSource::Admin => 'Backend (admin)',
+        };
+    }
+
+    /**
+     * @param  array{view: array<string, int>, start: array<string, int>}  $eventTotals
+     * @param  array<string, int>  $submissionTotals
+     * @return array<string, array{label: string, views: int, starts: int, submissions: int, completion_rate: ?float}>
+     */
+    public static function buildBreakdown(array $eventTotals, array $submissionTotals): array
+    {
+        $out = [];
+
+        foreach (SubmissionSource::cases() as $case) {
+            $key = $case->value;
+            $views = (int) ($eventTotals['view'][$key] ?? 0);
+            $starts = (int) ($eventTotals['start'][$key] ?? 0);
+            $subs = (int) ($submissionTotals[$key] ?? 0);
+
+            $out[$key] = [
+                'label' => self::sourceLabel($case),
+                'views' => $views,
+                'starts' => $starts,
+                'submissions' => $subs,
+                'completion_rate' => self::completionRate($views, $starts, $subs),
+            ];
+        }
+
+        $unknownViews = (int) ($eventTotals['view']['_unknown'] ?? 0);
+        $unknownStarts = (int) ($eventTotals['start']['_unknown'] ?? 0);
+        $unknownSubs = (int) ($submissionTotals['_unknown'] ?? 0);
+
+        if ($unknownViews > 0 || $unknownStarts > 0 || $unknownSubs > 0) {
+            $out['_unknown'] = [
+                'label' => 'Unknown',
+                'views' => $unknownViews,
+                'starts' => $unknownStarts,
+                'submissions' => $unknownSubs,
+                'completion_rate' => self::completionRate($unknownViews, $unknownStarts, $unknownSubs),
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * @return array{view: array<string, int>, start: array<string, int>}
+     */
+    private static function eventCountsBySource(Form $form): array
+    {
+        $out = [
+            'view' => [],
+            'start' => [],
+        ];
+
+        $rows = FormEvent::query()
             ->where('form_id', $form->getKey())
-            ->where('event', $event)
-            ->count();
+            ->whereIn('event', ['view', 'start'])
+            ->get(['event', 'channel', 'payload']);
+
+        foreach ($rows as $row) {
+            $event = (string) $row->event;
+            if (! isset($out[$event])) {
+                continue;
+            }
+
+            $raw = $row->channel;
+            if (! is_string($raw) || $raw === '') {
+                $payload = is_array($row->payload) ? $row->payload : [];
+                $raw = $payload['source'] ?? null;
+            }
+
+            $key = self::normalizeSourceKey($raw);
+            $out[$event][$key] = ($out[$event][$key] ?? 0) + 1;
+        }
+
+        return $out;
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private static function submissionCountsBySource(Form $form): array
+    {
+        $out = [];
+
+        $rows = FormSubmission::query()
+            ->where('form_id', $form->getKey())
+            ->where('status', SubmissionStatus::Passed->value)
+            ->get(['source']);
+
+        foreach ($rows as $row) {
+            $raw = $row->source instanceof SubmissionSource
+                ? $row->source->value
+                : $row->source;
+            $key = self::normalizeSourceKey($raw);
+            $out[$key] = ($out[$key] ?? 0) + 1;
+        }
+
+        return $out;
     }
 
     private static function averageCompletionSeconds(Form $form): ?int

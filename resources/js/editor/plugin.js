@@ -118,7 +118,78 @@
     }
 
     registerManagedFormType(editor);
+    bindCanvasFormGuards(editor);
     editor.trigger('vforms:mounted', {});
+  }
+
+  /**
+   * Canvas forms are schema previews — never navigate / scroll the host page.
+   * Runtime hydrateMount skips .gjs-frame, so we guard submits/clicks here.
+   */
+  function bindCanvasFormGuards(editor) {
+    if (!editor || typeof editor.on !== 'function') {
+      return;
+    }
+    if (editor.__vformsCanvasGuardsBound) {
+      return;
+    }
+    editor.__vformsCanvasGuardsBound = true;
+
+    function canvasDoc() {
+      try {
+        var frame = editor.Canvas && editor.Canvas.getFrameEl
+          ? editor.Canvas.getFrameEl()
+          : null;
+        return frame && frame.contentDocument ? frame.contentDocument : null;
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function isManagedFormEvent(target) {
+      if (!target || !target.closest) {
+        return false;
+      }
+      return !!target.closest(
+        '[data-vforms-managed-form], [data-voodbuilder-managed-form], form.vforms-form, form[data-vforms-form-id]'
+      );
+    }
+
+    function onSubmit(e) {
+      if (!isManagedFormEvent(e.target)) {
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+    }
+
+    function onClick(e) {
+      var el = e.target;
+      if (!el || !el.closest) {
+        return;
+      }
+      var btn = el.closest('button, [data-vforms-form-action], [data-vforms-form-next], [data-vforms-form-prev], [data-vforms-form-tab], [data-vforms-verify-field]');
+      if (!btn || !isManagedFormEvent(btn)) {
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+    }
+
+    function attach() {
+      var doc = canvasDoc();
+      if (!doc || doc.__vformsCanvasGuardsAttached) {
+        return;
+      }
+      doc.__vformsCanvasGuardsAttached = true;
+      doc.addEventListener('submit', onSubmit, true);
+      doc.addEventListener('click', onClick, true);
+    }
+
+    editor.on('canvas:frame:load', attach);
+    editor.on('load', attach);
+    // Frame may already be ready when the plugin mounts.
+    setTimeout(attach, 0);
   }
 
   var plugin = { id: 'vforms', mount: mount };

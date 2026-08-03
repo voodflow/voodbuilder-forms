@@ -14,7 +14,8 @@ namespace Voodflow\Vforms\Support;
  */
 final class FormTailwind
 {
-    public const FORM = 'vforms-form block w-full box-border text-vp-text-1 text-sm leading-snug';
+    /** Inherit section typography from the builder (no rem text-* lock). */
+    public const FORM = 'vforms-form block w-full box-border text-vp-text-1 text-inherit leading-snug';
 
     public const GRID = 'vforms-form-grid grid grid-cols-1 md:grid-cols-6 gap-4 m-0 w-full';
 
@@ -34,10 +35,11 @@ final class FormTailwind
 
     public const REQ = 'vforms-form-req text-red-500';
 
-    public const CONTROL = 'vforms-form-control block w-full rounded-lg px-3 py-2.5 text-inherit focus:outline focus:outline-2 focus:outline-offset-1';
+    /** Border + fill utilities so inputs stay visible even when chrome CSS is skipped (editor). */
+    public const CONTROL = 'vforms-form-control block w-full min-h-11 rounded-lg border border-solid border-vp-divider bg-vp-bg-elv px-3 py-2.5 text-inherit focus:outline focus:outline-2 focus:outline-offset-1 focus:border-vp-brand-2';
 
     /** Read-only info box — tint comes from FormChromeCss / vforms-theme.css tokens. */
-    public const CONTROL_INFO = 'vforms-form-control vforms-form-control--info block w-full rounded-lg px-3 py-2.5 font-medium focus:outline-none resize-none';
+    public const CONTROL_INFO = 'vforms-form-control vforms-form-control--info block w-full min-h-11 rounded-lg border border-solid border-vp-divider bg-vp-bg-elv px-3 py-2.5 font-medium focus:outline-none resize-none';
 
     public const FIELD_INFO = 'vforms-form-field--info';
 
@@ -50,25 +52,25 @@ final class FormTailwind
 
     public const CHECK_CONTROL = 'vforms-check-control flex h-6 shrink-0 items-center';
 
-    public const CHECK_COPY = 'vforms-check-copy text-sm/6 min-w-0 flex-1';
+    public const CHECK_COPY = 'vforms-check-copy min-w-0 flex-1 leading-normal';
 
     public const CHECK_LABEL = 'vforms-check-label font-medium text-vp-text-1';
 
     public const CHECK_DESCRIPTION = 'vforms-check-description text-vp-text-2';
 
-    public const HELP = 'vforms-form-help block w-full m-0 mt-1.5 text-xs text-vp-text-2';
+    public const HELP = 'vforms-form-help block w-full m-0 mt-1.5 text-vp-text-2';
 
-    public const FIELD_ERROR = 'vforms-form-field-error block w-full m-0 mt-1.5 text-xs text-red-700';
+    public const FIELD_ERROR = 'vforms-form-field-error block w-full m-0 mt-1.5 text-red-700';
 
-    public const FIELD_ERROR_OK = 'vforms-form-field-error block w-full m-0 mt-1.5 text-xs text-green-700';
+    public const FIELD_ERROR_OK = 'vforms-form-field-error block w-full m-0 mt-1.5 text-green-700';
 
-    public const VERIFY_STATUS = 'vforms-form-verify-status block w-full m-0 mt-1.5 text-xs text-vp-text-2';
+    public const VERIFY_STATUS = 'vforms-form-verify-status block w-full m-0 mt-1.5 text-vp-text-2';
 
     public const INTRO = 'vforms-form-intro m-0 mb-4 text-vp-text-2';
 
     public const OUTRO = 'vforms-form-outro m-0 mt-4 text-vp-text-2';
 
-    public const HEADING = 'vforms-form-heading m-0 text-base font-bold text-vp-text-1';
+    public const HEADING = 'vforms-form-heading m-0 font-bold text-vp-text-1';
 
     public const ACTIONS = 'vforms-form-actions flex flex-wrap gap-3 mt-5 items-center w-full';
 
@@ -78,33 +80,33 @@ final class FormTailwind
 
     public const BTN_GHOST = 'vforms-form-btn vforms-form-btn--ghost appearance-none border rounded-lg px-4 py-2.5 font-semibold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed';
 
-    public const MESSAGE = 'vforms-form-message mt-3 text-sm';
+    public const MESSAGE = 'vforms-form-message mt-3';
 
-    public const MESSAGE_OK = 'vforms-form-message mt-3 text-sm text-green-700';
+    public const MESSAGE_OK = 'vforms-form-message mt-3 text-green-700';
 
-    public const MESSAGE_ERROR = 'vforms-form-message mt-3 text-sm text-red-700';
+    public const MESSAGE_ERROR = 'vforms-form-message mt-3 text-red-700';
 
     public const HONEYPOT = 'vforms-form-honeypot absolute -left-[9999px] h-px w-px overflow-hidden';
 
     public const TABS = 'vforms-form-tabs flex flex-wrap gap-2 m-0 mb-4 w-full';
 
-    public const TAB = 'vforms-form-tab appearance-none border border-vp-divider bg-vp-bg-elv rounded-full px-3.5 py-1.5 cursor-pointer text-sm text-vp-text-2';
+    public const TAB = 'vforms-form-tab appearance-none border border-vp-divider bg-vp-bg-elv rounded-full px-3.5 py-1.5 cursor-pointer text-vp-text-2';
 
-    public const TAB_ACTIVE = 'vforms-form-tab is-active appearance-none border border-vp-brand-2 bg-vp-brand-2 rounded-full px-3.5 py-1.5 cursor-pointer text-sm text-white';
+    public const TAB_ACTIVE = 'vforms-form-tab is-active appearance-none border border-vp-brand-2 bg-vp-brand-2 rounded-full px-3.5 py-1.5 cursor-pointer text-white';
 
     public const STEPS = 'vforms-form-steps flex flex-wrap gap-3 list-none m-0 mb-4 p-0 w-full';
 
-    public const STEP = 'vforms-form-step flex items-center gap-1.5 text-xs text-vp-text-2';
+    public const STEP = 'vforms-form-step flex items-center gap-1.5 text-vp-text-2';
 
-    public const STEP_ACTIVE = 'vforms-form-step is-active flex items-center gap-1.5 text-xs text-vp-brand-2 font-semibold';
+    public const STEP_ACTIVE = 'vforms-form-step is-active flex items-center gap-1.5 text-vp-brand-2 font-semibold';
 
-    public const STEP_INDEX = 'vforms-form-step__index inline-flex size-5 items-center justify-center rounded-full bg-vp-bg-alt text-[11px] text-vp-text-2';
+    public const STEP_INDEX = 'vforms-form-step__index inline-flex size-5 items-center justify-center rounded-full bg-vp-bg-alt text-vp-text-2';
 
-    public const STEP_INDEX_ACTIVE = 'vforms-form-step__index inline-flex size-5 items-center justify-center rounded-full bg-vp-brand-2 text-[11px] text-white';
+    public const STEP_INDEX_ACTIVE = 'vforms-form-step__index inline-flex size-5 items-center justify-center rounded-full bg-vp-brand-2 text-white';
 
     public const PANEL = 'vforms-form-panel block w-full';
 
-    public const PANEL_DESC = 'vforms-form-panel__desc m-0 mb-4 text-xs text-vp-text-2';
+    public const PANEL_DESC = 'vforms-form-panel__desc m-0 mb-4 text-vp-text-2';
 
     public const VERIFY_ROW = 'vforms-form-verify flex gap-2 items-stretch w-full';
 
@@ -114,7 +116,7 @@ final class FormTailwind
 
     public const TAGS_CHIPS = 'vforms-tags__chips flex flex-wrap gap-1.5 min-h-0';
 
-    public const TAGS_CHIP = 'vforms-tags__chip inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium bg-vp-gray-soft text-vp-brand-1 border border-vp-divider';
+    public const TAGS_CHIP = 'vforms-tags__chip inline-flex items-center gap-1.5 px-2 py-1 rounded-md font-medium bg-vp-gray-soft text-vp-brand-1 border border-vp-divider';
 
     public const TAGS_CHIP_REMOVE = 'vforms-tags__chip-remove appearance-none border-0 bg-transparent text-vp-brand-1/70 hover:text-vp-brand-1 cursor-pointer p-0 leading-none';
 
@@ -124,25 +126,25 @@ final class FormTailwind
 
     public const TYPEAHEAD_LIST = 'vforms-typeahead__list absolute z-40 left-0 right-0 top-[calc(100%+0.25rem)] m-0 p-1 list-none max-h-64 overflow-auto border border-vp-divider rounded-lg bg-vp-bg-elv shadow-lg';
 
-    public const TYPEAHEAD_OPTION = 'vforms-typeahead__option block w-full text-left border-0 bg-transparent rounded-md px-2.5 py-1.5 text-sm text-inherit cursor-pointer';
+    public const TYPEAHEAD_OPTION = 'vforms-typeahead__option block w-full text-left border-0 bg-transparent rounded-md px-2.5 py-1.5 text-inherit cursor-pointer';
 
-    public const TYPEAHEAD_OPTION_ACTIVE = 'vforms-typeahead__option is-active block w-full text-left border-0 rounded-md px-2.5 py-1.5 text-sm cursor-pointer';
+    public const TYPEAHEAD_OPTION_ACTIVE = 'vforms-typeahead__option is-active block w-full text-left border-0 rounded-md px-2.5 py-1.5 cursor-pointer';
 
-    public const TYPEAHEAD_EMPTY = 'vforms-typeahead__empty px-2.5 py-2 text-xs text-vp-text-2';
+    public const TYPEAHEAD_EMPTY = 'vforms-typeahead__empty px-2.5 py-2 text-vp-text-2';
 
     public const SIGNATURE = 'vforms-form-signature flex flex-col gap-2 w-full';
 
     public const SIGNATURE_CANVAS = 'vforms-form-signature__canvas border border-vp-divider rounded-lg bg-vp-bg-elv touch-none max-w-full';
 
-    public const EDITOR_HINT = 'vforms-form-editor-hint block w-full m-0 mt-1.5 text-xs text-vp-text-2';
+    public const EDITOR_HINT = 'vforms-form-editor-hint block w-full m-0 mt-1.5 text-vp-text-2';
 
-    public const HTML_BLOCK = 'vforms-form-html w-full text-sm text-vp-text-2';
+    public const HTML_BLOCK = 'vforms-form-html w-full text-vp-text-2';
 
     public const COMPARISON_LIST = 'vforms-comparison-list w-full overflow-x-auto';
 
-    public const COMPARISON_TABLE = 'vforms-comparison-table w-full border-collapse text-left text-sm';
+    public const COMPARISON_TABLE = 'vforms-comparison-table w-full border-collapse text-left';
 
-    public const COMPARISON_THEAD = 'vforms-comparison-thead border-b border-vp-divider text-xs font-semibold uppercase tracking-wide text-vp-text-2';
+    public const COMPARISON_THEAD = 'vforms-comparison-thead border-b border-vp-divider font-semibold uppercase tracking-wide text-vp-text-2';
 
     public const COMPARISON_TH = 'vforms-comparison-th px-3 py-2 font-semibold';
 
@@ -160,10 +162,10 @@ final class FormTailwind
 
     public const COMPARISON_RESULT_BYPASS = 'vforms-comparison-result vforms-comparison-result--bypass font-medium text-amber-800';
 
-    public const COMPARISON_EMPTY = 'vforms-comparison-empty m-0 px-1 py-2 text-sm text-vp-text-2';
+    public const COMPARISON_EMPTY = 'vforms-comparison-empty m-0 px-1 py-2 text-vp-text-2';
 
     /** @deprecated kept for list display mode */
-    public const COMPARISON_ROW = 'vforms-comparison-row flex gap-3 items-start rounded-lg border px-3 py-2.5 text-sm';
+    public const COMPARISON_ROW = 'vforms-comparison-row flex gap-3 items-start rounded-lg border px-3 py-2.5';
 
     /**
      * @return string Tailwind classes for field grid span from schema width.
