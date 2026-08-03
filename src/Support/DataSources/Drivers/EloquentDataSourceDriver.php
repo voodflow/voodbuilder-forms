@@ -7,6 +7,7 @@ namespace Voodflow\Vforms\Support\DataSources\Drivers;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Voodflow\Vforms\Support\DataSources\Contracts\DataSourceDriverInterface;
+use Voodflow\Vforms\Support\DataSources\Contracts\SuggestsMetaKeys;
 use Voodflow\Vforms\Support\DataSources\ModelIntegrationCatalog;
 use Voodflow\Vforms\Support\DataSources\ModelIntegrationLookup;
 
@@ -21,8 +22,21 @@ use Voodflow\Vforms\Support\DataSources\ModelIntegrationLookup;
  *   value_column, label_column, search_columns[], filters{}, meta_columns{},
  *   limit
  */
-final class EloquentDataSourceDriver implements DataSourceDriverInterface
+final class EloquentDataSourceDriver implements DataSourceDriverInterface, SuggestsMetaKeys
 {
+    public function suggestMetaKeys(array $config = []): array
+    {
+        $resolved = $this->resolveLookupConfig($config);
+        if ($resolved === null) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            array_map('strval', array_keys($resolved['metaColumns'])),
+            static fn (string $key): bool => $key !== '',
+        ));
+    }
+
     public function resolve(array $config, array $params = []): array
     {
         $resolved = $this->resolveLookupConfig($config);

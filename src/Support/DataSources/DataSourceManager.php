@@ -7,6 +7,7 @@ namespace Voodflow\Vforms\Support\DataSources;
 use Voodflow\Vforms\Enums\DataSourceDriver;
 use Voodflow\Vforms\Models\FormDataSource;
 use Voodflow\Vforms\Support\DataSources\Contracts\DataSourceDriverInterface;
+use Voodflow\Vforms\Support\DataSources\Contracts\SuggestsMetaKeys;
 use Voodflow\Vforms\Support\DataSources\Drivers\CallbackDataSourceDriver;
 use Voodflow\Vforms\Support\DataSources\Drivers\EloquentDataSourceDriver;
 use Voodflow\Vforms\Support\DataSources\Drivers\HttpDataSourceDriver;
@@ -48,6 +49,35 @@ final class DataSourceManager
     {
         $this->callbacks[$name] = $callback;
         $this->drivers[DataSourceDriver::Callback->value] = new CallbackDataSourceDriver($this->callbacks);
+    }
+
+    /**
+     * Meta keys a FormDataSource may expose for Checks / gates token autocomplete.
+     *
+     * @return list<string>
+     */
+    public function suggestMetaKeysForSource(string $sourceKey): array
+    {
+        $source = FormDataSource::query()
+            ->where(function ($q) use ($sourceKey): void {
+                $q->where('slug', $sourceKey)->orWhere('id', $sourceKey);
+            })
+            ->first();
+
+        if ($source === null) {
+            return [];
+        }
+
+        $driverName = $source->driver instanceof DataSourceDriver
+            ? $source->driver->value
+            : (string) $source->driver;
+
+        $driver = $this->drivers[$driverName] ?? null;
+        if (! $driver instanceof SuggestsMetaKeys) {
+            return [];
+        }
+
+        return $driver->suggestMetaKeys($source->driverConfig());
     }
 
     /**

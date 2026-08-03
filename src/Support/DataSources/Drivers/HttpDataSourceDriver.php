@@ -7,7 +7,9 @@ namespace Voodflow\Vforms\Support\DataSources\Drivers;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 use Voodflow\Vforms\Support\DataSources\Contracts\DataSourceDriverInterface;
+use Voodflow\Vforms\Support\DataSources\Contracts\SuggestsMetaKeys;
 use Voodflow\Vforms\Support\DataSources\DataSourceSearchFilter;
+use Voodflow\Vforms\Support\RuntimeSecurity;
 use Voodflow\Vforms\Support\TokenResolver;
 
 /**
@@ -21,8 +23,21 @@ use Voodflow\Vforms\Support\TokenResolver;
  * For large remote catalogs the API should honor query_param. local_filter is a
  * safety net (demos / APIs that ignore `q`) and always caps results via limit.
  */
-final class HttpDataSourceDriver implements DataSourceDriverInterface
+final class HttpDataSourceDriver implements DataSourceDriverInterface, SuggestsMetaKeys
 {
+    public function suggestMetaKeys(array $config = []): array
+    {
+        $metaPaths = $config['meta_paths'] ?? null;
+        if (! is_array($metaPaths)) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            array_map('strval', array_keys($metaPaths)),
+            static fn (string $key): bool => $key !== '',
+        ));
+    }
+
     public function resolve(array $config, array $params = []): array
     {
         $url = (string) TokenResolver::resolve($config['url'] ?? '', $params);
@@ -37,7 +52,7 @@ final class HttpDataSourceDriver implements DataSourceDriverInterface
         }
 
         if ((bool) config('vforms.security.block_ssrf', true)
-            && ! \Voodflow\Vforms\Support\RuntimeSecurity::isSafeHttpUrl($url)
+            && ! RuntimeSecurity::isSafeHttpUrl($url)
         ) {
             return [];
         }

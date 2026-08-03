@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Voodflow\Vforms\Filament\Resources;
 
+use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\KeyValue;
@@ -30,12 +31,14 @@ use Voodflow\Vforms\Filament\Resources\FormResource\Pages\FillForm;
 use Voodflow\Vforms\Filament\Resources\FormResource\Pages\ListForms;
 use Voodflow\Vforms\Models\Form;
 use Voodflow\Vforms\Models\FormDataSource;
+use Voodflow\Vforms\Support\CheckTokenSuggestions;
 use Voodflow\Vforms\Support\Comparison;
+use Voodflow\Vforms\Support\DataSources\DataSourceManager;
 use Voodflow\Vforms\Support\Fields\FieldTypeRegistry;
 use Voodflow\Vforms\Support\FormComposableArchitecture;
+use Voodflow\Vforms\Support\FormSchemaDefaults;
 use Voodflow\Vforms\Support\FormsLang;
 use Voodflow\Vforms\Support\FormsNavigation;
-use Voodflow\Vforms\Support\FormSchemaDefaults;
 use Voodflow\Vforms\Support\VoodbuilderIntegration;
 use Voodflow\Vforms\Support\VoodflowIntegration;
 
@@ -349,8 +352,18 @@ class FormResource extends Resource
                                                 ->columnSpanFull(),
                                             Repeater::make('rules')
                                                 ->schema([
-                                                    TextInput::make('left')->required()->placeholder('{{resolved.email.meta.access_level}}'),
+                                                    TextInput::make('left')
+                                                        ->label(FormsLang::get('fields.check_left', 'Left'))
+                                                        ->required()
+                                                        ->placeholder('{{resolved.student_matricola.meta.training_level}}')
+                                                        ->helperText(FormsLang::get(
+                                                            'fields.check_token_help',
+                                                            'Tokens: {{fields.name}}, {{resolved.name.value}}, {{resolved.name.label}}, {{resolved.name.meta.key}}. Pick a suggestion or type a custom token.',
+                                                        ))
+                                                        ->datalist(fn (Get $get): array => self::checkOperandTokenSuggestions($get))
+                                                        ->columnSpan(1),
                                                     Select::make('operator')
+                                                        ->label(FormsLang::get('fields.check_operator', 'Operator'))
                                                         ->options(fn (mixed $state): array => Comparison::selectOptionsFor($state))
                                                         ->formatStateUsing(fn (mixed $state): ?string => filled($state)
                                                             ? Comparison::normalizeOperator($state)
@@ -363,7 +376,13 @@ class FormResource extends Resource
                                                         ->native(false)
                                                         ->live(),
                                                     TextInput::make('right')
-                                                        ->placeholder('{{resolved.lab_id.meta.access_level}}')
+                                                        ->label(FormsLang::get('fields.check_right', 'Right'))
+                                                        ->placeholder('{{resolved.lab_id.meta.required_level}}')
+                                                        ->helperText(FormsLang::get(
+                                                            'fields.check_token_help',
+                                                            'Tokens: {{fields.name}}, {{resolved.name.value}}, {{resolved.name.label}}, {{resolved.name.meta.key}}. Pick a suggestion or type a custom token.',
+                                                        ))
+                                                        ->datalist(fn (Get $get): array => self::checkOperandTokenSuggestions($get))
                                                         ->visible(fn (Get $get): bool => Comparison::requiresRightOperand($get('operator'))),
                                                 ])
                                                 ->columns(3)
@@ -446,7 +465,7 @@ class FormResource extends Resource
             ])
             ->recordActions([
                 EditAction::make(),
-                \Filament\Actions\Action::make('fill')
+                Action::make('fill')
                     ->label(FormsLang::get('fill.open', 'Fill'))
                     ->icon('heroicon-o-pencil-square')
                     ->url(fn (Form $record): string => FillForm::getUrl(['record' => $record]))
@@ -464,6 +483,27 @@ class FormResource extends Resource
             'edit' => EditForm::route('/{record}/edit'),
             'fill' => FillForm::route('/{record}/fill'),
         ];
+    }
+
+    /**
+     * Autocomplete tokens for Checks / gates Left & Right (free typing still allowed).
+     *
+     * @return list<string>
+     */
+    public static function checkOperandTokenSuggestions(Get $get): array
+    {
+        $fields = $get('../../../fields');
+        if (! is_array($fields)) {
+            $fields = [];
+        }
+
+        /** @var DataSourceManager $manager */
+        $manager = app(DataSourceManager::class);
+
+        return CheckTokenSuggestions::forSchemaFields(
+            array_values($fields),
+            static fn (string $sourceKey): array => $manager->suggestMetaKeysForSource($sourceKey),
+        );
     }
 
     /**

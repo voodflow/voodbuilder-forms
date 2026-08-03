@@ -9,6 +9,7 @@ description: How to create and manage forms with Vforms.
 |------|-------|
 | [Getting started](./getting-started) | Create your first form |
 | [Fields and layouts](./fields-and-layouts) | Field types, steps, tabs |
+| [Checks and tokens](./checks-and-tokens) | Gates, `{{resolved.*.meta.*}}`, autocomplete |
 | [Submissions and fill](./submissions-and-fill) | Inbox, admin fill channel |
 | [Security tips](./security-tips) | What editors should know |
 
