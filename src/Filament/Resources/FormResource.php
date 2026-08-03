@@ -8,8 +8,10 @@ use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\KeyValue;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -23,6 +25,7 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Voodflow\Vforms\Enums\CheckTrigger;
 use Voodflow\Vforms\Filament\Resources\FormResource\Pages\CreateForm;
@@ -34,8 +37,10 @@ use Voodflow\Vforms\Models\FormDataSource;
 use Voodflow\Vforms\Support\CheckTokenSuggestions;
 use Voodflow\Vforms\Support\Comparison;
 use Voodflow\Vforms\Support\DataSources\DataSourceManager;
+use Voodflow\Vforms\Support\EmbedOriginAllowlist;
 use Voodflow\Vforms\Support\Fields\FieldTypeRegistry;
 use Voodflow\Vforms\Support\FormComposableArchitecture;
+use Voodflow\Vforms\Support\FormPublicUrls;
 use Voodflow\Vforms\Support\FormSchemaDefaults;
 use Voodflow\Vforms\Support\FormsLang;
 use Voodflow\Vforms\Support\FormsNavigation;
@@ -321,16 +326,53 @@ class FormResource extends Resource
                                                 ->native(false)
                                                 ->visible(fn (callable $get): bool => $get('type') === 'comparison_list')
                                                 ->columnSpan(2),
+                                            Select::make('display')
+                                                ->label(FormsLang::get('fields.comparison_display', 'Display'))
+                                                ->options([
+                                                    'table' => 'Table (columns)',
+                                                    'list' => 'List (full row text)',
+                                                ])
+                                                ->default('table')
+                                                ->native(false)
+                                                ->live()
+                                                ->visible(fn (callable $get): bool => $get('type') === 'comparison_list')
+                                                ->columnSpan(2),
+                                            TextInput::make('column_item')
+                                                ->label('Column: item')
+                                                ->default('Locale')
+                                                ->visible(fn (callable $get): bool => $get('type') === 'comparison_list' && ($get('display') ?? 'table') === 'table')
+                                                ->columnSpan(2),
+                                            TextInput::make('column_meta')
+                                                ->label('Column: meta')
+                                                ->default('Livello richiesto')
+                                                ->visible(fn (callable $get): bool => $get('type') === 'comparison_list' && ($get('display') ?? 'table') === 'table')
+                                                ->columnSpan(2),
+                                            TextInput::make('column_result')
+                                                ->label('Column: result')
+                                                ->default('Esito')
+                                                ->visible(fn (callable $get): bool => $get('type') === 'comparison_list' && ($get('display') ?? 'table') === 'table')
+                                                ->columnSpan(2),
+                                            TextInput::make('result_pass')
+                                                ->label(FormsLang::get('fields.result_pass', 'Result when pass'))
+                                                ->default('può accedere')
+                                                ->helperText('Tokens allowed. Used as the Esito cell in table mode.')
+                                                ->visible(fn (callable $get): bool => $get('type') === 'comparison_list')
+                                                ->columnSpan(3),
+                                            TextInput::make('result_fail')
+                                                ->label(FormsLang::get('fields.result_fail', 'Result when fail'))
+                                                ->default('non può accedere')
+                                                ->visible(fn (callable $get): bool => $get('type') === 'comparison_list')
+                                                ->columnSpan(3),
                                             Textarea::make('row_pass')
-                                                ->label(FormsLang::get('fields.row_pass', 'Row when pass'))
+                                                ->label(FormsLang::get('fields.row_pass', 'Full row when pass (list mode)'))
                                                 ->rows(2)
                                                 ->helperText(FormsLang::get('fields.row_pass_help', 'Tokens: {{item.label}}, {{item.meta.*}}, {{left}}, {{right}}'))
-                                                ->visible(fn (callable $get): bool => $get('type') === 'comparison_list')
+                                                ->visible(fn (callable $get): bool => $get('type') === 'comparison_list' && ($get('display') ?? 'table') === 'list')
                                                 ->columnSpanFull(),
                                             Textarea::make('row_fail')
-                                                ->label(FormsLang::get('fields.row_fail', 'Row when fail'))
+                                                ->label(FormsLang::get('fields.row_fail', 'Full row when fail (list mode)'))
                                                 ->rows(2)
-                                                ->visible(fn (callable $get): bool => $get('type') === 'comparison_list')
+                                                ->visible(fn (callable $get): bool => $get('type') === 'comparison_list' && ($get('display') ?? 'table') === 'list')
                                                 ->columnSpanFull(),
                                             TextInput::make('empty_text')
                                                 ->label(FormsLang::get('fields.empty_text', 'Empty state text'))
@@ -588,6 +630,63 @@ class FormResource extends Resource
                                         ->label('Notification subject')
                                         ->visible(fn (callable $get): bool => (bool) $get('schema.settings.notifications.enabled')),
                                 ]),
+                                Section::make(FormsLang::get('sections.public_embed', 'Public pages & embed'))
+                                    ->description(FormsLang::get(
+                                        'sections.public_embed_help',
+                                        'Standalone HTML pages on this host. Cross-site iframe parents must be listed below. Empty allowlist = same-origin framing only. Requires Enabled + Available on public front.',
+                                    ))
+                                    ->schema([
+                                        TagsInput::make('schema.settings.allowed_embed_origins')
+                                            ->label(FormsLang::get('fields.allowed_embed_origins', 'Allowed embed origins'))
+                                            ->placeholder('https://partner.example')
+                                            ->helperText(FormsLang::get(
+                                                'fields.allowed_embed_origins_help',
+                                                'Exact origins only (https://host[:port]). No wildcards. Parent sites cannot read session/CSRF — use an iframe, not a cross-origin JS widget.',
+                                            ))
+                                            ->suggestions([])
+                                            ->dehydrateStateUsing(fn (mixed $state): array => EmbedOriginAllowlist::normalizeList(is_array($state) ? $state : [])),
+                                        Placeholder::make('public_embed_snippet')
+                                            ->label(FormsLang::get('fields.embed_snippet', 'Embed snippet'))
+                                            ->content(function (Get $get, ?Form $record): HtmlString {
+                                                $slug = trim((string) ($get('slug') ?: $record?->slug ?: ''));
+                                                if ($slug === '') {
+                                                    return new HtmlString(
+                                                        '<p class="text-sm text-gray-500">'
+                                                        .e(FormsLang::get('fields.embed_snippet_need_slug', 'Save a slug to see public URLs and the iframe snippet.'))
+                                                        .'</p>'
+                                                    );
+                                                }
+
+                                                $probe = $record instanceof Form ? $record : new Form;
+                                                $probe->slug = $slug;
+                                                $probe->name = (string) ($get('name') ?: $record?->name ?: 'Form');
+
+                                                $viewUrl = FormPublicUrls::view($probe);
+                                                $embedUrl = FormPublicUrls::embed($probe);
+                                                $iframe = FormPublicUrls::iframeSnippet($probe);
+
+                                                return new HtmlString(
+                                                    '<div class="space-y-2 text-sm">'
+                                                    .'<p><span class="font-medium">'
+                                                    .e(FormsLang::get('fields.public_view_url', 'Standalone page'))
+                                                    .':</span> <code class="break-all">'.e($viewUrl).'</code></p>'
+                                                    .'<p><span class="font-medium">'
+                                                    .e(FormsLang::get('fields.public_embed_url', 'Embed URL'))
+                                                    .':</span> <code class="break-all">'.e($embedUrl).'</code></p>'
+                                                    .'<p class="font-medium">'
+                                                    .e(FormsLang::get('fields.iframe_snippet_label', 'Partner iframe'))
+                                                    .'</p>'
+                                                    .'<pre class="whitespace-pre-wrap break-all rounded-lg bg-gray-50 p-3 text-xs dark:bg-gray-950">'.e($iframe).'</pre>'
+                                                    .'<p class="text-gray-500">'
+                                                    .e(FormsLang::get(
+                                                        'fields.embed_samesite_note',
+                                                        'Cross-site iframes need third-party cookies for CSRF session: host may set SESSION_SAME_SITE=none;Secure. Do not disable CSRF.',
+                                                    ))
+                                                    .'</p>'
+                                                    .'</div>'
+                                                );
+                                            }),
+                                    ]),
                             ]),
                     ]),
             ]);

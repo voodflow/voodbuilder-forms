@@ -120,6 +120,19 @@ return [
         'action_dispatch_help' => 'Permette a Voodflow (se installato) o listener host di reagire. Forms non esegue workflow.',
         'dispatch_event' => 'Emetti evento FormSubmitted',
         'dispatch_event_voodflow' => 'Emetti FormSubmitted (Voodflow / listener)',
+        'allowed_embed_origins' => 'Origini embed consentite',
+        'allowed_embed_origins_help' => 'Solo origini esatte (https://host[:port]). Niente wildcard. Il sito genitore non può leggere sessione/CSRF — usa un iframe, non uno script cross-origin.',
+        'embed_snippet' => 'Snippet embed',
+        'embed_snippet_need_slug' => 'Salva uno slug per vedere gli URL pubblici e lo snippet iframe.',
+        'public_view_url' => 'Pagina standalone',
+        'public_embed_url' => 'URL embed',
+        'iframe_snippet_label' => 'Iframe partner',
+        'embed_samesite_note' => 'Gli iframe cross-site richiedono cookie di terze parti per la sessione CSRF: l’host può impostare SESSION_SAME_SITE=none;Secure. Non disabilitare mai il CSRF per gli embed.',
+    ],
+
+    'sections' => [
+        'public_embed' => 'Pagine pubbliche e embed',
+        'public_embed_help' => 'HTML standalone su questo host (/forms/{slug}/view e /embed). I genitori iframe cross-site devono essere in lista. Allowlist vuota = solo same-origin. Serve Enabled + Disponibile sul front pubblico.',
     ],
 
     'actions' => [

@@ -135,6 +135,19 @@ return [
         'notifications_enabled' => 'Email notifications',
         'notifications_to' => 'Notify emails',
         'notifications_to_help' => 'Comma-separated recipients',
+        'allowed_embed_origins' => 'Allowed embed origins',
+        'allowed_embed_origins_help' => 'Exact origins only (https://host[:port]). No wildcards. Parent sites cannot read session/CSRF — embed via iframe, never a cross-origin script.',
+        'embed_snippet' => 'Embed snippet',
+        'embed_snippet_need_slug' => 'Save a slug to see public URLs and the iframe snippet.',
+        'public_view_url' => 'Standalone page',
+        'public_embed_url' => 'Embed URL',
+        'iframe_snippet_label' => 'Partner iframe',
+        'embed_samesite_note' => 'Cross-site iframes need third-party cookies for the CSRF session cookie: the host may set SESSION_SAME_SITE=none;Secure. Never disable CSRF for embeds.',
+    ],
+
+    'sections' => [
+        'public_embed' => 'Public pages & embed',
+        'public_embed_help' => 'Standalone HTML on this host (/forms/{slug}/view and /embed). Cross-site iframe parents must be listed. Empty allowlist = same-origin framing only. Requires Enabled + Available on public front.',
     ],
 
     'actions' => [
