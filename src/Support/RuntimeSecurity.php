@@ -182,6 +182,7 @@ final class RuntimeSecurity
         unset(
             $settings['workflow_id'],
             $settings['honeypot_field'],
+            $settings['allowed_embed_origins'],
         );
 
         $schema['settings'] = $settings;

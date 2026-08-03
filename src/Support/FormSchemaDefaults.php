@@ -103,6 +103,15 @@ final class FormSchemaDefaults
              */
             'fillable_in_admin' => false,
             /**
+             * Origins allowed to iframe /forms/{slug}/embed (and /view).
+             * Empty = same-origin framing only (CSP frame-ancestors 'self').
+             * Entries must be absolute http(s) origins (scheme + host [+ port]).
+             * Wildcards are rejected. Cross-origin JS widgets / CORS are out of scope.
+             *
+             * @var list<string>
+             */
+            'allowed_embed_origins' => [],
+            /**
              * Optional email notifications after a successful submit.
              * { enabled, to: string|list, subject?, reply_to? }
              */
@@ -169,13 +178,24 @@ final class FormSchemaDefaults
             ],
             'attrs' => [],
             /**
+             * Optional UI hint for the public renderer (e.g. info = read-only box).
+             */
+            'ui' => null,
+            /**
              * comparison_list (display-only): iterate resolved[source_field].items
              * and compare compare_left vs item.meta[compare_meta] with operator.
+             * display=table (default) shows Locale | meta | Esito columns.
              */
             'source_field' => null,
             'compare_left' => '',
             'compare_meta' => 'required_level',
             'operator' => 'gte',
+            'display' => 'table',
+            'column_item' => 'Locale',
+            'column_meta' => 'Livello richiesto',
+            'column_result' => 'Esito',
+            'result_pass' => 'può accedere',
+            'result_fail' => 'non può accedere',
             'row_pass' => '{{item.label}} — livello richiesto {{item.meta.required_level}} — può accedere',
             'row_fail' => '{{item.label}} — livello richiesto {{item.meta.required_level}} — non può accedere',
             'empty_text' => 'Seleziona almeno un elemento per vedere l’esito.',

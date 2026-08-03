@@ -83,12 +83,14 @@ final class RuntimeSecurityTest extends TestCase
             'settings' => [
                 'workflow_id' => 'secret-uuid',
                 'honeypot_field' => '_gotcha',
+                'allowed_embed_origins' => ['https://partner.example'],
                 'submit_label' => 'Go',
             ],
         ]);
 
         $this->assertArrayNotHasKey('workflow_id', $schema['settings']);
         $this->assertArrayNotHasKey('honeypot_field', $schema['settings']);
+        $this->assertArrayNotHasKey('allowed_embed_origins', $schema['settings']);
         $this->assertSame('Go', $schema['settings']['submit_label']);
         $this->assertArrayNotHasKey('validation', $schema['fields'][0]);
         $this->assertArrayNotHasKey('meta_paths', $schema['fields'][0]);

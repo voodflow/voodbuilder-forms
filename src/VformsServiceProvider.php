@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Route;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
 use Livewire\Livewire;
+use Voodflow\Vforms\Http\Controllers\FormPublicPageController;
 use Voodflow\Vforms\Http\Controllers\FormRuntimeController;
 use Voodflow\Vforms\Http\Middleware\SetFormsRuntimeMode;
 use Voodflow\Vforms\Livewire\PublicForm;
@@ -184,6 +185,10 @@ class VformsServiceProvider extends PackageServiceProvider
             ->prefix($prefix)
             ->name('vforms.')
             ->group(function (): void {
+                // HTML pages before JSON schema catch-all.
+                Route::get('{form}/view', [FormPublicPageController::class, 'view'])->name('view');
+                Route::get('{form}/embed', [FormPublicPageController::class, 'embed'])->name('embed');
+
                 Route::get('{form}', [FormRuntimeController::class, 'schema'])->name('schema');
                 Route::post('{form}/submit', [FormRuntimeController::class, 'submit'])->name('submit');
                 Route::post('{form}/lookup', [FormRuntimeController::class, 'lookup'])
