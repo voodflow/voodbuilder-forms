@@ -14,7 +14,7 @@ enum DataSourceDriver: string
     {
         return match ($this) {
             self::Http => 'HTTP API',
-            self::Eloquent => 'Eloquent model',
+            self::Eloquent => 'Model integration',
             self::Callback => 'Named callback',
         };
     }

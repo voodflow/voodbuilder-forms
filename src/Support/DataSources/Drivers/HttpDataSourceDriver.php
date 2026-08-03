@@ -7,6 +7,7 @@ namespace Voodflow\Vforms\Support\DataSources\Drivers;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 use Voodflow\Vforms\Support\DataSources\Contracts\DataSourceDriverInterface;
+use Voodflow\Vforms\Support\DataSources\DataSourceSearchFilter;
 use Voodflow\Vforms\Support\TokenResolver;
 
 /**
@@ -14,7 +15,11 @@ use Voodflow\Vforms\Support\TokenResolver;
  *
  * Config keys (typical):
  *   url, method, headers, query, body, query_param (search),
- *   response_path, value_path, label_path, meta_paths{}
+ *   response_path, value_path, label_path, meta_paths{},
+ *   local_filter (bool, default true), min_query_length (int)
+ *
+ * For large remote catalogs the API should honor query_param. local_filter is a
+ * safety net (demos / APIs that ignore `q`) and always caps results via limit.
  */
 final class HttpDataSourceDriver implements DataSourceDriverInterface
 {
@@ -37,16 +42,23 @@ final class HttpDataSourceDriver implements DataSourceDriverInterface
             return [];
         }
 
+        $queryTerm = isset($params['query']) ? trim((string) $params['query']) : '';
+        $minQuery = (int) ($config['min_query_length'] ?? config('vforms.data_sources.min_query_length', 0));
+        $hasExactValue = isset($params['value']) && ($config['value_param'] ?? null);
+        if ($minQuery > 0 && $queryTerm !== '' && mb_strlen($queryTerm) < $minQuery && ! $hasExactValue) {
+            return [];
+        }
+
         $method = strtoupper((string) ($config['method'] ?? 'GET'));
         $headers = is_array($config['headers'] ?? null) ? $config['headers'] : [];
         $query = is_array($config['query'] ?? null) ? $config['query'] : [];
         $body = is_array($config['body'] ?? null) ? $config['body'] : [];
 
         $searchParam = (string) ($config['query_param'] ?? 'q');
-        if (isset($params['query']) && $searchParam !== '') {
-            $query[$searchParam] = $params['query'];
+        if ($queryTerm !== '' && $searchParam !== '') {
+            $query[$searchParam] = $queryTerm;
         }
-        if (isset($params['value']) && ($config['value_param'] ?? null)) {
+        if ($hasExactValue) {
             $query[(string) $config['value_param']] = $params['value'];
         }
 
@@ -84,6 +96,10 @@ final class HttpDataSourceDriver implements DataSourceDriverInterface
         $valuePath = (string) ($config['value_path'] ?? 'value');
         $labelPath = (string) ($config['label_path'] ?? 'label');
         $metaPaths = is_array($config['meta_paths'] ?? null) ? $config['meta_paths'] : [];
+        $limit = isset($params['limit']) ? (int) $params['limit'] : (int) config('vforms.data_sources.max_limit', 25);
+        $limit = max(1, min(50, $limit));
+        $localFilter = (bool) ($config['local_filter'] ?? true);
+        $needle = $localFilter && $queryTerm !== '' ? mb_strtolower($queryTerm) : '';
 
         $out = [];
         foreach ($rows as $row) {
@@ -96,16 +112,20 @@ final class HttpDataSourceDriver implements DataSourceDriverInterface
                 $meta[(string) $key] = Arr::get($row, (string) $metaPath);
             }
 
-            $out[] = [
+            $mapped = [
                 'value' => Arr::get($row, $valuePath),
                 'label' => (string) (Arr::get($row, $labelPath) ?? Arr::get($row, $valuePath) ?? ''),
                 'meta' => $meta,
             ];
-        }
 
-        $limit = isset($params['limit']) ? (int) $params['limit'] : null;
-        if ($limit !== null && $limit > 0) {
-            $out = array_slice($out, 0, $limit);
+            if ($needle !== '' && ! DataSourceSearchFilter::matches($mapped, $needle)) {
+                continue;
+            }
+
+            $out[] = $mapped;
+            if (count($out) >= $limit) {
+                break;
+            }
         }
 
         return $out;

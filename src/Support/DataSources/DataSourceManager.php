@@ -15,7 +15,7 @@ use Voodflow\Vforms\Support\DataSources\Drivers\HttpDataSourceDriver;
  * Resolves FormDataSource records through pluggable drivers.
  *
  * Forms fields reference sources by slug/uuid; this manager is the only place
- * that knows about HTTP / Eloquent / callbacks — keeping field schema portable.
+ * that knows about HTTP / Model Integration / callbacks — keeping field schema portable.
  */
 final class DataSourceManager
 {

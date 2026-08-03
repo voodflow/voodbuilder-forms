@@ -20,12 +20,23 @@ final class FieldTypeAndVisibilityTest extends TestCase
         $this->assertArrayHasKey('verify', FormFieldType::options());
     }
 
+    public function test_data_source_modes_depend_on_field_type(): void
+    {
+        $this->assertSame(['options'], array_keys(FormFieldType::Select->dataSourceModes()));
+        $this->assertSame(['lookup'], array_keys(FormFieldType::Verify->dataSourceModes()));
+        $this->assertSame(['search', 'lookup'], array_keys(FormFieldType::Search->dataSourceModes()));
+        $this->assertSame(['lookup', 'search'], array_keys(FormFieldType::Text->dataSourceModes()));
+        $this->assertSame([], FormFieldType::Radio->dataSourceModes());
+    }
+
     public function test_field_type_registry_accepts_custom_types(): void
     {
         $registry = new FieldTypeRegistry;
         $registry->register('matricola', 'Matricola', 'custom', true);
         $this->assertTrue($registry->has('matricola'));
         $this->assertTrue($registry->supportsDataSource('matricola'));
+        $this->assertSame(['lookup', 'search'], array_keys($registry->dataSourceModes('matricola')));
+        $this->assertSame(['options'], array_keys($registry->dataSourceModes('select')));
         $this->assertSame('Matricola', $registry->options()['matricola']);
     }
 

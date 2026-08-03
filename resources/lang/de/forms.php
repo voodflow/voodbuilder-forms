@@ -7,6 +7,7 @@ return [
         'group' => 'Forms',
         'label' => 'Forms',
         'data_sources' => 'Formulardatenquellen',
+        'model_integrations' => 'Model integrations',
         'submissions' => 'Formulareinsendungen',
     ],
     'model' => [
@@ -14,8 +15,38 @@ return [
         'plural' => 'Forms',
         'data_source' => 'Datenquelle',
         'data_sources' => 'Datenquellen',
+        'model_integration' => 'Model integration',
+        'model_integrations' => 'Model integrations',
         'submission' => 'Einsendung',
         'submissions' => 'Einsendungen',
+    ],
+    'data_sources' => [
+        'model_integration' => [
+            'section' => 'Model integration',
+            'description' => 'Wähle eine Forms Model Integration. Value, Label, Suche und Meta kommen aus den Essential Fields.',
+            'field' => 'Model integration',
+            'helper' => 'Modelle unter Forms → Model integrations konfigurieren, dann hier auswählen.',
+        ],
+    ],
+    'model_integrations' => [
+        'sections' => ['details' => 'Details'],
+        'fields' => [
+            'model_class' => 'Modellklasse',
+            'model_alias' => 'Alias',
+            'essential_fields' => 'Essential fields',
+            'relations' => 'Relationen',
+            'relation_name' => 'Relation',
+            'relation_alias' => 'Alias',
+            'relation_fields' => 'Relationsfelder',
+            'nested_relations' => 'Verschachtelte Relationen',
+            'expand_relation' => 'Verschachtelte Relation',
+            'fields_to_load' => 'Zu ladende Felder',
+        ],
+        'helpers' => [
+            'model_alias' => 'Optionaler Kurzschlüssel.',
+            'nested_relations' => 'Eager-load verschachtelter Relationen.',
+        ],
+        'actions' => ['add_relation' => 'Relation hinzufügen'],
     ],
     'tabs' => [
         'general' => 'Allgemein',

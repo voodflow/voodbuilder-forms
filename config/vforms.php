@@ -123,11 +123,52 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Eloquent data sources allow-list
+    | Data source lookup / typeahead
     |--------------------------------------------------------------------------
     |
-    | Only these model FQCNs may be used by the "eloquent" driver. Empty =
-    | deny all (safe default). Host apps must opt-in explicitly.
+    | Typeahead never loads the full catalog into the browser: the client sends
+    | a query string and the server returns at most max_limit rows. Prefer remote
+    | filtering (HTTP query_param / Eloquent LIKE). HTTP local_filter is a
+    | bounded safety net for APIs that ignore the search param.
+    |
+    */
+    'data_sources' => [
+        'min_query_length' => (int) env('FORMS_LOOKUP_MIN_QUERY', 2),
+        'max_limit' => (int) env('FORMS_LOOKUP_MAX_LIMIT', 25),
+        'debounce_ms' => (int) env('FORMS_LOOKUP_DEBOUNCE_MS', 280),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Model integrations (owned by Vforms)
+    |--------------------------------------------------------------------------
+    |
+    | Discover Eloquent models for the Model Integration admin UI. Data sources
+    | with driver "eloquent" select one of these integrations — no dependency
+    | on voodflow/voodbuilder.
+    |
+    */
+    'model_integrations' => [
+        'discover_paths' => [
+            // Resolved at runtime via app_path('Models') in config merge if needed;
+            // host apps may override with absolute paths.
+        ],
+        'excluded_models' => [
+            // \App\Models\SomeInternalModel::class,
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Legacy Eloquent FQCN allow-list
+    |--------------------------------------------------------------------------
+    |
+    | Preferred path: Form data sources with driver "eloquent" select a
+    | Vforms Model Integration (config.model_integration_id). The
+    | integration's essential fields define label / search / meta.
+    |
+    | This allow-list only applies to the deprecated legacy config shape
+    | (config.model = FQCN). Empty = deny all legacy FQCN sources.
     |
     */
     'eloquent_allowlist' => [

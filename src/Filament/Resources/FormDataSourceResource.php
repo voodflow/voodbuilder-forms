@@ -25,6 +25,7 @@ use Voodflow\Vforms\Filament\Resources\FormDataSourceResource\Pages\CreateFormDa
 use Voodflow\Vforms\Filament\Resources\FormDataSourceResource\Pages\EditFormDataSource;
 use Voodflow\Vforms\Filament\Resources\FormDataSourceResource\Pages\ListFormDataSources;
 use Voodflow\Vforms\Models\FormDataSource;
+use Voodflow\Vforms\Support\DataSources\ModelIntegrationCatalog;
 use Voodflow\Vforms\Support\FormsNavigation;
 
 class FormDataSourceResource extends Resource
@@ -77,22 +78,34 @@ class FormDataSourceResource extends Resource
             Section::make('HTTP')->visible(fn (Get $get): bool => $get('driver') === DataSourceDriver::Http->value)->schema([
                 TextInput::make('config.url')->label('URL')->required(),
                 Select::make('config.method')->options(['GET' => 'GET', 'POST' => 'POST'])->default('GET')->native(false),
-                TextInput::make('config.query_param')->label('Search query param')->default('q'),
+                TextInput::make('config.query_param')->label('Search query param')->default('q')
+                    ->helperText('Sent to the API for typeahead. Prefer remote filtering for large catalogs.'),
                 TextInput::make('config.value_param')->label('Exact value param'),
                 TextInput::make('config.response_path')->label('Response path (dot)')->placeholder('data'),
                 TextInput::make('config.value_path')->default('value'),
                 TextInput::make('config.label_path')->default('label'),
+                TextInput::make('config.min_query_length')->label('Min query length')->numeric()->default(2)
+                    ->helperText('Typeahead waits for this many characters before calling the API.'),
+                Toggle::make('config.local_filter')->label('Local filter fallback')->default(true)
+                    ->helperText('If the API ignores the search param, filter label/value/meta in PHP (capped). Disable when the remote API already filters.'),
                 KeyValue::make('config.headers')->label('Headers'),
                 KeyValue::make('config.meta_paths')->label('Meta paths (key → response path)'),
             ]),
-            Section::make('Eloquent')->visible(fn (Get $get): bool => $get('driver') === DataSourceDriver::Eloquent->value)->schema([
-                TextInput::make('config.model')->label('Model FQCN')->helperText('Must be allow-listed in config vforms.eloquent_allowlist'),
-                TextInput::make('config.value_column')->default('id'),
-                TextInput::make('config.label_column')->default('name'),
-                TextInput::make('config.search_columns')->helperText('Comma-separated')->dehydrated(false),
-                KeyValue::make('config.meta_columns')->label('Meta columns'),
-                KeyValue::make('config.filters')->label('Static filters'),
-            ]),
+            Section::make(__('vforms::forms.data_sources.model_integration.section'))
+                ->description(__('vforms::forms.data_sources.model_integration.description'))
+                ->visible(fn (Get $get): bool => $get('driver') === DataSourceDriver::Eloquent->value)
+                ->schema([
+                    Select::make('config.model_integration_id')
+                        ->label(__('vforms::forms.data_sources.model_integration.field'))
+                        ->options(fn (): array => ModelIntegrationCatalog::options())
+                        ->getOptionLabelUsing(fn ($value): ?string => ModelIntegrationCatalog::find($value)?->name)
+                        ->searchable()
+                        ->preload()
+                        ->native(false)
+                        ->required()
+                        ->helperText(__('vforms::forms.data_sources.model_integration.helper'))
+                        ->columnSpanFull(),
+                ]),
             Section::make('Callback')->visible(fn (Get $get): bool => $get('driver') === DataSourceDriver::Callback->value)->schema([
                 TextInput::make('config.callback')->label('Callback key')->helperText('Registered in config vforms.callbacks'),
             ]),

@@ -31,10 +31,49 @@ enum FormFieldType: string
      */
     public function supportsDataSource(): bool
     {
-        return match ($this) {
-            self::Select, self::Search, self::Text, self::Email, self::Number, self::Tel, self::Verify => true,
-            default => false,
+        return $this->dataSourceModes() !== [];
+    }
+
+    /**
+     * Allowed data_source_mode values for this field type (value => label).
+     *
+     * Select loads a fixed list; free-text inputs use lookup/search;
+     * verify is always an exact lookup via the verify button.
+     *
+     * @return array<string, string>
+     */
+    public function dataSourceModes(): array
+    {
+        $all = self::dataSourceModeLabels();
+
+        $keys = match ($this) {
+            self::Select => ['options'],
+            self::Search => ['search', 'lookup'],
+            self::Verify => ['lookup'],
+            self::Text, self::Email, self::Number, self::Tel => ['lookup', 'search'],
+            default => [],
         };
+
+        $out = [];
+        foreach ($keys as $key) {
+            if (isset($all[$key])) {
+                $out[$key] = $all[$key];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function dataSourceModeLabels(): array
+    {
+        return [
+            'options' => 'Options list',
+            'lookup' => 'Lookup (exact)',
+            'search' => 'Search / typeahead',
+        ];
     }
 
     /**

@@ -7,12 +7,17 @@ namespace Voodflow\Vforms\Support\DataSources\Drivers;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Voodflow\Vforms\Support\DataSources\Contracts\DataSourceDriverInterface;
+use Voodflow\Vforms\Support\DataSources\ModelIntegrationCatalog;
+use Voodflow\Vforms\Support\DataSources\ModelIntegrationLookup;
 
 /**
- * Eloquent allow-listed model lookups.
+ * Model Integration lookups (preferred) with legacy Eloquent FQCN fallback.
  *
- * Config:
- *   model (FQCN, must be in config eloquence_allowlist),
+ * Preferred config:
+ *   model_integration_id — id of vforms_model_integrations row
+ *
+ * Legacy config (deprecated):
+ *   model (FQCN, must be in config vforms.eloquent_allowlist),
  *   value_column, label_column, search_columns[], filters{}, meta_columns{},
  *   limit
  */
@@ -20,28 +25,27 @@ final class EloquentDataSourceDriver implements DataSourceDriverInterface
 {
     public function resolve(array $config, array $params = []): array
     {
-        $modelClass = (string) ($config['model'] ?? '');
-        $allowlist = config('vforms.eloquent_allowlist', []);
+        $resolved = $this->resolveLookupConfig($config);
 
-        if ($modelClass === '' || ! is_array($allowlist) || ! in_array($modelClass, $allowlist, true)) {
+        if ($resolved === null) {
             return [];
         }
 
-        if (! class_exists($modelClass) || ! is_subclass_of($modelClass, Model::class)) {
-            return [];
-        }
+        [
+            'modelClass' => $modelClass,
+            'valueColumn' => $valueColumn,
+            'labelColumn' => $labelColumn,
+            'searchColumns' => $searchColumns,
+            'metaColumns' => $metaColumns,
+            'filters' => $filters,
+        ] = $resolved;
 
         /** @var Builder<Model> $query */
         $query = $modelClass::query();
 
-        $filters = is_array($config['filters'] ?? null) ? $config['filters'] : [];
         foreach ($filters as $column => $value) {
             $query->where((string) $column, $value);
         }
-
-        $valueColumn = (string) ($config['value_column'] ?? 'id');
-        $labelColumn = (string) ($config['label_column'] ?? $valueColumn);
-        $searchColumns = is_array($config['search_columns'] ?? null) ? $config['search_columns'] : [$labelColumn];
 
         if (isset($params['value'])) {
             $query->where($valueColumn, $params['value']);
@@ -60,8 +64,6 @@ final class EloquentDataSourceDriver implements DataSourceDriverInterface
         $limit = (int) ($params['limit'] ?? $config['limit'] ?? 25);
         $limit = max(1, min($limit, 100));
 
-        $metaColumns = is_array($config['meta_columns'] ?? null) ? $config['meta_columns'] : [];
-
         return $query->limit($limit)->get()->map(function (Model $model) use ($valueColumn, $labelColumn, $metaColumns): array {
             $meta = [];
             foreach ($metaColumns as $key => $column) {
@@ -74,5 +76,111 @@ final class EloquentDataSourceDriver implements DataSourceDriverInterface
                 'meta' => $meta,
             ];
         })->all();
+    }
+
+    /**
+     * @param  array<string, mixed>  $config
+     * @return array{
+     *     modelClass: class-string<Model>,
+     *     valueColumn: string,
+     *     labelColumn: string,
+     *     searchColumns: list<string>,
+     *     metaColumns: array<string, string>,
+     *     filters: array<string, mixed>
+     * }|null
+     */
+    private function resolveLookupConfig(array $config): ?array
+    {
+        $integrationId = $config['model_integration_id'] ?? null;
+
+        if ($integrationId !== null && $integrationId !== '') {
+            return $this->fromModelIntegration($integrationId, $config);
+        }
+
+        return $this->fromLegacyEloquentConfig($config);
+    }
+
+    /**
+     * @param  array<string, mixed>  $config
+     * @return array{
+     *     modelClass: class-string<Model>,
+     *     valueColumn: string,
+     *     labelColumn: string,
+     *     searchColumns: list<string>,
+     *     metaColumns: array<string, string>,
+     *     filters: array<string, mixed>
+     * }|null
+     */
+    private function fromModelIntegration(int|string $integrationId, array $config): ?array
+    {
+        $integration = ModelIntegrationCatalog::find($integrationId);
+
+        if ($integration === null) {
+            return null;
+        }
+
+        $modelClass = (string) ($integration->model_class ?? '');
+
+        if ($modelClass === '' || ! class_exists($modelClass) || ! is_subclass_of($modelClass, Model::class)) {
+            return null;
+        }
+
+        $normalized = $integration->getNormalizedFields();
+
+        $essential = ModelIntegrationLookup::essentialFieldNames(
+            is_array($normalized['essential'] ?? null) ? $normalized['essential'] : []
+        );
+
+        $columns = ModelIntegrationLookup::columnsFor($modelClass, $essential);
+        $filters = is_array($config['filters'] ?? null) ? $config['filters'] : [];
+
+        return [
+            'modelClass' => $modelClass,
+            'valueColumn' => $columns['value_column'],
+            'labelColumn' => $columns['label_column'],
+            'searchColumns' => $columns['search_columns'],
+            'metaColumns' => $columns['meta_columns'],
+            'filters' => $filters,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $config
+     * @return array{
+     *     modelClass: class-string<Model>,
+     *     valueColumn: string,
+     *     labelColumn: string,
+     *     searchColumns: list<string>,
+     *     metaColumns: array<string, string>,
+     *     filters: array<string, mixed>
+     * }|null
+     */
+    private function fromLegacyEloquentConfig(array $config): ?array
+    {
+        $modelClass = (string) ($config['model'] ?? '');
+        $allowlist = config('vforms.eloquent_allowlist', []);
+
+        if ($modelClass === '' || ! is_array($allowlist) || ! in_array($modelClass, $allowlist, true)) {
+            return null;
+        }
+
+        if (! class_exists($modelClass) || ! is_subclass_of($modelClass, Model::class)) {
+            return null;
+        }
+
+        $valueColumn = (string) ($config['value_column'] ?? 'id');
+        $labelColumn = (string) ($config['label_column'] ?? $valueColumn);
+        $searchColumns = is_array($config['search_columns'] ?? null) ? $config['search_columns'] : [$labelColumn];
+        $metaColumns = is_array($config['meta_columns'] ?? null) ? $config['meta_columns'] : [];
+        $filters = is_array($config['filters'] ?? null) ? $config['filters'] : [];
+
+        return [
+            'modelClass' => $modelClass,
+            'valueColumn' => $valueColumn,
+            'labelColumn' => $labelColumn,
+            'searchColumns' => array_values(array_map('strval', $searchColumns)),
+            'metaColumns' => $metaColumns,
+            'filters' => $filters,
+        ];
     }
 }

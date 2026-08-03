@@ -7,6 +7,7 @@ return [
         'group' => 'Forms',
         'label' => 'Forms',
         'data_sources' => 'Sources de données',
+        'model_integrations' => 'Model integrations',
         'submissions' => 'Soumissions',
     ],
     'model' => [
@@ -14,8 +15,38 @@ return [
         'plural' => 'Formulaires',
         'data_source' => 'Source',
         'data_sources' => 'Sources',
+        'model_integration' => 'Model integration',
+        'model_integrations' => 'Model integrations',
         'submission' => 'Soumission',
         'submissions' => 'Soumissions',
+    ],
+    'data_sources' => [
+        'model_integration' => [
+            'section' => 'Model integration',
+            'description' => 'Choisissez une Model Integration Forms. Value, label, search et meta viennent de ses essential fields.',
+            'field' => 'Model integration',
+            'helper' => 'Configurez les modèles sous Forms → Model integrations, puis sélectionnez-en une ici.',
+        ],
+    ],
+    'model_integrations' => [
+        'sections' => ['details' => 'Détails'],
+        'fields' => [
+            'model_class' => 'Classe du modèle',
+            'model_alias' => 'Alias',
+            'essential_fields' => 'Champs essentiels',
+            'relations' => 'Relations',
+            'relation_name' => 'Relation',
+            'relation_alias' => 'Alias',
+            'relation_fields' => 'Champs de relation',
+            'nested_relations' => 'Relations imbriquées',
+            'expand_relation' => 'Relation imbriquée',
+            'fields_to_load' => 'Champs à charger',
+        ],
+        'helpers' => [
+            'model_alias' => 'Clé courte optionnelle.',
+            'nested_relations' => 'Eager-load des relations imbriquées.',
+        ],
+        'actions' => ['add_relation' => 'Ajouter une relation'],
     ],
     'tabs' => [
         'general' => 'Général',

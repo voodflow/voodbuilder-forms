@@ -6,6 +6,7 @@ namespace Voodflow\Vforms\Filament\Resources;
 
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -145,6 +146,20 @@ class FormResource extends Resource
                                                 ->required()
                                                 ->live()
                                                 ->native(false)
+                                                ->afterStateUpdated(function (?string $state, callable $set, callable $get): void {
+                                                    $modes = app(FieldTypeRegistry::class)->dataSourceModes((string) $state);
+                                                    if ($modes === []) {
+                                                        $set('data_source', null);
+                                                        $set('data_source_mode', null);
+
+                                                        return;
+                                                    }
+
+                                                    $current = $get('data_source_mode');
+                                                    if (! is_string($current) || ! array_key_exists($current, $modes)) {
+                                                        $set('data_source_mode', array_key_first($modes));
+                                                    }
+                                                })
                                                 ->columnSpan(2),
                                             Toggle::make('required')->inline(false)->columnSpan(2),
                                             Select::make('data_source')
@@ -155,15 +170,16 @@ class FormResource extends Resource
                                                 ->visible(fn (callable $get): bool => filled($get('type')) && app(FieldTypeRegistry::class)->supportsDataSource((string) $get('type')))
                                                 ->columnSpan(3),
                                             Select::make('data_source_mode')
-                                                ->options([
-                                                    'options' => 'Options list',
-                                                    'lookup' => 'Lookup (exact)',
-                                                    'search' => 'Search / typeahead',
-                                                ])
+                                                ->options(fn (callable $get): array => app(FieldTypeRegistry::class)->dataSourceModes((string) $get('type')))
                                                 ->nullable()
                                                 ->native(false)
                                                 ->visible(fn (callable $get): bool => filled($get('type')) && app(FieldTypeRegistry::class)->supportsDataSource((string) $get('type')))
                                                 ->columnSpan(3),
+                                            KeyValue::make('fill_map')
+                                                ->label('Fill other fields (field → meta key)')
+                                                ->helperText('After lookup/select, copy meta into other fields. Key = target field name, value = meta key from the data source.')
+                                                ->visible(fn (callable $get): bool => filled($get('data_source')))
+                                                ->columnSpanFull(),
                                             TextInput::make('verify_label')
                                                 ->label(FormsLang::get('fields.verify_label', 'Verify button label'))
                                                 ->default('Check')

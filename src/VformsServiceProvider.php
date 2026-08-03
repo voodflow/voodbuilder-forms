@@ -40,6 +40,7 @@ class VformsServiceProvider extends PackageServiceProvider
                 '2026_08_01_100100_create_vforms_data_sources_table',
                 '2026_08_01_100200_create_vforms_submissions_table',
                 '2026_08_02_100000_add_submission_number_and_vforms_events',
+                '2026_08_03_100000_create_vforms_model_integrations_table',
             ]);
     }
 

@@ -9,6 +9,7 @@ use Filament\Panel;
 use Voodflow\Vforms\Filament\Resources\FormDataSourceResource;
 use Voodflow\Vforms\Filament\Resources\FormResource;
 use Voodflow\Vforms\Filament\Resources\FormSubmissionResource;
+use Voodflow\Vforms\Filament\Resources\ModelIntegrationResource;
 
 /**
  * FilamentPHP 5 plugin for Vforms admin UI.
@@ -48,6 +49,7 @@ class VformsPlugin implements Plugin
         $panel->resources([
             FormResource::class,
             FormDataSourceResource::class,
+            ModelIntegrationResource::class,
             FormSubmissionResource::class,
         ])->pages([
             \Voodflow\Vforms\Filament\Pages\FillForms::class,

@@ -114,7 +114,9 @@ Voodflow-specific UI (workflow id, event wording) appears only when Voodflow is 
 
 ## Config highlights
 
-See `config/vforms.php`: `enabled`, `standalone`, `voodflow.enabled`, `uploads.*`, `notifications.*`, `analytics.*`, `eloquent_allowlist`, `callbacks`.
+See `config/vforms.php`: `enabled`, `standalone`, `voodflow.enabled`, `uploads.*`, `notifications.*`, `analytics.*`, `model_integrations.*`, `eloquent_allowlist` (legacy), `callbacks`.
+
+**Model integrations** live in Vforms (`vforms_model_integrations`). Configure models/fields there, then pick one on a Form data source (driver *Model integration*). No dependency on voodflow/voodbuilder.
 
 ## License
 

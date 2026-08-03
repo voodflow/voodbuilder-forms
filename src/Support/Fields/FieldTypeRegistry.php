@@ -44,12 +44,29 @@ final class FieldTypeRegistry
 
     public function supportsDataSource(string $type): bool
     {
-        $enum = FormFieldType::tryFrom(strtolower(trim($type)));
+        return $this->dataSourceModes($type) !== [];
+    }
+
+    /**
+     * @return array<string, string> mode => label
+     */
+    public function dataSourceModes(string $type): array
+    {
+        $type = strtolower(trim($type));
+        $enum = FormFieldType::tryFrom($type);
         if ($enum !== null) {
-            return $enum->supportsDataSource();
+            return $enum->dataSourceModes();
         }
 
-        return (bool) ($this->custom[strtolower(trim($type))]['supports_data_source'] ?? false);
+        if (! ($this->custom[$type]['supports_data_source'] ?? false)) {
+            return [];
+        }
+
+        // Custom input-like types: lookup + search (not select options).
+        return array_intersect_key(
+            FormFieldType::dataSourceModeLabels(),
+            array_flip(['lookup', 'search']),
+        );
     }
 
     /**

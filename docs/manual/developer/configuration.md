@@ -18,7 +18,8 @@ Publish or override `config/vforms.php`.
 | `uploads.*` | Disk, directory, max size, MIME allow-list |
 | `notifications.*` | Mail after successful submit |
 | `analytics.enabled` | Write `vforms_events` |
-| `eloquent_allowlist` | FQCNs allowed for eloquent data sources (empty = deny all) |
+| `model_integrations.*` | Discover paths + excluded models for Forms Model Integrations |
+| `eloquent_allowlist` | Legacy only: FQCNs for old eloquent config without `model_integration_id` |
 | `callbacks` | Named callback data sources |
 
 Environment variables use the `FORMS_*` prefix (for example `FORMS_STANDALONE`).

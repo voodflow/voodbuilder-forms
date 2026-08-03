@@ -202,6 +202,7 @@ final class FormRenderer
         $control = match ($type) {
             'textarea' => '<textarea id="'.$id.'" name="'.$safeName.'" rows="4" class="vforms-form-control" placeholder="'.$placeholder.'"'.$requiredAttr.'></textarea>',
             'select' => $this->renderSelect($id, $safeName, $field, $requiredAttr),
+            'search' => $this->renderTypeahead($id, $safeName, $field, $placeholder, $requiredAttr),
             'radio' => $this->renderRadio($safeName, $field, $requiredAttr),
             'checkbox' => '<label class="vforms-form-check"><input id="'.$id.'" type="checkbox" name="'.$safeName.'" value="1" class="vforms-form-control"'.$requiredAttr.' /> <span>'.$label.'</span></label>',
             'verify' => $this->renderVerify($id, $safeName, $field, $placeholder, $requiredAttr),
@@ -283,6 +284,21 @@ final class FormRenderer
     /**
      * @param  array<string, mixed>  $field
      */
+    private function renderTypeahead(string $id, string $name, array $field, string $placeholder, string $requiredAttr): string
+    {
+        $listId = $id.'-list';
+
+        return '<div class="vforms-typeahead" data-vforms-typeahead="'.$name.'">'
+            .'<input id="'.$id.'" type="search" class="vforms-form-control" placeholder="'.$placeholder.'"'.$requiredAttr
+            .' autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="'.$listId.'" data-vforms-typeahead-query />'
+            .'<input type="hidden" name="'.$name.'" value="" data-vforms-typeahead-value />'
+            .'<ul id="'.$listId.'" class="vforms-typeahead__list" role="listbox" hidden></ul>'
+            .'</div>';
+    }
+
+    /**
+     * @param  array<string, mixed>  $field
+     */
     private function renderSelect(string $id, string $name, array $field, string $requiredAttr): string
     {
         $options = is_array($field['options'] ?? null) ? $field['options'] : [];
@@ -306,7 +322,7 @@ final class FormRenderer
     private function inputType(string $type): string
     {
         return match ($type) {
-            'email', 'number', 'tel', 'url', 'search', 'hidden', 'date', 'file' => $type,
+            'email', 'number', 'tel', 'url', 'hidden', 'date', 'file' => $type,
             'datetime' => 'datetime-local',
             default => 'text',
         };
@@ -357,6 +373,11 @@ final class FormRenderer
 .vforms-form-verify{display:flex;gap:.5rem;align-items:stretch}
 .vforms-form-verify .vforms-form-control{flex:1}
 .vforms-form-verify .vforms-form-btn{white-space:nowrap}
+.vforms-typeahead{position:relative}
+.vforms-typeahead__list{position:absolute;z-index:40;left:0;right:0;top:calc(100% + .25rem);margin:0;padding:.25rem;list-style:none;max-height:16rem;overflow:auto;border:1px solid #cbd5e1;border-radius:.5rem;background:#fff;box-shadow:0 10px 25px rgba(15,23,42,.12)}
+.vforms-typeahead__option{display:block;width:100%;text-align:left;border:0;background:transparent;border-radius:.35rem;padding:.45rem .6rem;font:inherit;color:inherit;cursor:pointer}
+.vforms-typeahead__option:hover,.vforms-typeahead__option.is-active{background:#e0f2fe;color:#0c4a6e}
+.vforms-typeahead__empty{padding:.55rem .6rem;color:#64748b;font-size:12px}
 .vforms-form-signature{display:flex;flex-direction:column;gap:.5rem}
 .vforms-form-signature__canvas{border:1px solid #cbd5e1;border-radius:.5rem;background:#fff;touch-action:none;max-width:100%}
 .vforms-managed-form{min-height:3rem}

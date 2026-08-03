@@ -7,6 +7,7 @@ return [
         'group' => 'Forms',
         'label' => 'Forms',
         'data_sources' => 'Fuentes de datos',
+        'model_integrations' => 'Model integrations',
         'submissions' => 'Envíos',
     ],
     'model' => [
@@ -14,8 +15,38 @@ return [
         'plural' => 'Formularios',
         'data_source' => 'Fuente',
         'data_sources' => 'Fuentes',
+        'model_integration' => 'Model integration',
+        'model_integrations' => 'Model integrations',
         'submission' => 'Envío',
         'submissions' => 'Envíos',
+    ],
+    'data_sources' => [
+        'model_integration' => [
+            'section' => 'Model integration',
+            'description' => 'Elige una Model Integration de Forms. Value, label, search y meta salen de sus essential fields.',
+            'field' => 'Model integration',
+            'helper' => 'Configura modelos en Forms → Model integrations, luego selecciónala aquí.',
+        ],
+    ],
+    'model_integrations' => [
+        'sections' => ['details' => 'Detalles'],
+        'fields' => [
+            'model_class' => 'Clase del modelo',
+            'model_alias' => 'Alias',
+            'essential_fields' => 'Campos esenciales',
+            'relations' => 'Relaciones',
+            'relation_name' => 'Relación',
+            'relation_alias' => 'Alias',
+            'relation_fields' => 'Campos de relación',
+            'nested_relations' => 'Relaciones anidadas',
+            'expand_relation' => 'Relación anidada',
+            'fields_to_load' => 'Campos a cargar',
+        ],
+        'helpers' => [
+            'model_alias' => 'Clave corta opcional.',
+            'nested_relations' => 'Eager-load de relaciones anidadas.',
+        ],
+        'actions' => ['add_relation' => 'Añadir relación'],
     ],
     'tabs' => [
         'general' => 'General',

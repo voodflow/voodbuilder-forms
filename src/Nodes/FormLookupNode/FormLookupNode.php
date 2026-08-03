@@ -13,7 +13,7 @@ use Voodflow\Voodflow\Nodes\AbstractNode;
 use Voodflow\Voodflow\Support\NodeDefinitionBuilder;
 
 /**
- * Resolve a Forms DataSource inside a workflow (API / Eloquent / callback).
+ * Resolve a Forms DataSource inside a workflow (API / Model Integration / callback).
  *
  * Useful when post-submit logic needs a fresh lookup (e.g. re-check lab ACL
  * before generating a document) without duplicating HTTP config in the node.

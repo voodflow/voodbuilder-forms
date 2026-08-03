@@ -143,6 +143,12 @@ final class FormSchemaDefaults
             'data_source_mode' => null,
             /** map API response paths into resolved[field].meta */
             'meta_paths' => [],
+            /**
+             * After select/lookup, copy resolved meta into other fields.
+             * Map: target_field_name => meta_key (from data source meta_paths).
+             * If empty, fields whose name matches a meta key are filled automatically.
+             */
+            'fill_map' => [],
             'value_path' => 'value',
             'label_path' => 'label',
             'validation' => [],

@@ -15,8 +15,12 @@ app(\Voodflow\Vforms\Support\Fields\FieldTypeRegistry::class)
 ## Data sources
 
 - **http** — absolute URLs, SSRF-checked
-- **eloquent** — only models listed in `eloquent_allowlist`
+- **eloquent** (UI: Model integration) — selects a **Vforms** Model Integration (`vforms_model_integrations`); value/label/search/meta come from its essential fields. No dependency on voodflow. Legacy FQCN + `eloquent_allowlist` still works if `model_integration_id` is absent.
 - **callback** — named callables from `config('vforms.callbacks')` or `DataSourceManager::registerCallback()`
+
+## Model integrations
+
+Configure Eloquent models under **Forms → Model integrations** (fields + relations). Form data sources then only pick which integration to use.
 
 ## Events
 

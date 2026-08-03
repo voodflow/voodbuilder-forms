@@ -36,6 +36,10 @@ final class FormRuntimeController
             'schema' => RuntimeSecurity::publicSchema($form->normalizedSchema()),
             'endpoints' => $this->endpoints($request, $form),
             'voodflow' => VoodflowIntegration::enabled(),
+            'meta' => [
+                'min_query_length' => (int) config('vforms.data_sources.min_query_length', 2),
+                'max_limit' => (int) config('vforms.data_sources.max_limit', 25),
+            ],
         ]);
     }
 
@@ -85,7 +89,10 @@ final class FormRuntimeController
             return response()->json(['options' => []], 404);
         }
 
-        $limit = min(50, max(1, (int) $request->input('limit', 25)));
+        $limit = min(
+            (int) config('vforms.data_sources.max_limit', 25),
+            max(1, (int) $request->input('limit', config('vforms.data_sources.max_limit', 25))),
+        );
         $query = $request->input('query');
         $value = $request->input('value');
 
@@ -94,6 +101,16 @@ final class FormRuntimeController
         }
         if (is_string($value) && mb_strlen($value) > 200) {
             $value = mb_substr($value, 0, 200);
+        }
+
+        $mode = (string) ($field['data_source_mode'] ?? '');
+        $minQuery = (int) config('vforms.data_sources.min_query_length', 2);
+        if ($mode === 'search'
+            && $minQuery > 0
+            && (blank($value) || $value === null)
+            && (! is_string($query) || mb_strlen(trim($query)) < $minQuery)
+        ) {
+            return response()->json(['options' => [], 'meta' => ['min_query_length' => $minQuery]]);
         }
 
         $options = $manager->resolveForField($field, [
@@ -115,7 +132,13 @@ final class FormRuntimeController
             ];
         }
 
-        return response()->json(['options' => $safe]);
+        return response()->json([
+            'options' => $safe,
+            'meta' => [
+                'limit' => $limit,
+                'min_query_length' => $minQuery,
+            ],
+        ]);
     }
 
     public function check(Request $request, Form $form, CheckEngine $engine, FormSubmissionService $service): JsonResponse

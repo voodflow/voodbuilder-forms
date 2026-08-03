@@ -7,6 +7,7 @@ return [
         'group' => 'Forms',
         'label' => 'Forms',
         'data_sources' => 'Sorgenti dati form',
+        'model_integrations' => 'Model integrations',
         'submissions' => 'Invii form',
         'fill' => 'Compila form',
     ],
@@ -16,8 +17,44 @@ return [
         'plural' => 'Forms',
         'data_source' => 'Sorgente dati',
         'data_sources' => 'Sorgenti dati',
+        'model_integration' => 'Model integration',
+        'model_integrations' => 'Model integrations',
         'submission' => 'Invio',
         'submissions' => 'Invii',
+    ],
+
+    'data_sources' => [
+        'model_integration' => [
+            'section' => 'Model integration',
+            'description' => 'Scegli una Model Integration di Forms. Value, label, search e meta derivano dai suoi essential fields.',
+            'field' => 'Model integration',
+            'helper' => 'Configura i modelli in Forms → Model integrations, poi selezionala qui.',
+        ],
+    ],
+
+    'model_integrations' => [
+        'sections' => [
+            'details' => 'Dettagli integration',
+        ],
+        'fields' => [
+            'model_class' => 'Classe modello',
+            'model_alias' => 'Alias payload',
+            'essential_fields' => 'Campi essenziali',
+            'relations' => 'Relazioni',
+            'relation_name' => 'Relazione',
+            'relation_alias' => 'Alias',
+            'relation_fields' => 'Campi relazione',
+            'nested_relations' => 'Relazioni annidate',
+            'expand_relation' => 'Relazione annidata',
+            'fields_to_load' => 'Campi da caricare',
+        ],
+        'helpers' => [
+            'model_alias' => 'Chiave breve opzionale per riferirsi a questa integration.',
+            'nested_relations' => 'Eager-load di relazioni annidate e campi da esporre in meta.',
+        ],
+        'actions' => [
+            'add_relation' => 'Aggiungi relazione',
+        ],
     ],
 
     'tabs' => [

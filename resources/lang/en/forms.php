@@ -7,6 +7,7 @@ return [
         'group' => 'Forms',
         'label' => 'Forms',
         'data_sources' => 'Form data sources',
+        'model_integrations' => 'Model integrations',
         'submissions' => 'Form submissions',
         'fill' => 'Fill forms',
     ],
@@ -16,8 +17,44 @@ return [
         'plural' => 'Forms',
         'data_source' => 'Data source',
         'data_sources' => 'Data sources',
+        'model_integration' => 'Model integration',
+        'model_integrations' => 'Model integrations',
         'submission' => 'Submission',
         'submissions' => 'Submissions',
+    ],
+
+    'data_sources' => [
+        'model_integration' => [
+            'section' => 'Model integration',
+            'description' => 'Pick a Model Integration from Forms. Value, label, search and meta columns are taken from its essential fields.',
+            'field' => 'Model integration',
+            'helper' => 'Configure models under Forms → Model integrations, then select one here.',
+        ],
+    ],
+
+    'model_integrations' => [
+        'sections' => [
+            'details' => 'Integration details',
+        ],
+        'fields' => [
+            'model_class' => 'Model class',
+            'model_alias' => 'Payload alias',
+            'essential_fields' => 'Essential fields',
+            'relations' => 'Relations',
+            'relation_name' => 'Relation',
+            'relation_alias' => 'Alias',
+            'relation_fields' => 'Relation fields',
+            'nested_relations' => 'Nested relations',
+            'expand_relation' => 'Nested relation',
+            'fields_to_load' => 'Fields to load',
+        ],
+        'helpers' => [
+            'model_alias' => 'Optional short key used when referencing this integration.',
+            'nested_relations' => 'Eager-load nested relations and pick which fields to expose in meta.',
+        ],
+        'actions' => [
+            'add_relation' => 'Add relation',
+        ],
     ],
 
     'tabs' => [
