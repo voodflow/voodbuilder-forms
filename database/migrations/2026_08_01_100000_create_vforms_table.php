@@ -10,24 +10,25 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('voodbuilder_form_data_sources', function (Blueprint $table): void {
+        Schema::create('vforms', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->string('name');
             $table->string('slug')->unique();
-            $table->string('driver'); // http | eloquent | callback
+            $table->string('description')->nullable();
             $table->boolean('enabled')->default(true);
             /**
-             * Driver-specific config (URL, headers, model, columns, callback key…).
-             * Never store secrets in plaintext long-term without app-level encryption.
+             * Canonical form definition:
+             * fields[], steps[], checks[], settings{} — see FormSchemaDefaults.
              */
-            $table->json('config');
-            $table->text('description')->nullable();
+            $table->json('schema');
+            /** Optional Voodflow workflow id triggered after a successful submit. */
+            $table->uuid('workflow_id')->nullable()->index();
             $table->timestamps();
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('voodbuilder_form_data_sources');
+        Schema::dropIfExists('vforms');
     }
 };

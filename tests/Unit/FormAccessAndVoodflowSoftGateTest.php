@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Tests\Unit;
+namespace Voodflow\Vforms\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
-use Voodflow\VoodbuilderForms\Support\FormAccess;
-use Voodflow\VoodbuilderForms\Support\FormSchemaDefaults;
-use Voodflow\VoodbuilderForms\Support\VoodflowIntegration;
+use Voodflow\Vforms\Support\FormAccess;
+use Voodflow\Vforms\Support\FormSchemaDefaults;
+use Voodflow\Vforms\Support\VoodflowIntegration;
 
 final class FormAccessAndVoodflowSoftGateTest extends TestCase
 {
@@ -40,7 +40,7 @@ final class FormAccessAndVoodflowSoftGateTest extends TestCase
 
     public function test_form_access_helpers_read_settings(): void
     {
-        $form = new class extends \Voodflow\VoodbuilderForms\Models\BuilderForm
+        $form = new class extends \Voodflow\Vforms\Models\Form
         {
             public $enabled = true;
 

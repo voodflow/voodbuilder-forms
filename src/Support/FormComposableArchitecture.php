@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Support;
+namespace Voodflow\Vforms\Support;
 
 /**
  * ---------------------------------------------------------------------------
@@ -17,7 +17,7 @@ namespace Voodflow\VoodbuilderForms\Support;
  * 2) LAYOUT SURFACE — how fields are arranged for humans:
  *    - layout_mode=schema  → FormRenderer builds HTML from schema (today).
  *    - layout_mode=canvas  → VoodBuilder page HTML owns composition; each
- *      control is a GrapesJS component tagged data-vb-field="{name}" that
+ *      control is a page-editor component tagged data-vforms-field="{name}" that
  *      binds to the registry. Free text, columns, images sit beside fields.
  *
  * Navigation (Filament-like):

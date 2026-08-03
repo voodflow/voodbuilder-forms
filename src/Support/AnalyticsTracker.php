@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Support;
+namespace Voodflow\Vforms\Support;
 
-use Voodflow\VoodbuilderForms\Models\BuilderForm;
-use Voodflow\VoodbuilderForms\Models\BuilderFormEvent;
-use Voodflow\VoodbuilderForms\Models\BuilderFormSubmission;
+use Voodflow\Vforms\Models\Form;
+use Voodflow\Vforms\Models\FormEvent;
+use Voodflow\Vforms\Models\FormSubmission;
 
 /**
  * Lightweight form analytics — opt-in via config.analytics.enabled.
@@ -18,13 +18,13 @@ final class AnalyticsTracker
      * @param  array<string, mixed>  $meta
      */
     public function track(
-        BuilderForm $form,
+        Form $form,
         string $event,
-        ?BuilderFormSubmission $submission = null,
+        ?FormSubmission $submission = null,
         array $payload = [],
         array $meta = [],
     ): void {
-        if (! (bool) config('voodbuilder-forms.analytics.enabled', true)) {
+        if (! (bool) config('vforms.analytics.enabled', true)) {
             return;
         }
 
@@ -32,7 +32,7 @@ final class AnalyticsTracker
             return;
         }
 
-        BuilderFormEvent::query()->create([
+        FormEvent::query()->create([
             'form_id' => $form->getKey(),
             'submission_id' => $submission?->getKey(),
             'event' => $event,

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 return [
     'navigation' => [
-        'group' => 'VoodBuilder',
+        'group' => 'Forms',
         'label' => 'Forms',
         'data_sources' => 'Sources de données',
         'submissions' => 'Soumissions',

@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 return [
     'navigation' => [
-        'group' => 'VoodBuilder',
-        'group_standalone' => 'Forms',
+        'group' => 'Forms',
         'label' => 'Forms',
         'data_sources' => 'Form data sources',
         'submissions' => 'Form submissions',
@@ -112,6 +111,6 @@ return [
 
     'orphan' => [
         'title' => 'Data without Forms module',
-        'body' => 'Found saved Forms data, but the module is disabled. Re-enable the module (or install voodbuilder-forms) to manage it again.',
+        'body' => 'Found saved Forms data, but the module is disabled. Re-enable the module (or install vforms) to manage it again.',
     ],
 ];

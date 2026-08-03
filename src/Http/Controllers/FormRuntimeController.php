@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Http\Controllers;
+namespace Voodflow\Vforms\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Voodflow\VoodbuilderForms\Enums\CheckTrigger;
-use Voodflow\VoodbuilderForms\Events\FormActionTriggered;
-use Voodflow\VoodbuilderForms\Models\BuilderForm;
-use Voodflow\VoodbuilderForms\Support\CheckEngine;
-use Voodflow\VoodbuilderForms\Support\DataSources\DataSourceManager;
-use Voodflow\VoodbuilderForms\Support\FormAccess;
-use Voodflow\VoodbuilderForms\Support\FormSubmissionService;
-use Voodflow\VoodbuilderForms\Support\FormUploadService;
-use Voodflow\VoodbuilderForms\Support\RuntimeSecurity;
-use Voodflow\VoodbuilderForms\Support\VoodflowIntegration;
+use Voodflow\Vforms\Enums\CheckTrigger;
+use Voodflow\Vforms\Events\FormActionTriggered;
+use Voodflow\Vforms\Models\Form;
+use Voodflow\Vforms\Support\CheckEngine;
+use Voodflow\Vforms\Support\DataSources\DataSourceManager;
+use Voodflow\Vforms\Support\FormAccess;
+use Voodflow\Vforms\Support\FormSubmissionService;
+use Voodflow\Vforms\Support\FormUploadService;
+use Voodflow\Vforms\Support\RuntimeSecurity;
+use Voodflow\Vforms\Support\VoodflowIntegration;
 
 /**
  * Shared runtime JSON API used by public + admin routes.
@@ -24,7 +24,7 @@ use Voodflow\VoodbuilderForms\Support\VoodflowIntegration;
  */
 final class FormRuntimeController
 {
-    public function schema(Request $request, BuilderForm $form): JsonResponse
+    public function schema(Request $request, Form $form): JsonResponse
     {
         RuntimeSecurity::assertSameOrigin($request);
         $this->authorizeForm($request, $form);
@@ -39,7 +39,7 @@ final class FormRuntimeController
         ]);
     }
 
-    public function submit(Request $request, BuilderForm $form, FormSubmissionService $service): JsonResponse
+    public function submit(Request $request, Form $form, FormSubmissionService $service): JsonResponse
     {
         RuntimeSecurity::assertSameOrigin($request);
         $this->authorizeForm($request, $form);
@@ -67,7 +67,7 @@ final class FormRuntimeController
         ], $status);
     }
 
-    public function lookup(Request $request, BuilderForm $form, DataSourceManager $manager): JsonResponse
+    public function lookup(Request $request, Form $form, DataSourceManager $manager): JsonResponse
     {
         RuntimeSecurity::assertSameOrigin($request);
         $this->authorizeForm($request, $form);
@@ -118,7 +118,7 @@ final class FormRuntimeController
         return response()->json(['options' => $safe]);
     }
 
-    public function check(Request $request, BuilderForm $form, CheckEngine $engine, FormSubmissionService $service): JsonResponse
+    public function check(Request $request, Form $form, CheckEngine $engine, FormSubmissionService $service): JsonResponse
     {
         RuntimeSecurity::assertSameOrigin($request);
         $this->authorizeForm($request, $form);
@@ -164,7 +164,7 @@ final class FormRuntimeController
      * Mid-form action button: run on_change/on_step checks, then fire FormActionTriggered
      * so Voodflow (if present) can own the decision flow.
      */
-    public function action(Request $request, BuilderForm $form, CheckEngine $engine, FormSubmissionService $service): JsonResponse
+    public function action(Request $request, Form $form, CheckEngine $engine, FormSubmissionService $service): JsonResponse
     {
         RuntimeSecurity::assertSameOrigin($request);
         $this->authorizeForm($request, $form);
@@ -221,7 +221,7 @@ final class FormRuntimeController
      * Verify field button: lookup data source for the typed value, optionally run checks.
      * Works without Voodflow — Forms-native.
      */
-    public function verify(Request $request, BuilderForm $form, DataSourceManager $manager, CheckEngine $engine, FormSubmissionService $service): JsonResponse
+    public function verify(Request $request, Form $form, DataSourceManager $manager, CheckEngine $engine, FormSubmissionService $service): JsonResponse
     {
         RuntimeSecurity::assertSameOrigin($request);
         $this->authorizeForm($request, $form);
@@ -309,7 +309,7 @@ final class FormRuntimeController
         ], $ok ? 200 : 422);
     }
 
-    public function upload(Request $request, BuilderForm $form, FormUploadService $uploads): JsonResponse
+    public function upload(Request $request, Form $form, FormUploadService $uploads): JsonResponse
     {
         RuntimeSecurity::assertSameOrigin($request);
         $this->authorizeForm($request, $form);
@@ -358,11 +358,11 @@ final class FormRuntimeController
         ]);
     }
 
-    private function authorizeForm(Request $request, BuilderForm $form): void
+    private function authorizeForm(Request $request, Form $form): void
     {
         abort_unless($form->enabled, 404);
 
-        $mode = (string) $request->attributes->get('voodbuilder_forms_mode', 'public');
+        $mode = (string) $request->attributes->get('vforms_mode', 'public');
 
         if ($mode === 'admin') {
             abort_unless($request->user() !== null, 403);
@@ -377,13 +377,13 @@ final class FormRuntimeController
     /**
      * @return array<string, string>
      */
-    private function endpoints(Request $request, BuilderForm $form): array
+    private function endpoints(Request $request, Form $form): array
     {
-        $mode = (string) $request->attributes->get('voodbuilder_forms_mode', 'public');
+        $mode = (string) $request->attributes->get('vforms_mode', 'public');
         $id = $form->getKey();
 
         if ($mode === 'admin') {
-            $prefix = trim((string) config('voodbuilder-forms.runtime.admin_route_prefix', 'forms-admin'), '/');
+            $prefix = trim((string) config('vforms.runtime.admin_route_prefix', 'forms-admin'), '/');
 
             return [
                 'submit' => url($prefix.'/'.$id.'/submit'),
@@ -396,7 +396,7 @@ final class FormRuntimeController
             ];
         }
 
-        $prefix = trim((string) config('voodbuilder-forms.runtime.route_prefix', 'forms'), '/');
+        $prefix = trim((string) config('vforms.runtime.route_prefix', 'forms'), '/');
 
         return [
             'submit' => url($prefix.'/'.$id.'/submit'),
@@ -414,7 +414,7 @@ final class FormRuntimeController
      */
     private function meta(Request $request): array
     {
-        $mode = (string) $request->attributes->get('voodbuilder_forms_mode', 'public');
+        $mode = (string) $request->attributes->get('vforms_mode', 'public');
 
         return [
             'locale' => $request->getLocale(),

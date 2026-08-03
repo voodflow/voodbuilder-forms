@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Support\DataSources\Drivers;
+namespace Voodflow\Vforms\Support\DataSources\Drivers;
 
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
-use Voodflow\VoodbuilderForms\Support\DataSources\Contracts\DataSourceDriverInterface;
-use Voodflow\VoodbuilderForms\Support\TokenResolver;
+use Voodflow\Vforms\Support\DataSources\Contracts\DataSourceDriverInterface;
+use Voodflow\Vforms\Support\TokenResolver;
 
 /**
  * HTTP(S) data source for selects / lookup / typeahead.
@@ -25,14 +25,14 @@ final class HttpDataSourceDriver implements DataSourceDriverInterface
             return [];
         }
 
-        if (! (bool) config('voodbuilder-forms.http.allow_relative_urls', false)) {
+        if (! (bool) config('vforms.http.allow_relative_urls', false)) {
             if (! str_starts_with($url, 'http://') && ! str_starts_with($url, 'https://')) {
                 return [];
             }
         }
 
-        if ((bool) config('voodbuilder-forms.security.block_ssrf', true)
-            && ! \Voodflow\VoodbuilderForms\Support\RuntimeSecurity::isSafeHttpUrl($url)
+        if ((bool) config('vforms.security.block_ssrf', true)
+            && ! \Voodflow\Vforms\Support\RuntimeSecurity::isSafeHttpUrl($url)
         ) {
             return [];
         }
@@ -50,8 +50,8 @@ final class HttpDataSourceDriver implements DataSourceDriverInterface
             $query[(string) $config['value_param']] = $params['value'];
         }
 
-        $timeout = (int) config('voodbuilder-forms.http.timeout', 10);
-        $connectTimeout = (int) config('voodbuilder-forms.http.connect_timeout', 5);
+        $timeout = (int) config('vforms.http.timeout', 10);
+        $connectTimeout = (int) config('vforms.http.connect_timeout', 5);
 
         $pending = Http::timeout($timeout)
             ->connectTimeout($connectTimeout)

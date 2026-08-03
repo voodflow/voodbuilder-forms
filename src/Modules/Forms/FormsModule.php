@@ -12,9 +12,9 @@ use Voodflow\Voodbuilder\Modules\AbstractVoodBuilderModule;
 use Voodflow\Voodbuilder\Modules\ModuleContext;
 use Voodflow\Voodbuilder\Modules\ModuleRegistry;
 use Voodflow\Voodbuilder\Support\Editor\EditorBlockRegistry;
-use Voodflow\VoodbuilderForms\Http\Controllers\FormRuntimeController;
-use Voodflow\VoodbuilderForms\Http\Middleware\SetFormsRuntimeMode;
-use Voodflow\VoodbuilderForms\Support\Editor\FormsEditorBlocks;
+use Voodflow\Vforms\Http\Controllers\FormRuntimeController;
+use Voodflow\Vforms\Http\Middleware\SetFormsRuntimeMode;
+use Voodflow\Vforms\Support\Editor\FormsEditorBlocks;
 
 /**
  * Forms admin, editor blocks, and public runtime endpoints.
@@ -46,19 +46,19 @@ final class FormsModule extends AbstractVoodBuilderModule implements RegistersRo
 
     public function registerRoutes(Router $router, ModuleContext $context): void
     {
-        // Public runtime is also registered by VoodbuilderFormsServiceProvider
+        // Public runtime is also registered by VformsServiceProvider
         // so Forms works in standalone mode without this module. When the
         // module is active we keep editor-oriented aliases under voodbuilder/*.
-        $prefix = trim((string) config('voodbuilder-forms.runtime.route_prefix', 'forms'), '/');
+        $prefix = trim((string) config('vforms.runtime.route_prefix', 'forms'), '/');
 
-        Route::middleware(['web', 'throttle:'.config('voodbuilder-forms.runtime.throttle', '30,1'), SetFormsRuntimeMode::class.':public'])
+        Route::middleware(['web', 'throttle:'.config('vforms.runtime.throttle', '30,1'), SetFormsRuntimeMode::class.':public'])
             ->prefix('voodbuilder/'.$prefix)
             ->name('voodbuilder.forms.')
             ->group(function (): void {
                 Route::get('{form}', [FormRuntimeController::class, 'schema'])->name('schema');
                 Route::post('{form}/submit', [FormRuntimeController::class, 'submit'])->name('submit');
                 Route::post('{form}/lookup', [FormRuntimeController::class, 'lookup'])
-                    ->middleware('throttle:'.config('voodbuilder-forms.runtime.lookup_throttle', '60,1'))
+                    ->middleware('throttle:'.config('vforms.runtime.lookup_throttle', '60,1'))
                     ->name('lookup');
                 Route::post('{form}/check', [FormRuntimeController::class, 'check'])->name('check');
                 Route::post('{form}/action', [FormRuntimeController::class, 'action'])->name('action');

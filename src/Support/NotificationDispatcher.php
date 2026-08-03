@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Support;
+namespace Voodflow\Vforms\Support;
 
 use Illuminate\Support\Facades\Mail;
-use Voodflow\VoodbuilderForms\Mail\FormSubmissionMail;
-use Voodflow\VoodbuilderForms\Models\BuilderForm;
-use Voodflow\VoodbuilderForms\Models\BuilderFormSubmission;
+use Voodflow\Vforms\Mail\FormSubmissionMail;
+use Voodflow\Vforms\Models\Form;
+use Voodflow\Vforms\Models\FormSubmission;
 
 /**
  * Optional email notifications after a successful submit.
@@ -22,12 +22,12 @@ final class NotificationDispatcher
      * @param  array<string, mixed>  $resolved
      */
     public function dispatch(
-        BuilderForm $form,
-        ?BuilderFormSubmission $submission,
+        Form $form,
+        ?FormSubmission $submission,
         array $payload,
         array $resolved,
     ): void {
-        if (! (bool) config('voodbuilder-forms.notifications.enabled', true)) {
+        if (! (bool) config('vforms.notifications.enabled', true)) {
             return;
         }
 

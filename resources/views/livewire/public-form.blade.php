@@ -1,8 +1,8 @@
 <div
-    class="vb-managed-form"
+    class="vforms-managed-form"
     @if ($formKey)
-        data-voodbuilder-managed-form="{{ $formKey }}"
-        data-voodbuilder-form-mount="{{ $formKey }}"
+        data-vforms-managed-form="{{ $formKey }}"
+        data-vforms-form-mount="{{ $formKey }}"
     @endif
 >
     {!! $html !!}
@@ -10,6 +10,6 @@
 
 @once
     @push('scripts')
-        <script src="{{ $runtimeSrc }}" defer data-vb-forms-runtime></script>
+        <script src="{{ $runtimeSrc }}" defer data-vforms-runtime></script>
     @endpush
 @endonce

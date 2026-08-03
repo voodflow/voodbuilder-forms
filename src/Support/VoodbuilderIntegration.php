@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Support;
+namespace Voodflow\Vforms\Support;
 
 /**
  * Optional VoodBuilder page-editor companion.
@@ -25,11 +25,11 @@ final class VoodbuilderIntegration
         }
 
         try {
-            if ((bool) config('voodbuilder-forms.standalone', false)) {
+            if ((bool) config('vforms.standalone', false)) {
                 return false;
             }
 
-            return (bool) config('voodbuilder-forms.enabled', true);
+            return (bool) config('vforms.enabled', true);
         } catch (\Throwable) {
             return false;
         }

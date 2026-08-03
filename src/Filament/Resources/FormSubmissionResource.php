@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Filament\Resources;
+namespace Voodflow\Vforms\Filament\Resources;
 
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
@@ -12,21 +12,21 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Filament\Actions\ViewAction;
-use Voodflow\VoodbuilderForms\Enums\SubmissionStatus;
-use Voodflow\VoodbuilderForms\Filament\Resources\FormSubmissionResource\Pages\ListFormSubmissions;
-use Voodflow\VoodbuilderForms\Filament\Resources\FormSubmissionResource\Pages\ViewFormSubmission;
-use Voodflow\VoodbuilderForms\Models\BuilderFormSubmission;
-use Voodflow\VoodbuilderForms\Support\FormsNavigation;
+use Voodflow\Vforms\Enums\SubmissionStatus;
+use Voodflow\Vforms\Filament\Resources\FormSubmissionResource\Pages\ListFormSubmissions;
+use Voodflow\Vforms\Filament\Resources\FormSubmissionResource\Pages\ViewFormSubmission;
+use Voodflow\Vforms\Models\FormSubmission;
+use Voodflow\Vforms\Support\FormsNavigation;
 
 class FormSubmissionResource extends Resource
 {
-    protected static ?string $model = BuilderFormSubmission::class;
+    protected static ?string $model = FormSubmission::class;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-inbox-stack';
 
     protected static ?int $navigationSort = 7;
 
-    protected static ?string $slug = 'voodbuilder/form-submissions';
+    protected static ?string $slug = 'vforms/submissions';
 
     public static function getNavigationGroup(): ?string
     {
@@ -35,17 +35,17 @@ class FormSubmissionResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('voodbuilder-forms::forms.navigation.submissions');
+        return __('vforms::forms.navigation.submissions');
     }
 
     public static function getModelLabel(): string
     {
-        return __('voodbuilder-forms::forms.model.submission');
+        return __('vforms::forms.model.submission');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return __('voodbuilder-forms::forms.model.submissions');
+        return __('vforms::forms.model.submissions');
     }
 
     public static function form(Schema $schema): Schema

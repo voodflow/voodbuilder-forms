@@ -15,7 +15,7 @@
     },
     "php": {
         "class": "FormLookupNode",
-        "namespace": "Voodflow\\VoodbuilderForms\\Nodes\\FormLookupNode"
+        "namespace": "Voodflow\\Vforms\\Nodes\\FormLookupNode"
     },
     "javascript": {
         "component": "VoodflowNode_FormLookupNode",

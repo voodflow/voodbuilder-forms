@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Events;
+namespace Voodflow\Vforms\Events;
 
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
-use Voodflow\VoodbuilderForms\Models\BuilderForm;
-use Voodflow\VoodbuilderForms\Models\BuilderFormSubmission;
+use Voodflow\Vforms\Models\Form;
+use Voodflow\Vforms\Models\FormSubmission;
 
 /**
  * Fired after a public form submit passes validation + on_submit checks.
@@ -32,8 +32,8 @@ class FormSubmitted
      * @param  array<string, mixed>  $meta
      */
     public function __construct(
-        public readonly BuilderForm $form,
-        public readonly ?BuilderFormSubmission $submission,
+        public readonly Form $form,
+        public readonly ?FormSubmission $submission,
         public readonly array $payload,
         public readonly array $resolved,
         public readonly array $checkLog,

@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Livewire;
+namespace Voodflow\Vforms\Livewire;
 
 use Livewire\Component;
-use Voodflow\VoodbuilderForms\Models\BuilderForm;
-use Voodflow\VoodbuilderForms\Support\FormAccess;
-use Voodflow\VoodbuilderForms\Support\FormRenderer;
+use Voodflow\Vforms\Models\Form;
+use Voodflow\Vforms\Support\FormAccess;
+use Voodflow\Vforms\Support\FormRenderer;
 
 /**
  * Standalone public form embed — works without VoodBuilder.
  *
- * Usage: <livewire:voodbuilder-forms.public-form slug="contact" />
- *     or: <livewire:voodbuilder-forms.public-form :form-id="$uuid" />
+ * Usage: <livewire:vforms.public-form slug="contact" />
+ *     or: <livewire:vforms.public-form :form-id="$uuid" />
  */
 final class PublicForm extends Component
 {
@@ -28,23 +28,23 @@ final class PublicForm extends Component
         $form = $this->resolveForm();
 
         if ($form === null) {
-            return view('voodbuilder-forms::livewire.public-form', [
-                'html' => '<p class="vb-form-unavailable">Form unavailable.</p>',
+            return view('vforms::livewire.public-form', [
+                'html' => '<p class="vforms-form-unavailable">Form unavailable.</p>',
                 'formKey' => null,
-                'runtimeSrc' => asset('vendor/voodbuilder-forms/form-runtime.js'),
+                'runtimeSrc' => asset('vendor/vforms/form-runtime.js'),
             ]);
         }
 
-        return view('voodbuilder-forms::livewire.public-form', [
+        return view('vforms::livewire.public-form', [
             'html' => $renderer->render($form, null, false, $this->channel === 'admin' ? 'admin' : 'public'),
             'formKey' => (string) $form->getKey(),
-            'runtimeSrc' => asset('vendor/voodbuilder-forms/form-runtime.js'),
+            'runtimeSrc' => asset('vendor/vforms/form-runtime.js'),
         ]);
     }
 
-    private function resolveForm(): ?BuilderForm
+    private function resolveForm(): ?Form
     {
-        $query = BuilderForm::query()->where('enabled', true);
+        $query = Form::query()->where('enabled', true);
 
         if (filled($this->formId)) {
             $form = $query->whereKey($this->formId)->first();

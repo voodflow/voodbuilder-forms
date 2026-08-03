@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Models;
+namespace Voodflow\Vforms\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
-use Voodflow\VoodbuilderForms\Enums\DataSourceDriver;
+use Voodflow\Vforms\Enums\DataSourceDriver;
 
-class BuilderFormDataSource extends Model
+class FormDataSource extends Model
 {
     use HasUuids;
 
-    protected $table = 'voodbuilder_form_data_sources';
+    protected $table = 'vforms_data_sources';
 
     protected $fillable = [
         'name',

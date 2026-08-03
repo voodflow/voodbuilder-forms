@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Models;
+namespace Voodflow\Vforms\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Voodflow\VoodbuilderForms\Enums\SubmissionStatus;
+use Voodflow\Vforms\Enums\SubmissionStatus;
 
-class BuilderFormSubmission extends Model
+class FormSubmission extends Model
 {
     use HasUuids;
 
-    protected $table = 'voodbuilder_form_submissions';
+    protected $table = 'vforms_submissions';
 
     protected $fillable = [
         'form_id',
@@ -45,10 +45,10 @@ class BuilderFormSubmission extends Model
     }
 
     /**
-     * @return BelongsTo<BuilderForm, $this>
+     * @return BelongsTo<Form, $this>
      */
     public function form(): BelongsTo
     {
-        return $this->belongsTo(BuilderForm::class, 'form_id');
+        return $this->belongsTo(Form::class, 'form_id');
     }
 }

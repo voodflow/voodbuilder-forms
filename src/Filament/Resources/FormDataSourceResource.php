@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Filament\Resources;
+namespace Voodflow\Vforms\Filament\Resources;
 
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -20,22 +20,22 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Str;
-use Voodflow\VoodbuilderForms\Enums\DataSourceDriver;
-use Voodflow\VoodbuilderForms\Filament\Resources\FormDataSourceResource\Pages\CreateFormDataSource;
-use Voodflow\VoodbuilderForms\Filament\Resources\FormDataSourceResource\Pages\EditFormDataSource;
-use Voodflow\VoodbuilderForms\Filament\Resources\FormDataSourceResource\Pages\ListFormDataSources;
-use Voodflow\VoodbuilderForms\Models\BuilderFormDataSource;
-use Voodflow\VoodbuilderForms\Support\FormsNavigation;
+use Voodflow\Vforms\Enums\DataSourceDriver;
+use Voodflow\Vforms\Filament\Resources\FormDataSourceResource\Pages\CreateFormDataSource;
+use Voodflow\Vforms\Filament\Resources\FormDataSourceResource\Pages\EditFormDataSource;
+use Voodflow\Vforms\Filament\Resources\FormDataSourceResource\Pages\ListFormDataSources;
+use Voodflow\Vforms\Models\FormDataSource;
+use Voodflow\Vforms\Support\FormsNavigation;
 
 class FormDataSourceResource extends Resource
 {
-    protected static ?string $model = BuilderFormDataSource::class;
+    protected static ?string $model = FormDataSource::class;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-circle-stack';
 
     protected static ?int $navigationSort = 6;
 
-    protected static ?string $slug = 'voodbuilder/form-data-sources';
+    protected static ?string $slug = 'vforms/data-sources';
 
     public static function getNavigationGroup(): ?string
     {
@@ -44,17 +44,17 @@ class FormDataSourceResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('voodbuilder-forms::forms.navigation.data_sources');
+        return __('vforms::forms.navigation.data_sources');
     }
 
     public static function getModelLabel(): string
     {
-        return __('voodbuilder-forms::forms.model.data_source');
+        return __('vforms::forms.model.data_source');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return __('voodbuilder-forms::forms.model.data_sources');
+        return __('vforms::forms.model.data_sources');
     }
 
     public static function form(Schema $schema): Schema
@@ -86,7 +86,7 @@ class FormDataSourceResource extends Resource
                 KeyValue::make('config.meta_paths')->label('Meta paths (key → response path)'),
             ]),
             Section::make('Eloquent')->visible(fn (Get $get): bool => $get('driver') === DataSourceDriver::Eloquent->value)->schema([
-                TextInput::make('config.model')->label('Model FQCN')->helperText('Must be allow-listed in config voodbuilder-forms.eloquent_allowlist'),
+                TextInput::make('config.model')->label('Model FQCN')->helperText('Must be allow-listed in config vforms.eloquent_allowlist'),
                 TextInput::make('config.value_column')->default('id'),
                 TextInput::make('config.label_column')->default('name'),
                 TextInput::make('config.search_columns')->helperText('Comma-separated')->dehydrated(false),
@@ -94,7 +94,7 @@ class FormDataSourceResource extends Resource
                 KeyValue::make('config.filters')->label('Static filters'),
             ]),
             Section::make('Callback')->visible(fn (Get $get): bool => $get('driver') === DataSourceDriver::Callback->value)->schema([
-                TextInput::make('config.callback')->label('Callback key')->helperText('Registered in config voodbuilder-forms.callbacks'),
+                TextInput::make('config.callback')->label('Callback key')->helperText('Registered in config vforms.callbacks'),
             ]),
         ]);
     }

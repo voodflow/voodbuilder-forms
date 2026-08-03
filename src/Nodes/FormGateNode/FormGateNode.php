@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Nodes\FormGateNode;
+namespace Voodflow\Vforms\Nodes\FormGateNode;
 
 use Illuminate\Support\Arr;
-use Voodflow\VoodbuilderForms\Support\Comparison;
-use Voodflow\VoodbuilderForms\Support\TokenResolver;
+use Voodflow\Vforms\Support\Comparison;
+use Voodflow\Vforms\Support\TokenResolver;
 use Voodflow\Voodflow\Execution\ExecutionContext;
 use Voodflow\Voodflow\Execution\ExecutionResult;
 use Voodflow\Voodflow\Nodes\AbstractNode;

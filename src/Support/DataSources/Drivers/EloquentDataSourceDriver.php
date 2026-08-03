@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Support\DataSources\Drivers;
+namespace Voodflow\Vforms\Support\DataSources\Drivers;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Voodflow\VoodbuilderForms\Support\DataSources\Contracts\DataSourceDriverInterface;
+use Voodflow\Vforms\Support\DataSources\Contracts\DataSourceDriverInterface;
 
 /**
  * Eloquent allow-listed model lookups.
@@ -21,7 +21,7 @@ final class EloquentDataSourceDriver implements DataSourceDriverInterface
     public function resolve(array $config, array $params = []): array
     {
         $modelClass = (string) ($config['model'] ?? '');
-        $allowlist = config('voodbuilder-forms.eloquent_allowlist', []);
+        $allowlist = config('vforms.eloquent_allowlist', []);
 
         if ($modelClass === '' || ! is_array($allowlist) || ! in_array($modelClass, $allowlist, true)) {
             return [];

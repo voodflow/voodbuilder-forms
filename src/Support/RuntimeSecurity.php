@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Support;
+namespace Voodflow\Vforms\Support;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -57,7 +57,7 @@ final class RuntimeSecurity
 
     public static function assertSameOrigin(Request $request): void
     {
-        if (! (bool) config('voodbuilder-forms.security.require_same_origin', true)) {
+        if (! (bool) config('vforms.security.require_same_origin', true)) {
             return;
         }
 
@@ -125,7 +125,7 @@ final class RuntimeSecurity
                 // dns_get_record can fail in restricted envs — fall back to gethostbyname.
                 $resolved = gethostbyname($host);
                 if ($resolved === $host) {
-                    return (bool) config('voodbuilder-forms.security.allow_unresolved_hosts', false);
+                    return (bool) config('vforms.security.allow_unresolved_hosts', false);
                 }
                 if (! filter_var($resolved, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
                     return false;

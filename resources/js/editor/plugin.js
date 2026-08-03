@@ -1,5 +1,5 @@
 /**
- * Optional GrapesJS companion plugin — registers via VoodbuilderEditor bridge
+ * Optional page-editor companion plugin — registers via the page-editor bridge
  * without patching voodbuilder core plugin-bridge.js.
  *
  * Path installs: add this package to core's plugin-bridge glob OR load this
@@ -10,16 +10,18 @@
   'use strict';
 
   function registerManagedFormType(editor) {
-    if (!editor || !editor.DomComponents || editor.DomComponents.getType('vb-managed-form')) {
+    if (!editor || !editor.DomComponents || editor.DomComponents.getType('vforms-managed-form')) {
       return;
     }
 
-    editor.DomComponents.addType('vb-managed-form', {
+    editor.DomComponents.addType('vforms-managed-form', {
       isComponent: function (el) {
         if (!el || el.nodeType !== 1) {
           return false;
         }
-        return el.hasAttribute('data-voodbuilder-managed-form')
+        return el.hasAttribute('data-vforms-managed-form')
+          || el.hasAttribute('data-voodbuilder-managed-form')
+          || el.classList.contains('vforms-managed-form-section')
           || el.classList.contains('vb-managed-form-section');
       },
       model: {
@@ -30,7 +32,7 @@
           stylable: true,
           highlightable: true,
           attributes: {
-            'data-voodbuilder-forms-block': 'managed',
+            'data-vforms-block': 'managed',
           },
         },
       },
@@ -43,15 +45,15 @@
     }
 
     registerManagedFormType(editor);
-    editor.trigger('voodbuilder-forms:mounted', {});
+    editor.trigger('vforms:mounted', {});
   }
 
-  var plugin = { id: 'voodbuilder-forms', mount: mount };
+  var plugin = { id: 'vforms', mount: mount };
 
   if (window.VoodbuilderEditor && typeof window.VoodbuilderEditor.registerPlugin === 'function') {
     window.VoodbuilderEditor.registerPlugin(plugin);
   } else {
-    window.VoodbuilderFormsEditorPlugin = plugin;
+    window.VformsEditorPlugin = plugin;
   }
 
   // Spatie/path discovery export (when bundled via plugin-bridge glob).

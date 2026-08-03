@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Filament\Resources\FormSubmissionResource\Pages;
+namespace Voodflow\Vforms\Filament\Resources\FormSubmissionResource\Pages;
 
 use Filament\Resources\Pages\ViewRecord;
-use Voodflow\VoodbuilderForms\Filament\Resources\FormSubmissionResource;
+use Voodflow\Vforms\Filament\Resources\FormSubmissionResource;
 
 class ViewFormSubmission extends ViewRecord
 {

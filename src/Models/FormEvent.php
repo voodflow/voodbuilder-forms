@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Models;
+namespace Voodflow\Vforms\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class BuilderFormEvent extends Model
+class FormEvent extends Model
 {
     use HasUuids;
 
-    protected $table = 'voodbuilder_form_events';
+    protected $table = 'vforms_events';
 
     protected $fillable = [
         'form_id',
@@ -34,10 +34,10 @@ class BuilderFormEvent extends Model
     }
 
     /**
-     * @return BelongsTo<BuilderForm, $this>
+     * @return BelongsTo<Form, $this>
      */
     public function form(): BelongsTo
     {
-        return $this->belongsTo(BuilderForm::class, 'form_id');
+        return $this->belongsTo(Form::class, 'form_id');
     }
 }

@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 return [
     'navigation' => [
-        'group' => 'VoodBuilder',
-        'group_standalone' => 'Forms',
+        'group' => 'Forms',
         'label' => 'Forms',
         'data_sources' => 'Sorgenti dati form',
         'submissions' => 'Invii form',
@@ -100,6 +99,6 @@ return [
 
     'orphan' => [
         'title' => 'Dati senza modulo Forms',
-        'body' => 'Trovati dati Forms salvati, ma il modulo è disabilitato. Riabilita il modulo (o installa voodbuilder-forms) per gestirli di nuovo.',
+        'body' => 'Trovati dati Forms salvati, ma il modulo è disabilitato. Riabilita il modulo (o installa vforms) per gestirli di nuovo.',
     ],
 ];

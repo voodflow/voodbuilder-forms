@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Support;
+namespace Voodflow\Vforms\Support;
 
-use Voodflow\VoodbuilderForms\Enums\CheckTrigger;
-use Voodflow\VoodbuilderForms\Events\FormCheckFailed;
-use Voodflow\VoodbuilderForms\Models\BuilderForm;
+use Voodflow\Vforms\Enums\CheckTrigger;
+use Voodflow\Vforms\Events\FormCheckFailed;
+use Voodflow\Vforms\Models\Form;
 
 /**
  * Evaluates form schema "checks" against payload + resolved lookup meta.
@@ -29,7 +29,7 @@ final class CheckEngine
      * }
      */
     public function evaluate(
-        BuilderForm $form,
+        Form $form,
         string $trigger,
         array $payload,
         array $resolved = [],

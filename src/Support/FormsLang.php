@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Support;
+namespace Voodflow\Vforms\Support;
 
 /**
  * Translation helper with hard fallbacks.
@@ -14,9 +14,9 @@ final class FormsLang
 {
     public static function get(string $key, string $fallback): string
     {
-        $line = __('voodbuilder-forms::forms.'.$key);
+        $line = __('vforms::forms.'.$key);
 
-        if (! is_string($line) || $line === '' || $line === 'voodbuilder-forms::forms.'.$key) {
+        if (! is_string($line) || $line === '' || $line === 'vforms::forms.'.$key) {
             return $fallback;
         }
 

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Filament\Resources\FormDataSourceResource\Pages;
+namespace Voodflow\Vforms\Filament\Resources\FormDataSourceResource\Pages;
 
 use Filament\Resources\Pages\CreateRecord;
-use Voodflow\VoodbuilderForms\Filament\Resources\FormDataSourceResource;
+use Voodflow\Vforms\Filament\Resources\FormDataSourceResource;
 
 class CreateFormDataSource extends CreateRecord
 {

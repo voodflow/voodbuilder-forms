@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Tests\Unit;
+namespace Voodflow\Vforms\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
-use Voodflow\VoodbuilderForms\Enums\FormFieldType;
-use Voodflow\VoodbuilderForms\Support\Fields\FieldTypeRegistry;
-use Voodflow\VoodbuilderForms\Support\VisibilityEngine;
-use Voodflow\VoodbuilderForms\Support\VoodbuilderIntegration;
+use Voodflow\Vforms\Enums\FormFieldType;
+use Voodflow\Vforms\Support\Fields\FieldTypeRegistry;
+use Voodflow\Vforms\Support\VisibilityEngine;
+use Voodflow\Vforms\Support\VoodbuilderIntegration;
 
 final class FieldTypeAndVisibilityTest extends TestCase
 {

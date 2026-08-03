@@ -10,10 +10,10 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('voodbuilder_form_submissions', function (Blueprint $table): void {
+        Schema::create('vforms_submissions', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('form_id')
-                ->constrained('voodbuilder_forms')
+                ->constrained('vforms')
                 ->cascadeOnDelete();
             $table->string('status')->default('received'); // received | passed | blocked | processed | failed
             /** Raw posted values keyed by field name. */
@@ -40,6 +40,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('voodbuilder_form_submissions');
+        Schema::dropIfExists('vforms_submissions');
     }
 };

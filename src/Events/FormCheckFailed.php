@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Events;
+namespace Voodflow\Vforms\Events;
 
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
-use Voodflow\VoodbuilderForms\Models\BuilderForm;
+use Voodflow\Vforms\Models\Form;
 
 /**
  * Fired when a mid-form or submit check fails (block / warn).
@@ -29,7 +29,7 @@ class FormCheckFailed
      * @param  array<string, mixed>  $resolved
      */
     public function __construct(
-        public readonly BuilderForm $form,
+        public readonly Form $form,
         public readonly string $trigger,
         public readonly array $failedChecks,
         public readonly array $payload,

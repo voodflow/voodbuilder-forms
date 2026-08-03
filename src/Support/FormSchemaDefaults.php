@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Support;
+namespace Voodflow\Vforms\Support;
 
 /**
- * Canonical empty schema + documented shape for BuilderForm::$schema.
+ * Canonical empty schema + documented shape for Form::$schema.
  *
  * ---------------------------------------------------------------------------
  * ACCESS-LEVEL EXAMPLE (lab booking / badge request)
@@ -85,7 +85,7 @@ final class FormSchemaDefaults
             'layout_mode' => FormComposableArchitecture::LAYOUT_SCHEMA,
             /** fire FormSubmitted even when store_submissions is false */
             'dispatch_event' => true,
-            /** when set, preferred over BuilderForm::$workflow_id (Voodflow only) */
+            /** when set, preferred over Form::$workflow_id (Voodflow only) */
             'workflow_id' => null,
             /**
              * Show this form on the public front (and as an editor block when

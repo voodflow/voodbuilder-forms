@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Enums;
+namespace Voodflow\Vforms\Enums;
 
 /**
  * When a form check runs during the public runtime lifecycle.

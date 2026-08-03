@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Filament\Resources\FormResource\Pages;
+namespace Voodflow\Vforms\Filament\Resources\FormResource\Pages;
 
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
-use Voodflow\VoodbuilderForms\Filament\Resources\FormResource;
+use Voodflow\Vforms\Filament\Resources\FormResource;
 
 class ListForms extends ListRecords
 {

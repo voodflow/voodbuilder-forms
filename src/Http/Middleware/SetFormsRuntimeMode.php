@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Http\Middleware;
+namespace Voodflow\Vforms\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
@@ -15,7 +15,7 @@ final class SetFormsRuntimeMode
      */
     public function handle(Request $request, Closure $next, string $mode = 'public'): Response
     {
-        $request->attributes->set('voodbuilder_forms_mode', $mode === 'admin' ? 'admin' : 'public');
+        $request->attributes->set('vforms_mode', $mode === 'admin' ? 'admin' : 'public');
 
         return $next($request);
     }

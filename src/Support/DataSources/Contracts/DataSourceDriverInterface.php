@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Support\DataSources\Contracts;
+namespace Voodflow\Vforms\Support\DataSources\Contracts;
 
 /**
  * Resolves options / lookup / search results for form fields.

@@ -7,10 +7,10 @@
 
             <div
                 class="vb-admin-form-mount max-w-3xl"
-                data-voodbuilder-managed-form="{{ $formId }}"
-                data-voodbuilder-form-action="{{ $this->schemaUrl() }}/submit"
-                data-voodbuilder-form-mount="{{ $formId }}"
-                data-vb-forms-channel="admin"
+                data-vforms-managed-form="{{ $formId }}"
+                data-vforms-form-action="{{ $this->schemaUrl() }}/submit"
+                data-vforms-form-mount="{{ $formId }}"
+                data-vforms-forms-channel="admin"
             >
                 {!! $this->formHtml() !!}
             </div>
@@ -18,6 +18,6 @@
     </div>
 
     @push('scripts')
-        <script src="{{ $this->runtimeScriptUrl() }}" defer data-vb-forms-runtime></script>
+        <script src="{{ $this->runtimeScriptUrl() }}" defer data-vforms-runtime></script>
     @endpush
 </x-filament-panels::page>

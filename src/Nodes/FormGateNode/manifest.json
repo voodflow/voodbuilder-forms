@@ -15,7 +15,7 @@
     },
     "php": {
         "class": "FormGateNode",
-        "namespace": "Voodflow\\VoodbuilderForms\\Nodes\\FormGateNode"
+        "namespace": "Voodflow\\Vforms\\Nodes\\FormGateNode"
     },
     "javascript": {
         "component": "VoodflowNode_FormGateNode",

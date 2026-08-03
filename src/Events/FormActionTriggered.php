@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Events;
+namespace Voodflow\Vforms\Events;
 
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
-use Voodflow\VoodbuilderForms\Models\BuilderForm;
+use Voodflow\Vforms\Models\Form;
 
 /**
  * Fired when a form action button is pressed (mid-form gate / verify).
@@ -32,7 +32,7 @@ class FormActionTriggered
      * @param  array<string, mixed>  $meta
      */
     public function __construct(
-        public readonly BuilderForm $form,
+        public readonly Form $form,
         public readonly string $actionId,
         public readonly array $action,
         public readonly array $payload,

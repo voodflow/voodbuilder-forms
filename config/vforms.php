@@ -20,7 +20,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | When false (default), the module activates only after
-    | VoodbuilderFormsPlugin is registered on a Filament panel.
+    | VformsPlugin is registered on a Filament panel.
     |
     | Enable for Testbench or rare headless installs that never use Filament.
     |
@@ -85,7 +85,7 @@ return [
     */
     'uploads' => [
         'disk' => env('FORMS_UPLOAD_DISK', 'local'),
-        'directory' => env('FORMS_UPLOAD_DIR', 'voodbuilder-forms/uploads'),
+        'directory' => env('FORMS_UPLOAD_DIR', 'vforms/uploads'),
         'max_kb' => (int) env('FORMS_UPLOAD_MAX_KB', 5120),
         'mimes' => ['jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf', 'txt', 'csv'],
     ],

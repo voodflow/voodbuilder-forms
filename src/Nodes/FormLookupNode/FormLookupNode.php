@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Nodes\FormLookupNode;
+namespace Voodflow\Vforms\Nodes\FormLookupNode;
 
 use Illuminate\Support\Arr;
-use Voodflow\VoodbuilderForms\Support\DataSources\DataSourceManager;
-use Voodflow\VoodbuilderForms\Support\TokenResolver;
+use Voodflow\Vforms\Support\DataSources\DataSourceManager;
+use Voodflow\Vforms\Support\TokenResolver;
 use Voodflow\Voodflow\Execution\ExecutionContext;
 use Voodflow\Voodflow\Execution\ExecutionResult;
 use Voodflow\Voodflow\Nodes\AbstractNode;

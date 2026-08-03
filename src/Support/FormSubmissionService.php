@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Support;
+namespace Voodflow\Vforms\Support;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
-use Voodflow\VoodbuilderForms\Enums\CheckTrigger;
-use Voodflow\VoodbuilderForms\Enums\FormFieldType;
-use Voodflow\VoodbuilderForms\Enums\SubmissionStatus;
-use Voodflow\VoodbuilderForms\Events\FormSubmitted;
-use Voodflow\VoodbuilderForms\Models\BuilderForm;
-use Voodflow\VoodbuilderForms\Models\BuilderFormSubmission;
-use Voodflow\VoodbuilderForms\Support\DataSources\DataSourceManager;
+use Voodflow\Vforms\Enums\CheckTrigger;
+use Voodflow\Vforms\Enums\FormFieldType;
+use Voodflow\Vforms\Enums\SubmissionStatus;
+use Voodflow\Vforms\Events\FormSubmitted;
+use Voodflow\Vforms\Models\Form;
+use Voodflow\Vforms\Models\FormSubmission;
+use Voodflow\Vforms\Support\DataSources\DataSourceManager;
 
 /**
  * Orchestrates validate → enrich → check → persist → event / notifications.
@@ -36,14 +36,14 @@ final class FormSubmissionService
      * @return array{
      *     ok: bool,
      *     blocked: bool,
-     *     submission: ?BuilderFormSubmission,
+     *     submission: ?FormSubmission,
      *     resolved: array<string, mixed>,
      *     check_log: list<array<string, mixed>>,
      *     message: string,
      *     errors: array<string, list<string>>
      * }
      */
-    public function submit(BuilderForm $form, array $input, array $meta = []): array
+    public function submit(Form $form, array $input, array $meta = []): array
     {
         $settings = $form->settings();
         $honeypot = (string) ($settings['honeypot_field'] ?? '_gotcha');
@@ -135,7 +135,7 @@ final class FormSubmissionService
      * @param  array<string, mixed>  $input
      * @return array<string, mixed>
      */
-    public function validate(BuilderForm $form, array $input): array
+    public function validate(Form $form, array $input): array
     {
         $rules = [];
         $attributes = [];
@@ -203,7 +203,7 @@ final class FormSubmissionService
      * @param  array<string, mixed>  $clientResolved
      * @return array<string, mixed>
      */
-    public function enrichResolved(BuilderForm $form, array $payload, array $clientResolved = []): array
+    public function enrichResolved(Form $form, array $payload, array $clientResolved = []): array
     {
         unset($clientResolved);
         $resolved = [];
@@ -251,20 +251,20 @@ final class FormSubmissionService
      * @param  array<string, mixed>  $meta
      */
     private function store(
-        BuilderForm $form,
+        Form $form,
         array $payload,
         array $resolved,
         array $checkLog,
         SubmissionStatus $status,
         array $meta,
-    ): BuilderFormSubmission {
-        return DB::transaction(function () use ($form, $payload, $resolved, $checkLog, $status, $meta): BuilderFormSubmission {
-            $next = ((int) BuilderFormSubmission::query()
+    ): FormSubmission {
+        return DB::transaction(function () use ($form, $payload, $resolved, $checkLog, $status, $meta): FormSubmission {
+            $next = ((int) FormSubmission::query()
                 ->where('form_id', $form->getKey())
                 ->lockForUpdate()
                 ->max('submission_number')) + 1;
 
-            return BuilderFormSubmission::query()->create([
+            return FormSubmission::query()->create([
                 'form_id' => $form->getKey(),
                 'submission_number' => $next,
                 'status' => $status,

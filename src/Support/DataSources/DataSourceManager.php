@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Support\DataSources;
+namespace Voodflow\Vforms\Support\DataSources;
 
-use Voodflow\VoodbuilderForms\Enums\DataSourceDriver;
-use Voodflow\VoodbuilderForms\Models\BuilderFormDataSource;
-use Voodflow\VoodbuilderForms\Support\DataSources\Contracts\DataSourceDriverInterface;
-use Voodflow\VoodbuilderForms\Support\DataSources\Drivers\CallbackDataSourceDriver;
-use Voodflow\VoodbuilderForms\Support\DataSources\Drivers\EloquentDataSourceDriver;
-use Voodflow\VoodbuilderForms\Support\DataSources\Drivers\HttpDataSourceDriver;
+use Voodflow\Vforms\Enums\DataSourceDriver;
+use Voodflow\Vforms\Models\FormDataSource;
+use Voodflow\Vforms\Support\DataSources\Contracts\DataSourceDriverInterface;
+use Voodflow\Vforms\Support\DataSources\Drivers\CallbackDataSourceDriver;
+use Voodflow\Vforms\Support\DataSources\Drivers\EloquentDataSourceDriver;
+use Voodflow\Vforms\Support\DataSources\Drivers\HttpDataSourceDriver;
 
 /**
- * Resolves BuilderFormDataSource records through pluggable drivers.
+ * Resolves FormDataSource records through pluggable drivers.
  *
  * Forms fields reference sources by slug/uuid; this manager is the only place
  * that knows about HTTP / Eloquent / callbacks — keeping field schema portable.
@@ -27,7 +27,7 @@ final class DataSourceManager
 
     public function __construct()
     {
-        $configured = config('voodbuilder-forms.callbacks', []);
+        $configured = config('vforms.callbacks', []);
         if (is_array($configured)) {
             $this->callbacks = $configured;
         }
@@ -56,7 +56,7 @@ final class DataSourceManager
      */
     public function resolve(string $sourceKey, array $params = []): array
     {
-        $source = BuilderFormDataSource::query()
+        $source = FormDataSource::query()
             ->where('enabled', true)
             ->where(function ($q) use ($sourceKey): void {
                 $q->where('slug', $sourceKey)->orWhere('id', $sourceKey);

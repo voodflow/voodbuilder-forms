@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Filament\Resources;
+namespace Voodflow\Vforms\Filament\Resources;
 
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -21,30 +21,30 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Str;
-use Voodflow\VoodbuilderForms\Enums\CheckTrigger;
-use Voodflow\VoodbuilderForms\Filament\Resources\FormResource\Pages\CreateForm;
-use Voodflow\VoodbuilderForms\Filament\Resources\FormResource\Pages\EditForm;
-use Voodflow\VoodbuilderForms\Filament\Resources\FormResource\Pages\FillForm;
-use Voodflow\VoodbuilderForms\Filament\Resources\FormResource\Pages\ListForms;
-use Voodflow\VoodbuilderForms\Models\BuilderForm;
-use Voodflow\VoodbuilderForms\Models\BuilderFormDataSource;
-use Voodflow\VoodbuilderForms\Support\Fields\FieldTypeRegistry;
-use Voodflow\VoodbuilderForms\Support\FormComposableArchitecture;
-use Voodflow\VoodbuilderForms\Support\FormsLang;
-use Voodflow\VoodbuilderForms\Support\FormsNavigation;
-use Voodflow\VoodbuilderForms\Support\FormSchemaDefaults;
-use Voodflow\VoodbuilderForms\Support\VoodbuilderIntegration;
-use Voodflow\VoodbuilderForms\Support\VoodflowIntegration;
+use Voodflow\Vforms\Enums\CheckTrigger;
+use Voodflow\Vforms\Filament\Resources\FormResource\Pages\CreateForm;
+use Voodflow\Vforms\Filament\Resources\FormResource\Pages\EditForm;
+use Voodflow\Vforms\Filament\Resources\FormResource\Pages\FillForm;
+use Voodflow\Vforms\Filament\Resources\FormResource\Pages\ListForms;
+use Voodflow\Vforms\Models\Form;
+use Voodflow\Vforms\Models\FormDataSource;
+use Voodflow\Vforms\Support\Fields\FieldTypeRegistry;
+use Voodflow\Vforms\Support\FormComposableArchitecture;
+use Voodflow\Vforms\Support\FormsLang;
+use Voodflow\Vforms\Support\FormsNavigation;
+use Voodflow\Vforms\Support\FormSchemaDefaults;
+use Voodflow\Vforms\Support\VoodbuilderIntegration;
+use Voodflow\Vforms\Support\VoodflowIntegration;
 
 class FormResource extends Resource
 {
-    protected static ?string $model = BuilderForm::class;
+    protected static ?string $model = Form::class;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-clipboard-document-list';
 
     protected static ?int $navigationSort = 5;
 
-    protected static ?string $slug = 'voodbuilder/forms';
+    protected static ?string $slug = 'vforms/forms';
 
     public static function getNavigationGroup(): ?string
     {
@@ -53,17 +53,17 @@ class FormResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('voodbuilder-forms::forms.navigation.label');
+        return __('vforms::forms.navigation.label');
     }
 
     public static function getModelLabel(): string
     {
-        return __('voodbuilder-forms::forms.model.label');
+        return __('vforms::forms.model.label');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return __('voodbuilder-forms::forms.model.plural');
+        return __('vforms::forms.model.plural');
     }
 
     public static function form(Schema $schema): Schema
@@ -75,12 +75,12 @@ class FormResource extends Resource
                     ->persistTabInQueryString('form-tab')
                     ->columnSpanFull()
                     ->tabs([
-                        Tab::make(__('voodbuilder-forms::forms.tabs.general'))
+                        Tab::make(__('vforms::forms.tabs.general'))
                             ->icon('heroicon-o-adjustments-horizontal')
                             ->schema([
                                 Grid::make(12)->schema([
                                     TextInput::make('name')
-                                        ->label(__('voodbuilder-forms::forms.fields.name'))
+                                        ->label(__('vforms::forms.fields.name'))
                                         ->required()
                                         ->maxLength(120)
                                         ->live(onBlur: true)
@@ -91,18 +91,18 @@ class FormResource extends Resource
                                         })
                                         ->columnSpan(6),
                                     TextInput::make('slug')
-                                        ->label(__('voodbuilder-forms::forms.fields.slug'))
+                                        ->label(__('vforms::forms.fields.slug'))
                                         ->required()
                                         ->maxLength(120)
                                         ->unique(ignoreRecord: true)
                                         ->columnSpan(4),
                                     Toggle::make('enabled')
-                                        ->label(__('voodbuilder-forms::forms.fields.enabled'))
+                                        ->label(__('vforms::forms.fields.enabled'))
                                         ->default(true)
                                         ->inline(false)
                                         ->columnSpan(2),
                                     Textarea::make('description')
-                                        ->label(__('voodbuilder-forms::forms.fields.description'))
+                                        ->label(__('vforms::forms.fields.description'))
                                         ->rows(2)
                                         ->columnSpanFull(),
                                     Toggle::make('schema.settings.available_in_editor')
@@ -122,17 +122,17 @@ class FormResource extends Resource
                                         ->inline(false)
                                         ->columnSpan(6),
                                     TextInput::make('workflow_id')
-                                        ->label(__('voodbuilder-forms::forms.fields.workflow_id'))
-                                        ->helperText(__('voodbuilder-forms::forms.fields.workflow_id_help'))
+                                        ->label(__('vforms::forms.fields.workflow_id'))
+                                        ->helperText(__('vforms::forms.fields.workflow_id_help'))
                                         ->visible(fn (): bool => VoodflowIntegration::enabled())
                                         ->columnSpan(6),
                                 ]),
                             ]),
-                        Tab::make(__('voodbuilder-forms::forms.tabs.fields'))
+                        Tab::make(__('vforms::forms.tabs.fields'))
                             ->icon('heroicon-o-queue-list')
                             ->schema([
                                 Repeater::make('schema.fields')
-                                    ->label(__('voodbuilder-forms::forms.fields.fields'))
+                                    ->label(__('vforms::forms.fields.fields'))
                                     ->default([])
                                     ->collapsed()
                                     ->itemLabel(fn (array $state): ?string => $state['label'] ?? $state['name'] ?? null)
@@ -149,7 +149,7 @@ class FormResource extends Resource
                                             Toggle::make('required')->inline(false)->columnSpan(2),
                                             Select::make('data_source')
                                                 ->label('Data source')
-                                                ->options(fn (): array => BuilderFormDataSource::query()->orderBy('name')->pluck('name', 'slug')->all())
+                                                ->options(fn (): array => FormDataSource::query()->orderBy('name')->pluck('name', 'slug')->all())
                                                 ->searchable()
                                                 ->nullable()
                                                 ->visible(fn (callable $get): bool => filled($get('type')) && app(FieldTypeRegistry::class)->supportsDataSource((string) $get('type')))
@@ -418,11 +418,11 @@ class FormResource extends Resource
                 IconColumn::make('schema.settings.available_in_editor')
                     ->label(FormsLang::get('fields.available_in_editor_short', 'Editor'))
                     ->boolean()
-                    ->getStateUsing(fn (BuilderForm $record): bool => $record->availableInEditor()),
+                    ->getStateUsing(fn (Form $record): bool => $record->availableInEditor()),
                 IconColumn::make('schema.settings.fillable_in_admin')
                     ->label(FormsLang::get('fields.fillable_in_admin_short', 'Admin fill'))
                     ->boolean()
-                    ->getStateUsing(fn (BuilderForm $record): bool => $record->fillableInAdmin()),
+                    ->getStateUsing(fn (Form $record): bool => $record->fillableInAdmin()),
                 TextColumn::make('submissions_count')->counts('submissions')->label('Submissions'),
                 TextColumn::make('updated_at')->dateTime()->sortable(),
             ])
@@ -431,8 +431,8 @@ class FormResource extends Resource
                 \Filament\Actions\Action::make('fill')
                     ->label(FormsLang::get('fill.open', 'Fill'))
                     ->icon('heroicon-o-pencil-square')
-                    ->url(fn (BuilderForm $record): string => FillForm::getUrl(['record' => $record]))
-                    ->visible(fn (BuilderForm $record): bool => $record->fillableInAdmin()),
+                    ->url(fn (Form $record): string => FillForm::getUrl(['record' => $record]))
+                    ->visible(fn (Form $record): bool => $record->fillableInAdmin()),
                 DeleteAction::make(),
             ])
             ->defaultSort('name');

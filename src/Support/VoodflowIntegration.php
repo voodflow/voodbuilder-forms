@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Support;
+namespace Voodflow\Vforms\Support;
 
 /**
  * Optional Voodflow workflow integration (plugin nodes under src/Nodes).
@@ -24,8 +24,8 @@ final class VoodflowIntegration
         }
 
         try {
-            return (bool) config('voodbuilder-forms.voodflow.enabled', true)
-                && (bool) config('voodbuilder-forms.enabled', true);
+            return (bool) config('vforms.voodflow.enabled', true)
+                && (bool) config('vforms.enabled', true);
         } catch (\Throwable) {
             return false;
         }

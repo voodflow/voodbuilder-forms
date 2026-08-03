@@ -10,18 +10,18 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('voodbuilder_form_submissions', function (Blueprint $table): void {
-            if (! Schema::hasColumn('voodbuilder_form_submissions', 'submission_number')) {
+        Schema::table('vforms_submissions', function (Blueprint $table): void {
+            if (! Schema::hasColumn('vforms_submissions', 'submission_number')) {
                 $table->unsignedBigInteger('submission_number')->nullable()->after('form_id');
                 $table->unique(['form_id', 'submission_number']);
             }
         });
 
-        if (! Schema::hasTable('voodbuilder_form_events')) {
-            Schema::create('voodbuilder_form_events', function (Blueprint $table): void {
+        if (! Schema::hasTable('vforms_events')) {
+            Schema::create('vforms_events', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
                 $table->foreignUuid('form_id')
-                    ->constrained('voodbuilder_forms')
+                    ->constrained('vforms')
                     ->cascadeOnDelete();
                 $table->uuid('submission_id')->nullable()->index();
                 $table->string('event', 64);
@@ -37,10 +37,10 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('voodbuilder_form_events');
+        Schema::dropIfExists('vforms_events');
 
-        Schema::table('voodbuilder_form_submissions', function (Blueprint $table): void {
-            if (Schema::hasColumn('voodbuilder_form_submissions', 'submission_number')) {
+        Schema::table('vforms_submissions', function (Blueprint $table): void {
+            if (Schema::hasColumn('vforms_submissions', 'submission_number')) {
                 $table->dropUnique(['form_id', 'submission_number']);
                 $table->dropColumn('submission_number');
             }

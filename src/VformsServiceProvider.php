@@ -2,31 +2,31 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms;
+namespace Voodflow\Vforms;
 
 use Illuminate\Support\Facades\Route;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
 use Livewire\Livewire;
-use Voodflow\VoodbuilderForms\Http\Controllers\FormRuntimeController;
-use Voodflow\VoodbuilderForms\Http\Middleware\SetFormsRuntimeMode;
-use Voodflow\VoodbuilderForms\Livewire\PublicForm;
-use Voodflow\VoodbuilderForms\Support\AnalyticsTracker;
-use Voodflow\VoodbuilderForms\Support\CheckEngine;
-use Voodflow\VoodbuilderForms\Support\DataSources\DataSourceManager;
-use Voodflow\VoodbuilderForms\Support\Fields\FieldTypeRegistry;
-use Voodflow\VoodbuilderForms\Support\FormSubmissionService;
-use Voodflow\VoodbuilderForms\Support\FormUploadService;
-use Voodflow\VoodbuilderForms\Support\NotificationDispatcher;
-use Voodflow\VoodbuilderForms\Support\VisibilityEngine;
-use Voodflow\VoodbuilderForms\Support\VoodbuilderIntegration;
-use Voodflow\VoodbuilderForms\Support\VoodflowIntegration;
+use Voodflow\Vforms\Http\Controllers\FormRuntimeController;
+use Voodflow\Vforms\Http\Middleware\SetFormsRuntimeMode;
+use Voodflow\Vforms\Livewire\PublicForm;
+use Voodflow\Vforms\Support\AnalyticsTracker;
+use Voodflow\Vforms\Support\CheckEngine;
+use Voodflow\Vforms\Support\DataSources\DataSourceManager;
+use Voodflow\Vforms\Support\Fields\FieldTypeRegistry;
+use Voodflow\Vforms\Support\FormSubmissionService;
+use Voodflow\Vforms\Support\FormUploadService;
+use Voodflow\Vforms\Support\NotificationDispatcher;
+use Voodflow\Vforms\Support\VisibilityEngine;
+use Voodflow\Vforms\Support\VoodbuilderIntegration;
+use Voodflow\Vforms\Support\VoodflowIntegration;
 
-class VoodbuilderFormsServiceProvider extends PackageServiceProvider
+class VformsServiceProvider extends PackageServiceProvider
 {
-    public static string $name = 'voodbuilder-forms';
+    public static string $name = 'vforms';
 
-    public static string $viewNamespace = 'voodbuilder-forms';
+    public static string $viewNamespace = 'vforms';
 
     public function configurePackage(Package $package): void
     {
@@ -36,10 +36,10 @@ class VoodbuilderFormsServiceProvider extends PackageServiceProvider
             ->hasTranslations()
             ->hasViews(static::$viewNamespace)
             ->hasMigrations([
-                '2026_08_01_100000_create_voodbuilder_forms_table',
-                '2026_08_01_100100_create_voodbuilder_form_data_sources_table',
-                '2026_08_01_100200_create_voodbuilder_form_submissions_table',
-                '2026_08_02_100000_add_submission_number_and_form_events',
+                '2026_08_01_100000_create_vforms_table',
+                '2026_08_01_100100_create_vforms_data_sources_table',
+                '2026_08_01_100200_create_vforms_submissions_table',
+                '2026_08_02_100000_add_submission_number_and_vforms_events',
             ]);
     }
 
@@ -56,9 +56,9 @@ class VoodbuilderFormsServiceProvider extends PackageServiceProvider
 
         // Register the lang namespace during register(), not only in boot.
         // Filament plugin activate() / FormsModule::registerBlocks() may call
-        // __("voodbuilder-forms::…") before Spatie's bootPackageTranslations().
+        // __("vforms::…") before Spatie's bootPackageTranslations().
         // Laravel caches empty namespace loads forever for the request.
-        $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'voodbuilder-forms');
+        $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'vforms');
 
         // Optional Voodflow bridge — never hard-requires the package.
         if (VoodflowIntegration::available()) {
@@ -66,24 +66,23 @@ class VoodbuilderFormsServiceProvider extends PackageServiceProvider
         }
 
         $this->app->booting(function (): void {
-            if (! (bool) config('voodbuilder-forms.auto_register_module', false)) {
+            if (! (bool) config('vforms.auto_register_module', false)) {
                 return;
             }
 
-            VoodbuilderForms::activate();
+            Vforms::activate();
         });
     }
 
     public function packageBooted(): void
     {
-        $this->loadViewsFrom(__DIR__.'/../resources/views', 'voodbuilder');
         $this->registerPublicRuntimeRoutes();
         $this->registerPublicRuntimeScript();
         $this->registerLivewire();
 
         // Editor blocks only when VoodBuilder companion is present and enabled.
         $this->app->booted(function (): void {
-            if (! (bool) config('voodbuilder-forms.enabled', true)) {
+            if (! (bool) config('vforms.enabled', true)) {
                 return;
             }
 
@@ -91,18 +90,18 @@ class VoodbuilderFormsServiceProvider extends PackageServiceProvider
                 return;
             }
 
-            VoodbuilderForms::ensureModuleRegistered();
+            Vforms::ensureModuleRegistered();
 
-            if (VoodbuilderForms::moduleShouldBeEnabled()) {
-                \Voodflow\VoodbuilderForms\Support\Editor\FormsEditorBlocks::register();
+            if (Vforms::moduleShouldBeEnabled()) {
+                \Voodflow\Vforms\Support\Editor\FormsEditorBlocks::register();
             }
         });
 
         if ($this->app->runningInConsole()) {
             $this->publishes([
-                __DIR__.'/../resources/js/runtime/form-runtime.js' => public_path('vendor/voodbuilder-forms/form-runtime.js'),
-                __DIR__.'/../resources/js/editor/plugin.js' => public_path('vendor/voodbuilder-forms/editor-plugin.js'),
-            ], 'voodbuilder-forms-assets');
+                __DIR__.'/../resources/js/runtime/form-runtime.js' => public_path('vendor/vforms/form-runtime.js'),
+                __DIR__.'/../resources/js/editor/plugin.js' => public_path('vendor/vforms/editor-plugin.js'),
+            ], 'vforms-assets');
         }
     }
 
@@ -112,7 +111,7 @@ class VoodbuilderFormsServiceProvider extends PackageServiceProvider
             return;
         }
 
-        Livewire::component('voodbuilder-forms.public-form', PublicForm::class);
+        Livewire::component('vforms.public-form', PublicForm::class);
     }
 
     /**
@@ -122,7 +121,7 @@ class VoodbuilderFormsServiceProvider extends PackageServiceProvider
      */
     private function registerPublicRuntimeScript(): void
     {
-        if (! (bool) config('voodbuilder-forms.enabled', true)) {
+        if (! (bool) config('vforms.enabled', true)) {
             return;
         }
 
@@ -153,13 +152,15 @@ class VoodbuilderFormsServiceProvider extends PackageServiceProvider
                 }
 
                 if ($view->name() === 'voodbuilder::pages.site-page'
+                    || str_contains($html, 'data-vforms-managed-form')
                     || str_contains($html, 'data-voodbuilder-managed-form')
+                    || str_contains($html, 'data-vforms-form-mount')
                     || str_contains($html, 'data-voodbuilder-form-mount')
                 ) {
                     $pushed = true;
-                    $src = asset('vendor/voodbuilder-forms/form-runtime.js');
+                    $src = asset('vendor/vforms/form-runtime.js');
                     \Illuminate\Support\Facades\View::startPush('scripts');
-                    echo '<script src="'.e($src).'" defer data-vb-forms-runtime></script>';
+                    echo '<script src="'.e($src).'" defer data-vforms-runtime></script>';
                     \Illuminate\Support\Facades\View::stopPush();
                 }
             },
@@ -172,54 +173,54 @@ class VoodbuilderFormsServiceProvider extends PackageServiceProvider
      */
     private function registerPublicRuntimeRoutes(): void
     {
-        if (! (bool) config('voodbuilder-forms.enabled', true)) {
+        if (! (bool) config('vforms.enabled', true)) {
             return;
         }
 
-        $prefix = trim((string) config('voodbuilder-forms.runtime.route_prefix', 'forms'), '/');
+        $prefix = trim((string) config('vforms.runtime.route_prefix', 'forms'), '/');
 
-        Route::middleware(['web', 'throttle:'.config('voodbuilder-forms.runtime.throttle', '30,1'), SetFormsRuntimeMode::class.':public'])
+        Route::middleware(['web', 'throttle:'.config('vforms.runtime.throttle', '30,1'), SetFormsRuntimeMode::class.':public'])
             ->prefix($prefix)
-            ->name('voodbuilder-forms.')
+            ->name('vforms.')
             ->group(function (): void {
                 Route::get('{form}', [FormRuntimeController::class, 'schema'])->name('schema');
                 Route::post('{form}/submit', [FormRuntimeController::class, 'submit'])->name('submit');
                 Route::post('{form}/lookup', [FormRuntimeController::class, 'lookup'])
-                    ->middleware('throttle:'.config('voodbuilder-forms.runtime.lookup_throttle', '60,1'))
+                    ->middleware('throttle:'.config('vforms.runtime.lookup_throttle', '60,1'))
                     ->name('lookup');
                 Route::post('{form}/check', [FormRuntimeController::class, 'check'])->name('check');
                 Route::post('{form}/action', [FormRuntimeController::class, 'action'])->name('action');
                 Route::post('{form}/upload', [FormRuntimeController::class, 'upload'])
-                    ->middleware('throttle:'.config('voodbuilder-forms.runtime.upload_throttle', '20,1'))
+                    ->middleware('throttle:'.config('vforms.runtime.upload_throttle', '20,1'))
                     ->name('upload');
                 Route::post('{form}/verify', [FormRuntimeController::class, 'verify'])
-                    ->middleware('throttle:'.config('voodbuilder-forms.runtime.lookup_throttle', '60,1'))
+                    ->middleware('throttle:'.config('vforms.runtime.lookup_throttle', '60,1'))
                     ->name('verify');
             });
 
-        $adminPrefix = trim((string) config('voodbuilder-forms.runtime.admin_route_prefix', 'forms-admin'), '/');
+        $adminPrefix = trim((string) config('vforms.runtime.admin_route_prefix', 'forms-admin'), '/');
 
         Route::middleware([
             'web',
             'auth',
-            'throttle:'.config('voodbuilder-forms.runtime.admin_throttle', '60,1'),
+            'throttle:'.config('vforms.runtime.admin_throttle', '60,1'),
             SetFormsRuntimeMode::class.':admin',
         ])
             ->prefix($adminPrefix)
-            ->name('voodbuilder-forms.admin.')
+            ->name('vforms.admin.')
             ->group(function (): void {
                 Route::get('{form}', [FormRuntimeController::class, 'schema'])->name('schema');
                 Route::post('{form}/submit', [FormRuntimeController::class, 'submit'])->name('submit');
                 Route::post('{form}/lookup', [FormRuntimeController::class, 'lookup'])
-                    ->middleware('throttle:'.config('voodbuilder-forms.runtime.lookup_throttle', '60,1'))
+                    ->middleware('throttle:'.config('vforms.runtime.lookup_throttle', '60,1'))
                     ->name('lookup');
                 Route::post('{form}/check', [FormRuntimeController::class, 'check'])->name('check');
                 Route::post('{form}/action', [FormRuntimeController::class, 'action'])->name('action');
                 Route::post('{form}/upload', [FormRuntimeController::class, 'upload'])
-                    ->middleware('throttle:'.config('voodbuilder-forms.runtime.upload_throttle', '20,1'))
+                    ->middleware('throttle:'.config('vforms.runtime.upload_throttle', '20,1'))
                     ->name('upload');
                 Route::post('{form}/verify', [FormRuntimeController::class, 'verify'])
-                    ->middleware('throttle:'.config('voodbuilder-forms.runtime.lookup_throttle', '60,1'))
+                    ->middleware('throttle:'.config('vforms.runtime.lookup_throttle', '60,1'))
                     ->name('verify');
             });
     }

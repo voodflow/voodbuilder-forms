@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms;
+namespace Voodflow\Vforms;
 
 use Illuminate\Support\ServiceProvider;
-use Voodflow\VoodbuilderForms\Events\FormSubmitted;
-use Voodflow\VoodbuilderForms\Support\VoodflowIntegration;
+use Voodflow\Vforms\Events\FormSubmitted;
+use Voodflow\Vforms\Support\VoodflowIntegration;
 use Voodflow\Voodflow\Services\EventRegistrar;
 use Voodflow\Voodflow\Voodflow;
 
@@ -37,12 +37,12 @@ class FormsVoodflowServiceProvider extends ServiceProvider
         Voodflow::registerEvent(
             FormSubmitted::class,
             'Form Submitted',
-            'Fired when a VoodBuilder Forms submission passes validation and on_submit checks.',
+            'Fired when a Vforms submission passes validation and on_submit checks.',
             'Forms',
         );
 
         Voodflow::registerEvent(
-            \Voodflow\VoodbuilderForms\Events\FormActionTriggered::class,
+            \Voodflow\Vforms\Events\FormActionTriggered::class,
             'Form Action Triggered',
             'Fired when a mid-form action button is pressed (after checks). Put gate/workflow logic in the workflow — Forms only dispatches.',
             'Forms',

@@ -2,23 +2,23 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms;
+namespace Voodflow\Vforms;
 
 use Voodflow\Voodbuilder\Modules\Forms\FormsModule;
 use Voodflow\Voodbuilder\Support\Editor\EditorGate;
 use Voodflow\Voodbuilder\Voodbuilder;
-use Voodflow\VoodbuilderForms\Support\VoodbuilderFormsEditorLabels;
+use Voodflow\Vforms\Support\VformsEditorLabels;
 
 /**
  * Runtime activation for the Filament plugin.
  *
  * Installing the Composer package alone is not enough: the host must register
- * VoodbuilderFormsPlugin on a Filament panel (unless auto_register_module is on).
+ * VformsPlugin on a Filament panel (unless auto_register_module is on).
  *
  * Soft-gates: every VoodBuilder touch is behind class_exists(). Forms CRUD and
  * public runtime still work when VoodBuilder is absent (standalone).
  */
-final class VoodbuilderForms
+final class Vforms
 {
     private static bool $activated = false;
 
@@ -49,7 +49,7 @@ final class VoodbuilderForms
 
     public static function ensureModuleRegistered(): void
     {
-        if ((bool) config('voodbuilder-forms.standalone', false)) {
+        if ((bool) config('vforms.standalone', false)) {
             return;
         }
 
@@ -78,7 +78,7 @@ final class VoodbuilderForms
         }
 
         EditorGate::registerLabelProvider(
-            static fn (): array => VoodbuilderFormsEditorLabels::grapesJsLabels(),
+            static fn (): array => VformsEditorLabels::editorLabels(),
         );
 
         self::$labelsRegistered = true;
@@ -86,11 +86,11 @@ final class VoodbuilderForms
 
     public static function moduleShouldBeEnabled(): bool
     {
-        if (! (bool) config('voodbuilder-forms.enabled', true)) {
+        if (! (bool) config('vforms.enabled', true)) {
             return false;
         }
 
-        if ((bool) config('voodbuilder-forms.standalone', false)) {
+        if ((bool) config('vforms.standalone', false)) {
             return true;
         }
 

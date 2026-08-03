@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Support\DataSources\Drivers;
+namespace Voodflow\Vforms\Support\DataSources\Drivers;
 
-use Voodflow\VoodbuilderForms\Support\DataSources\Contracts\DataSourceDriverInterface;
+use Voodflow\Vforms\Support\DataSources\Contracts\DataSourceDriverInterface;
 
 /**
  * Invokes a named host callback registered in config or DataSourceManager.

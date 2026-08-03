@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Support\Fields;
+namespace Voodflow\Vforms\Support\Fields;
 
-use Voodflow\VoodbuilderForms\Enums\FormFieldType;
+use Voodflow\Vforms\Enums\FormFieldType;
 
 /**
  * Thin registry over built-in FormFieldType cases + host-registered custom types.

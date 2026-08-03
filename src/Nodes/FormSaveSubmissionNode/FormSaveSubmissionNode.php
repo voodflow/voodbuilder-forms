@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Nodes\FormSaveSubmissionNode;
+namespace Voodflow\Vforms\Nodes\FormSaveSubmissionNode;
 
 use Illuminate\Support\Arr;
-use Voodflow\VoodbuilderForms\Enums\SubmissionStatus;
-use Voodflow\VoodbuilderForms\Models\BuilderForm;
-use Voodflow\VoodbuilderForms\Models\BuilderFormSubmission;
+use Voodflow\Vforms\Enums\SubmissionStatus;
+use Voodflow\Vforms\Models\Form;
+use Voodflow\Vforms\Models\FormSubmission;
 use Voodflow\Voodflow\Execution\ExecutionContext;
 use Voodflow\Voodflow\Execution\ExecutionResult;
 use Voodflow\Voodflow\Nodes\AbstractNode;
@@ -77,7 +77,7 @@ class FormSaveSubmissionNode extends AbstractNode
         $status = SubmissionStatus::tryFrom($statusValue) ?? SubmissionStatus::Processed;
 
         if ($submissionId !== '') {
-            $submission = BuilderFormSubmission::query()->find($submissionId);
+            $submission = FormSubmission::query()->find($submissionId);
             if ($submission === null) {
                 return ExecutionResult::failure("Submission [{$submissionId}] not found");
             }
@@ -90,7 +90,7 @@ class FormSaveSubmissionNode extends AbstractNode
                 return ExecutionResult::failure('form_id is required when creating a submission');
             }
 
-            $form = BuilderForm::query()->find($formId);
+            $form = Form::query()->find($formId);
             if ($form === null) {
                 return ExecutionResult::failure("Form [{$formId}] not found");
             }
@@ -99,7 +99,7 @@ class FormSaveSubmissionNode extends AbstractNode
             $resolved = Arr::get($context->input, 'resolved', []);
             $checkLog = Arr::get($context->input, 'check_log', []);
 
-            $submission = BuilderFormSubmission::query()->create([
+            $submission = FormSubmission::query()->create([
                 'form_id' => $form->getKey(),
                 'status' => $status,
                 'payload' => is_array($payload) ? $payload : [],

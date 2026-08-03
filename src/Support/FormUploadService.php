@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Support;
+namespace Voodflow\Vforms\Support;
 
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Voodflow\VoodbuilderForms\Models\BuilderForm;
+use Voodflow\Vforms\Models\Form;
 
 /**
  * Secure storage for file / signature field values.
@@ -17,29 +17,29 @@ final class FormUploadService
     /**
      * @return array{path: string, disk: string, original: string, mime: string, size: int}|null
      */
-    public function store(BuilderForm $form, string $fieldName, UploadedFile $file): ?array
+    public function store(Form $form, string $fieldName, UploadedFile $file): ?array
     {
-        if (! $file->isValid()) {
+        if (! UploadGuard::isSafeFieldName($fieldName) || ! $file->isValid()) {
             return null;
         }
 
-        $maxKb = (int) config('voodbuilder-forms.uploads.max_kb', 5120);
-        if ($file->getSize() > $maxKb * 1024) {
+        $maxKb = (int) config('vforms.uploads.max_kb', 5120);
+        if (! UploadGuard::isWithinSizeLimit((int) $file->getSize(), $maxKb)) {
             return null;
         }
 
-        $allowed = config('voodbuilder-forms.uploads.mimes', []);
-        if (! is_array($allowed) || $allowed === []) {
+        $allowed = config('vforms.uploads.mimes', []);
+        if (! is_array($allowed)) {
             return null;
         }
 
         $ext = strtolower((string) $file->getClientOriginalExtension());
-        if ($ext === '' || ! in_array($ext, $allowed, true)) {
+        if (! UploadGuard::isAllowedExtension($ext, $allowed)) {
             return null;
         }
 
-        $disk = (string) config('voodbuilder-forms.uploads.disk', 'local');
-        $dir = trim((string) config('voodbuilder-forms.uploads.directory', 'voodbuilder-forms/uploads'), '/');
+        $disk = (string) config('vforms.uploads.disk', 'local');
+        $dir = trim((string) config('vforms.uploads.directory', 'vforms/uploads'), '/');
         $path = $dir.'/'.$form->getKey().'/'.Str::ulid().'.'.$ext;
 
         Storage::disk($disk)->put($path, file_get_contents($file->getRealPath()) ?: '');
@@ -58,35 +58,34 @@ final class FormUploadService
      *
      * @return array{path: string, disk: string, original: string, mime: string, size: int}|null
      */
-    public function storeDataUrl(BuilderForm $form, string $fieldName, string $dataUrl): ?array
+    public function storeDataUrl(Form $form, string $fieldName, string $dataUrl): ?array
     {
-        if (! preg_match('#^data:image/(png|jpeg);base64,(.+)$#', $dataUrl, $m)) {
+        if (! UploadGuard::isSafeFieldName($fieldName)) {
             return null;
         }
 
-        $binary = base64_decode($m[2], true);
-        if ($binary === false || $binary === '') {
+        $parsed = UploadGuard::parseSignatureDataUrl($dataUrl);
+        if ($parsed === null) {
             return null;
         }
 
-        $maxKb = (int) config('voodbuilder-forms.uploads.max_kb', 5120);
-        if (strlen($binary) > $maxKb * 1024) {
+        $maxKb = (int) config('vforms.uploads.max_kb', 5120);
+        if (! UploadGuard::isWithinSizeLimit(strlen($parsed['binary']), $maxKb)) {
             return null;
         }
 
-        $ext = $m[1] === 'jpeg' ? 'jpg' : 'png';
-        $disk = (string) config('voodbuilder-forms.uploads.disk', 'local');
-        $dir = trim((string) config('voodbuilder-forms.uploads.directory', 'voodbuilder-forms/uploads'), '/');
-        $path = $dir.'/'.$form->getKey().'/'.Str::ulid().'.'.$ext;
+        $disk = (string) config('vforms.uploads.disk', 'local');
+        $dir = trim((string) config('vforms.uploads.directory', 'vforms/uploads'), '/');
+        $path = $dir.'/'.$form->getKey().'/'.Str::ulid().'.'.$parsed['ext'];
 
-        Storage::disk($disk)->put($path, $binary);
+        Storage::disk($disk)->put($path, $parsed['binary']);
 
         return [
             'path' => $path,
             'disk' => $disk,
-            'original' => $fieldName.'.'.$ext,
-            'mime' => 'image/'.$m[1],
-            'size' => strlen($binary),
+            'original' => $fieldName.'.'.$parsed['ext'],
+            'mime' => $parsed['mime'],
+            'size' => strlen($parsed['binary']),
         ];
     }
 }

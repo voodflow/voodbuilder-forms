@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Mail;
+namespace Voodflow\Vforms\Mail;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
-use Voodflow\VoodbuilderForms\Models\BuilderForm;
-use Voodflow\VoodbuilderForms\Models\BuilderFormSubmission;
+use Voodflow\Vforms\Models\Form;
+use Voodflow\Vforms\Models\FormSubmission;
 
 final class FormSubmissionMail extends Mailable
 {
@@ -22,8 +22,8 @@ final class FormSubmissionMail extends Mailable
      * @param  array<string, mixed>  $resolved
      */
     public function __construct(
-        public readonly BuilderForm $form,
-        public readonly ?BuilderFormSubmission $submission,
+        public readonly Form $form,
+        public readonly ?FormSubmission $submission,
         public readonly array $payload,
         public readonly array $resolved,
         public readonly string $emailSubject,

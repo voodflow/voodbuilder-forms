@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Tests\Unit;
+namespace Voodflow\Vforms\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
-use Voodflow\VoodbuilderForms\Support\Comparison;
+use Voodflow\Vforms\Support\Comparison;
 
 final class ComparisonTest extends TestCase
 {

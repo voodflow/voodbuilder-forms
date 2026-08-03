@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Voodflow\VoodbuilderForms\Models;
+namespace Voodflow\Vforms\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Voodflow\VoodbuilderForms\Support\FormSchemaDefaults;
-use Voodflow\VoodbuilderForms\Support\FormAccess;
+use Voodflow\Vforms\Support\FormSchemaDefaults;
+use Voodflow\Vforms\Support\FormAccess;
 
-class BuilderForm extends Model
+class Form extends Model
 {
     use HasUuids;
 
-    protected $table = 'voodbuilder_forms';
+    protected $table = 'vforms';
 
     protected $fillable = [
         'name',
@@ -37,11 +37,11 @@ class BuilderForm extends Model
     }
 
     /**
-     * @return HasMany<BuilderFormSubmission, $this>
+     * @return HasMany<FormSubmission, $this>
      */
     public function submissions(): HasMany
     {
-        return $this->hasMany(BuilderFormSubmission::class, 'form_id');
+        return $this->hasMany(FormSubmission::class, 'form_id');
     }
 
     /**
