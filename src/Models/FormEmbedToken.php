@@ -42,6 +42,21 @@ class FormEmbedToken extends Model
     }
 
     /**
+     * Masked secret for admin lists (never show the full token in tables).
+     */
+    public function maskedToken(): string
+    {
+        $token = (string) ($this->token ?? '');
+        if ($token === '') {
+            return '';
+        }
+
+        $visible = min(4, strlen($token));
+
+        return str_repeat('•', max(0, strlen($token) - $visible)).substr($token, -$visible);
+    }
+
+    /**
      * @return BelongsTo<Form, $this>
      */
     public function form(): BelongsTo

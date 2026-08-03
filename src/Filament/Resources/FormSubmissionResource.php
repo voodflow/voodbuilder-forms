@@ -69,8 +69,13 @@ class FormSubmissionResource extends Resource
                     ->label(FormsLang::get('fields.source', 'Source'))
                     ->formatStateUsing(fn (?SubmissionSource $state): string => $state?->label() ?? '—')
                     ->badge(),
-                TextEntry::make('embedToken.name')
+                TextEntry::make('embedToken.token')
                     ->label(FormsLang::get('fields.embed_token', 'Embed token'))
+                    ->formatStateUsing(fn (?string $state, FormSubmission $record): string => $record->embedToken?->maskedToken() ?: '—')
+                    ->placeholder('—')
+                    ->fontFamily('mono'),
+                TextEntry::make('embedToken.name')
+                    ->label(FormsLang::get('embed_tokens.fields.name', 'Label'))
                     ->placeholder('—'),
                 TextEntry::make('embed_origin')
                     ->label(FormsLang::get('fields.embed_url', 'Embed URL'))
@@ -109,8 +114,11 @@ class FormSubmissionResource extends Resource
                     ->formatStateUsing(fn (?SubmissionSource $state): string => $state?->label() ?? '—')
                     ->badge()
                     ->sortable(),
-                TextColumn::make('embedToken.name')
+                TextColumn::make('embedToken.token')
                     ->label(FormsLang::get('fields.embed_token', 'Embed token'))
+                    ->formatStateUsing(fn (?string $state, FormSubmission $record): string => $record->embedToken?->maskedToken() ?: '—')
+                    ->placeholder('—')
+                    ->fontFamily('mono')
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('embed_origin')
                     ->label(FormsLang::get('fields.embed_url', 'Embed URL'))
