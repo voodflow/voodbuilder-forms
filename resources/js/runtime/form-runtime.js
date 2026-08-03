@@ -11,65 +11,74 @@
   'use strict';
 
   var TW = {
-    form: 'vforms-form block w-full box-border text-slate-900 text-sm leading-snug',
+    form: 'vforms-form block w-full box-border text-vp-text-1 text-sm leading-snug',
     grid: 'vforms-form-grid grid grid-cols-1 md:grid-cols-6 gap-4 m-0 w-full',
     field: 'vforms-form-field min-w-0 flex flex-col items-stretch gap-0',
     fieldFull: 'vforms-form-field--full col-span-1 md:col-span-6 w-full',
     fieldHalf: 'vforms-form-field--half col-span-1 md:col-span-3 w-full',
     fieldThird: 'vforms-form-field--third col-span-1 md:col-span-2 w-full',
     fieldTwoThirds: 'vforms-form-field--two_thirds col-span-1 md:col-span-4 w-full',
-    label: 'vforms-form-label block w-full mb-1.5 font-semibold text-slate-900',
+    label: 'vforms-form-label block w-full mb-1.5 font-semibold text-vp-text-1',
     req: 'vforms-form-req text-red-500',
-    control: 'vforms-form-control block w-full border border-slate-300 rounded-lg bg-white px-3 py-2.5 text-inherit focus:outline focus:outline-2 focus:outline-sky-400 focus:outline-offset-1',
-    checkboxInput: 'vforms-checkbox-input size-4 rounded border-slate-300 text-sky-600 focus:ring-2 focus:ring-sky-600',
-    radioInput: 'vforms-radio-input size-4 border-slate-300 text-sky-600 focus:ring-2 focus:ring-sky-600',
+    control: 'vforms-form-control block w-full border border-vp-divider rounded-lg bg-vp-bg-elv px-3 py-2.5 text-inherit focus:outline focus:outline-2 focus:outline-vp-brand-2 focus:outline-offset-1',
+    controlInfo: 'vforms-form-control vforms-form-control--info block w-full rounded-lg px-3 py-2.5 font-medium focus:outline-none resize-none',
+    checkboxInput: 'vforms-checkbox-input size-4 rounded border-vp-divider text-vp-brand-2 focus:ring-2 focus:ring-vp-brand-2',
+    radioInput: 'vforms-radio-input size-4 border-vp-divider text-vp-brand-2 focus:ring-2 focus:ring-vp-brand-2',
     checkRow: 'vforms-check-row relative flex gap-x-3 w-full max-w-full',
     checkControl: 'vforms-check-control flex h-6 shrink-0 items-center',
     checkCopy: 'vforms-check-copy text-sm/6 min-w-0 flex-1',
-    checkLabel: 'vforms-check-label font-medium text-slate-900',
-    checkDescription: 'vforms-check-description text-slate-500',
-    help: 'vforms-form-help block w-full m-0 mt-1.5 text-xs text-slate-500',
+    checkLabel: 'vforms-check-label font-medium text-vp-text-1',
+    checkDescription: 'vforms-check-description text-vp-text-2',
+    help: 'vforms-form-help block w-full m-0 mt-1.5 text-xs text-vp-text-2',
     fieldError: 'vforms-form-field-error block w-full m-0 mt-1.5 text-xs text-red-700',
     fieldErrorOk: 'vforms-form-field-error block w-full m-0 mt-1.5 text-xs text-green-700',
-    verifyStatus: 'vforms-form-verify-status block w-full m-0 mt-1.5 text-xs text-slate-500',
-    intro: 'vforms-form-intro m-0 mb-4 text-slate-600',
-    outro: 'vforms-form-outro m-0 mt-4 text-slate-600',
-    heading: 'vforms-form-heading m-0 text-base font-bold text-slate-900',
+    verifyStatus: 'vforms-form-verify-status block w-full m-0 mt-1.5 text-xs text-vp-text-2',
+    intro: 'vforms-form-intro m-0 mb-4 text-vp-text-2',
+    outro: 'vforms-form-outro m-0 mt-4 text-vp-text-2',
+    heading: 'vforms-form-heading m-0 text-base font-bold text-vp-text-1',
     actions: 'vforms-form-actions flex flex-wrap gap-3 mt-5 items-center w-full',
-    btnPrimary: 'vforms-form-btn vforms-form-btn--primary appearance-none border border-transparent rounded-lg px-4 py-2.5 font-semibold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed bg-sky-600 text-white hover:bg-sky-700',
-    btnGhost: 'vforms-form-btn vforms-form-btn--ghost appearance-none border border-slate-300 rounded-lg px-4 py-2.5 font-semibold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed bg-slate-200 text-slate-900 hover:bg-slate-300',
+    btnPrimary: 'vforms-form-btn vforms-form-btn--primary appearance-none border border-transparent rounded-lg px-4 py-2.5 font-semibold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed bg-vp-brand-2 text-white hover:bg-vp-brand-1',
+    btnGhost: 'vforms-form-btn vforms-form-btn--ghost appearance-none border border-vp-divider rounded-lg px-4 py-2.5 font-semibold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed bg-vp-bg-alt text-vp-text-1 hover:bg-vp-divider',
     message: 'vforms-form-message mt-3 text-sm',
     messageOk: 'vforms-form-message mt-3 text-sm text-green-700',
     messageError: 'vforms-form-message mt-3 text-sm text-red-700',
     honeypot: 'vforms-form-honeypot absolute -left-[9999px] h-px w-px overflow-hidden',
     tabs: 'vforms-form-tabs flex flex-wrap gap-2 m-0 mb-4 w-full',
-    tab: 'vforms-form-tab appearance-none border border-slate-300 bg-white rounded-full px-3.5 py-1.5 cursor-pointer text-sm text-slate-700',
-    tabActive: 'vforms-form-tab is-active appearance-none border border-sky-600 bg-sky-600 rounded-full px-3.5 py-1.5 cursor-pointer text-sm text-white',
+    tab: 'vforms-form-tab appearance-none border border-vp-divider bg-vp-bg-elv rounded-full px-3.5 py-1.5 cursor-pointer text-sm text-vp-text-2',
+    tabActive: 'vforms-form-tab is-active appearance-none border border-vp-brand-2 bg-vp-brand-2 rounded-full px-3.5 py-1.5 cursor-pointer text-sm text-white',
     steps: 'vforms-form-steps flex flex-wrap gap-3 list-none m-0 mb-4 p-0 w-full',
-    step: 'vforms-form-step flex items-center gap-1.5 text-xs text-slate-500',
-    stepActive: 'vforms-form-step is-active flex items-center gap-1.5 text-xs text-sky-600 font-semibold',
-    stepIndex: 'vforms-form-step__index inline-flex size-5 items-center justify-center rounded-full bg-slate-200 text-[11px] text-slate-700',
-    stepIndexActive: 'vforms-form-step__index inline-flex size-5 items-center justify-center rounded-full bg-sky-600 text-[11px] text-white',
+    step: 'vforms-form-step flex items-center gap-1.5 text-xs text-vp-text-2',
+    stepActive: 'vforms-form-step is-active flex items-center gap-1.5 text-xs text-vp-brand-2 font-semibold',
+    stepIndex: 'vforms-form-step__index inline-flex size-5 items-center justify-center rounded-full bg-vp-bg-alt text-[11px] text-vp-text-2',
+    stepIndexActive: 'vforms-form-step__index inline-flex size-5 items-center justify-center rounded-full bg-vp-brand-2 text-[11px] text-white',
     panel: 'vforms-form-panel block w-full',
-    panelDesc: 'vforms-form-panel__desc m-0 mb-4 text-xs text-slate-500 col-span-1 md:col-span-6 w-full',
+    panelDesc: 'vforms-form-panel__desc m-0 mb-4 text-xs text-vp-text-2 col-span-1 md:col-span-6 w-full',
     verifyRow: 'vforms-form-verify flex gap-2 items-stretch w-full',
     radios: 'vforms-form-radios flex flex-col gap-1.5 w-full',
     tags: 'vforms-tags flex flex-col gap-2 w-full',
     tagsChips: 'vforms-tags__chips flex flex-wrap gap-1.5 min-h-0',
-    tagsChip: 'vforms-tags__chip inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-sky-100 text-sky-900 text-xs',
+    tagsChip: 'vforms-tags__chip inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-xs',
     tagsChipRemove: 'vforms-tags__chip-remove appearance-none border-0 bg-transparent text-inherit cursor-pointer p-0 leading-none',
     tagsValues: 'vforms-tags__values hidden',
     typeahead: 'vforms-typeahead relative w-full',
-    typeaheadList: 'vforms-typeahead__list absolute z-40 left-0 right-0 top-[calc(100%+0.25rem)] m-0 p-1 list-none max-h-64 overflow-auto border border-slate-300 rounded-lg bg-white shadow-lg',
-    typeaheadOption: 'vforms-typeahead__option block w-full text-left border-0 bg-transparent rounded-md px-2.5 py-1.5 text-sm text-inherit cursor-pointer hover:bg-sky-100 hover:text-sky-900',
-    typeaheadOptionActive: 'vforms-typeahead__option is-active block w-full text-left border-0 bg-sky-100 rounded-md px-2.5 py-1.5 text-sm text-sky-900 cursor-pointer',
-    typeaheadEmpty: 'vforms-typeahead__empty px-2.5 py-2 text-xs text-slate-500',
-    htmlBlock: 'vforms-form-html w-full text-sm text-slate-700',
-    comparisonList: 'vforms-comparison-list w-full m-0 p-0 list-none flex flex-col gap-2',
-    comparisonRowPass: 'vforms-comparison-row vforms-comparison-row--pass flex gap-3 items-start rounded-lg border border-green-200 bg-green-50 px-3 py-2.5 text-sm text-green-900',
-    comparisonRowFail: 'vforms-comparison-row vforms-comparison-row--fail flex gap-3 items-start rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-900',
-    comparisonEmpty: 'vforms-comparison-empty m-0 text-sm text-slate-500',
-  };
+    typeaheadList: 'vforms-typeahead__list absolute z-40 left-0 right-0 top-[calc(100%+0.25rem)] m-0 p-1 list-none max-h-64 overflow-auto border border-vp-divider rounded-lg bg-vp-bg-elv shadow-lg',
+    typeaheadOption: 'vforms-typeahead__option block w-full text-left border-0 bg-transparent rounded-md px-2.5 py-1.5 text-sm text-inherit cursor-pointer',
+    typeaheadOptionActive: 'vforms-typeahead__option is-active block w-full text-left border-0 rounded-md px-2.5 py-1.5 text-sm cursor-pointer',
+    typeaheadEmpty: 'vforms-typeahead__empty px-2.5 py-2 text-xs text-vp-text-2',
+    htmlBlock: 'vforms-form-html w-full text-sm text-vp-text-2',
+    comparisonList: 'vforms-comparison-list w-full overflow-x-auto',
+    comparisonTable: 'vforms-comparison-table w-full border-collapse text-left text-sm',
+    comparisonThead: 'vforms-comparison-thead border-b border-vp-divider text-xs font-semibold uppercase tracking-wide text-vp-text-2',
+    comparisonTh: 'vforms-comparison-th px-3 py-2 font-semibold',
+    comparisonTd: 'vforms-comparison-td px-3 py-2.5 align-middle text-vp-text-1',
+    comparisonRowPass: 'vforms-comparison-row vforms-comparison-row--pass border-b border-vp-divider bg-green-50/60',
+    comparisonRowFail: 'vforms-comparison-row vforms-comparison-row--fail border-b border-vp-divider bg-red-50/60',
+    comparisonResultPass: 'vforms-comparison-result vforms-comparison-result--pass font-medium text-green-800',
+    comparisonResultFail: 'vforms-comparison-result vforms-comparison-result--fail font-medium text-red-800',
+    comparisonEmpty: 'vforms-comparison-empty m-0 px-1 py-2 text-sm text-vp-text-2',
+    comparisonListRowPass: 'vforms-comparison-row vforms-comparison-row--pass flex gap-3 items-start rounded-lg border border-green-200 bg-green-50 px-3 py-2.5 text-sm text-green-900',
+    comparisonListRowFail: 'vforms-comparison-row vforms-comparison-row--fail flex gap-3 items-start rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-900',
+  };;
 
   function fieldWidthClass(width) {
     switch (width) {
@@ -159,29 +168,37 @@
     chips.className = TW.tagsChips;
     chips.setAttribute('data-vforms-tags-chips', '');
 
-    var picker = document.createElement('select');
+    var combo = document.createElement('div');
+    combo.className = TW.typeahead;
+    combo.setAttribute('data-vforms-tags-combobox', '');
+
+    var picker = document.createElement('input');
+    picker.type = 'search';
     picker.className = TW.control;
     picker.id = 'vforms-form-' + field.name;
+    picker.placeholder = field.placeholder || 'Search and add…';
+    picker.autocomplete = 'off';
     picker.setAttribute('data-vforms-tags-picker', '');
+    picker.setAttribute('role', 'combobox');
+    picker.setAttribute('aria-autocomplete', 'list');
+    picker.setAttribute('aria-expanded', 'false');
     if (field.required) picker.required = true;
-    var empty = document.createElement('option');
-    empty.value = '';
-    empty.textContent = field.placeholder || 'Add…';
-    picker.appendChild(empty);
-    (field.options || []).forEach(function (opt) {
-      if (!opt || typeof opt !== 'object') return;
-      var o = document.createElement('option');
-      o.value = opt.value == null ? '' : String(opt.value);
-      o.textContent = opt.label || opt.value;
-      picker.appendChild(o);
-    });
+
+    var list = document.createElement('ul');
+    list.className = TW.typeaheadList;
+    list.setAttribute('role', 'listbox');
+    list.setAttribute('data-vforms-tags-list', '');
+    list.hidden = true;
+
+    combo.appendChild(picker);
+    combo.appendChild(list);
 
     var values = document.createElement('div');
     values.className = TW.tagsValues;
     values.setAttribute('data-vforms-tags-values', '');
 
     root.appendChild(chips);
-    root.appendChild(picker);
+    root.appendChild(combo);
     root.appendChild(values);
     return root;
   }
@@ -226,9 +243,10 @@
   function buildInput(field) {
     var type = field.type || 'text';
     var el;
+    var isInfo = field.ui === 'info';
     if (type === 'textarea') {
       el = document.createElement('textarea');
-      el.rows = 4;
+      el.rows = Number((field.attrs && field.attrs.rows) || (isInfo ? 2 : 4));
     } else if (type === 'select') {
       el = document.createElement('select');
       var empty = document.createElement('option');
@@ -267,7 +285,21 @@
     el.id = 'vforms-form-' + field.name;
     if (field.placeholder && type !== 'select' && type !== 'checkbox' && type !== 'file') el.placeholder = field.placeholder;
     if (field.required) el.required = true;
-    el.className = type === 'checkbox' ? TW.checkboxInput : TW.control;
+    el.className = type === 'checkbox'
+      ? TW.checkboxInput
+      : (isInfo ? TW.controlInfo : TW.control);
+    if (field.attrs && typeof field.attrs === 'object') {
+      Object.keys(field.attrs).forEach(function (key) {
+        if (key === 'rows' || key === 'class') return;
+        var val = field.attrs[key];
+        if (val === false || val == null) return;
+        if (val === true || val === '') {
+          el.setAttribute(key, key);
+          return;
+        }
+        el.setAttribute(key, String(val));
+      });
+    }
     return el;
   }
 
@@ -277,6 +309,10 @@
     wrap.className = TW.field + ' ' + fieldWidthClass(field.width || 'full');
     wrap.setAttribute('data-vforms-field', field.name);
     wrap.setAttribute('data-vforms-field-type', type);
+    if (field.ui === 'info') {
+      wrap.classList.add('vforms-form-field--info');
+      wrap.setAttribute('data-vforms-ui', 'info');
+    }
     if (field.step) wrap.setAttribute('data-vforms-field-step', field.step);
     if (field.data_source) wrap.setAttribute('data-vforms-data-source', field.data_source);
     if (field.data_source_mode) wrap.setAttribute('data-vforms-data-source-mode', field.data_source_mode);
@@ -285,11 +321,12 @@
       wrap.setAttribute('data-vforms-visibility', JSON.stringify(field.visibility));
       if ((field.visibility.mode || 'always') === 'when') {
         wrap.classList.add('hidden');
+        wrap.classList.add('vforms-form-field--hidden');
       }
     }
 
     if (type === 'hidden') {
-      wrap.className = 'hidden';
+      wrap.className = 'vforms-form-field--hidden hidden';
     }
 
     if (type === 'heading') {
@@ -313,10 +350,10 @@
       clLabel.className = TW.label;
       clLabel.textContent = field.label || field.name;
       wrap.appendChild(clLabel);
-      var box = document.createElement('ul');
+      var box = document.createElement('div');
       box.className = TW.comparisonList;
       box.setAttribute('data-vforms-comparison-list', field.name);
-      var empty = document.createElement('li');
+      var empty = document.createElement('p');
       empty.className = TW.comparisonEmpty;
       empty.textContent = field.empty_text || '';
       box.appendChild(empty);
@@ -456,7 +493,7 @@
       });
       wrap.appendChild(radios);
     } else {
-      input.className = TW.control;
+      input.className = field.ui === 'info' ? TW.controlInfo : TW.control;
       wrap.appendChild(input);
     }
 
@@ -674,7 +711,12 @@
       if (domType !== String(field.type || 'text')) return true;
       if (wantsTypeahead(field) && !wrap.querySelector('[data-vforms-typeahead]')) return true;
       if (field.type === 'select' && !wrap.querySelector('select')) return true;
-      if (field.type === 'tags' && !wrap.querySelector('[data-vforms-tags]')) return true;
+      if (field.type === 'tags') {
+        if (!wrap.querySelector('[data-vforms-tags]')) return true;
+        // Old select picker → rebuild as searchable combobox.
+        if (wrap.querySelector('select[data-vforms-tags-picker]')) return true;
+        if (!wrap.querySelector('input[data-vforms-tags-picker]')) return true;
+      }
     }
     return false;
   }
@@ -682,16 +724,45 @@
   function shouldRebuildForm(form, schema) {
     if (!form) return true;
     if (!formHasRenderableFields(form)) return true;
-    // Old markup put step description inside the flex grid (beside fields).
-    if (form.querySelector('[data-vforms-form-panel].grid')) return true;
     if (schemaFieldMarkupStale(form, schema)) return true;
-    // Never destroy a good server-rendered stepped/tabs form (avoids flash → flat).
+    // Never destroy a good server-rendered stepped/tabs form (avoids flash → flat,
+    // and preserves page content-width wrappers around the form).
     if (formHasNavigation(form) && formHasRenderableFields(form)) {
       return false;
     }
     // Stale baked HTML: schema is stepped/tabs but markup is a flat single page.
     if (schemaWantsNavigation(schema) && !formHasNavigation(form)) return true;
     return false;
+  }
+
+  /**
+   * Host that should own the <form> after a rebuild. Prefer the page content-width
+   * shell so we never wipe data-voodbuilder-content-width / max-width wrappers.
+   */
+  function formHost(mount, existingForm) {
+    if (existingForm && existingForm.parentElement) {
+      return existingForm.parentElement;
+    }
+    var shell = mount.querySelector(
+      '[data-voodbuilder-role="content"], .voodbuilder-editor-container, [data-voodbuilder-content-width]'
+    );
+    return shell || mount;
+  }
+
+  function replaceMountForm(mount, existingForm, nextForm) {
+    if (existingForm && existingForm.parentNode) {
+      existingForm.replaceWith(nextForm);
+      return;
+    }
+    var host = formHost(mount, existingForm);
+    // Drop only previous forms / chrome style tags inside the host, keep width attrs.
+    Array.prototype.slice.call(host.children).forEach(function (child) {
+      var tag = String(child.tagName || '').toLowerCase();
+      if (tag === 'form' || tag === 'style' || child.hasAttribute('data-vforms-form-id')) {
+        child.remove();
+      }
+    });
+    host.appendChild(nextForm);
   }
 
 
@@ -702,6 +773,32 @@
     lookupMeta = lookupMeta || {};
     var defaultMinQuery = typeof lookupMeta.min_query_length === 'number' ? lookupMeta.min_query_length : 2;
     var defaultMaxLimit = typeof lookupMeta.max_limit === 'number' ? lookupMeta.max_limit : 25;
+
+    var trackingRoot = form.closest('[data-vforms-managed-form], [data-voodbuilder-managed-form], [data-vforms-form-mount], [data-voodbuilder-form-mount]') || form;
+
+    function runtimeTrackingMeta() {
+      var source = trackingRoot.getAttribute('data-vforms-source')
+        || trackingRoot.getAttribute('data-voodbuilder-source')
+        || 'voodbuilder';
+      var meta = {
+        _page_path: window.location.pathname,
+        _source: source,
+      };
+      if (source === 'embed') {
+        var token = trackingRoot.getAttribute('data-vforms-embed-token') || '';
+        if (!token) {
+          try {
+            token = new URLSearchParams(window.location.search).get('embed_token') || '';
+          } catch (e) {
+            token = '';
+          }
+        }
+        if (token) {
+          meta._embed_token = token;
+        }
+      }
+      return meta;
+    }
 
     function fieldValue(name) {
       var tagsRoot = form.querySelector('[data-vforms-tags="' + name + '"]');
@@ -885,36 +982,88 @@
 
         var source = cfg.source_field || '';
         var items = (resolved[source] && Array.isArray(resolved[source].items)) ? resolved[source].items : [];
+        var display = (cfg.display || 'table') === 'list' ? 'list' : 'table';
+        var metaKey = cfg.compare_meta || 'required_level';
+        var op = cfg.operator || 'gte';
+        var left = resolveToken(cfg.compare_left || '', contextBase);
+
         el.innerHTML = '';
         el.className = TW.comparisonList;
 
         if (!items.length) {
-          var empty = document.createElement('li');
+          var empty = document.createElement('p');
           empty.className = TW.comparisonEmpty;
           empty.textContent = cfg.empty_text || '';
           el.appendChild(empty);
           return;
         }
 
-        var left = resolveToken(cfg.compare_left || '', contextBase);
-        var metaKey = cfg.compare_meta || 'required_level';
-        var op = cfg.operator || 'gte';
+        if (display === 'list') {
+          var list = document.createElement('ul');
+          list.className = 'm-0 p-0 list-none flex flex-col gap-2';
+          items.forEach(function (item) {
+            if (!item || typeof item !== 'object') return;
+            var right = pathGet(item, 'meta.' + metaKey);
+            var passed = evaluateComparison(left, op, right);
+            var rowCtx = Object.assign({}, contextBase, { item: item, left: left, right: right });
+            var text = resolveToken(passed ? (cfg.row_pass || cfg.result_pass || '') : (cfg.row_fail || cfg.result_fail || ''), rowCtx);
+            var li = document.createElement('li');
+            li.className = passed ? TW.comparisonListRowPass : TW.comparisonListRowFail;
+            li.textContent = text;
+            list.appendChild(li);
+          });
+          el.appendChild(list);
+          return;
+        }
+
+        var table = document.createElement('table');
+        table.className = TW.comparisonTable;
+        var thead = document.createElement('thead');
+        thead.className = TW.comparisonThead;
+        var hr = document.createElement('tr');
+        [cfg.column_item || 'Locale', cfg.column_meta || 'Livello richiesto', cfg.column_result || 'Esito'].forEach(function (title) {
+          var th = document.createElement('th');
+          th.className = TW.comparisonTh;
+          th.scope = 'col';
+          th.textContent = title;
+          hr.appendChild(th);
+        });
+        thead.appendChild(hr);
+        table.appendChild(thead);
+        var tbody = document.createElement('tbody');
 
         items.forEach(function (item) {
           if (!item || typeof item !== 'object') return;
           var right = pathGet(item, 'meta.' + metaKey);
           var passed = evaluateComparison(left, op, right);
-          var rowCtx = Object.assign({}, contextBase, {
-            item: item,
-            left: left,
-            right: right,
-          });
-          var text = resolveToken(passed ? (cfg.row_pass || '') : (cfg.row_fail || ''), rowCtx);
-          var li = document.createElement('li');
-          li.className = passed ? TW.comparisonRowPass : TW.comparisonRowFail;
-          li.textContent = text;
-          el.appendChild(li);
+          var rowCtx = Object.assign({}, contextBase, { item: item, left: left, right: right });
+          var resultText = resolveToken(passed ? (cfg.result_pass || 'OK') : (cfg.result_fail || 'KO'), rowCtx);
+          var tr = document.createElement('tr');
+          tr.className = passed ? TW.comparisonRowPass : TW.comparisonRowFail;
+
+          var tdLabel = document.createElement('td');
+          tdLabel.className = TW.comparisonTd;
+          tdLabel.textContent = item.label || String(item.value == null ? '' : item.value);
+
+          var tdMeta = document.createElement('td');
+          tdMeta.className = TW.comparisonTd;
+          tdMeta.textContent = right == null ? '' : String(right);
+
+          var tdResult = document.createElement('td');
+          tdResult.className = TW.comparisonTd;
+          var resultSpan = document.createElement('span');
+          resultSpan.className = passed ? TW.comparisonResultPass : TW.comparisonResultFail;
+          resultSpan.textContent = resultText;
+          tdResult.appendChild(resultSpan);
+
+          tr.appendChild(tdLabel);
+          tr.appendChild(tdMeta);
+          tr.appendChild(tdResult);
+          tbody.appendChild(tr);
         });
+
+        table.appendChild(tbody);
+        el.appendChild(table);
       });
     }
 
@@ -925,11 +1074,31 @@
       return s === '1' || s === 'true' || s === 'yes' || s === 'on';
     }
 
+    function resolveVisibilityActual(fieldRef, payload) {
+      if (!fieldRef) return undefined;
+      var key = String(fieldRef).trim();
+      if (!key) return undefined;
+      var token = key.match(/^\{\{\s*([^}]+?)\s*\}\}$/);
+      if (token) {
+        key = String(token[1] || '').trim();
+      }
+      if (Object.prototype.hasOwnProperty.call(payload, key)) {
+        return payload[key];
+      }
+      if (key.indexOf('.') !== -1) {
+        var ctx = { payload: payload, fields: payload, resolved: resolved };
+        return pathGet(ctx, key);
+      }
+      return payload[key];
+    }
+
     function evalVisibilityRule(rule, payload) {
       if (!rule || !rule.field) return true;
-      var actual = payload[rule.field];
+      var actual = resolveVisibilityActual(rule.field, payload);
       var expected = rule.value;
       var op = String(rule.operator || 'eq').toLowerCase();
+      if (op === 'is_null') return actual == null;
+      if (op === 'is_not_null') return actual != null;
       if (op === 'is_empty') return !actual && actual !== 0;
       if (op === 'is_not_empty') return !!(actual || actual === 0);
       if (op === 'is_true') return isTruthy(actual);
@@ -942,15 +1111,39 @@
       return left === right;
     }
 
+    function setFieldVisibility(wrap, visible) {
+      wrap.classList.toggle('hidden', !visible);
+      wrap.classList.toggle('vforms-form-field--hidden', !visible);
+      wrap.classList.toggle('is-hidden', !visible);
+      if (visible) {
+        return;
+      }
+      // Clear interactive value when hidden so a prior bypass cannot stick.
+      wrap.querySelectorAll('input, select, textarea').forEach(function (el) {
+        if (!el || el.disabled || el.type === 'hidden' || el.type === 'file' || el.type === 'button' || el.type === 'submit') {
+          return;
+        }
+        if (el.type === 'checkbox' || el.type === 'radio') {
+          el.checked = false;
+        } else {
+          el.value = '';
+        }
+      });
+    }
+
     function applyVisibility(payload) {
       (schema.fields || []).forEach(function (field) {
         if (!field || !field.name) return;
+        // Permanent schema-hidden / display-only wraps keep their chrome classes.
+        if (field.type === 'hidden' || field.type === 'heading' || field.type === 'html' || field.type === 'comparison_list') {
+          return;
+        }
         var wrap = form.querySelector('[data-vforms-field="' + field.name + '"]');
         if (!wrap) return;
         var vis = field.visibility || {};
         var mode = vis.mode || wrap.getAttribute('data-vforms-visibility-mode') || 'always';
         if (mode === 'always' || !mode) {
-          wrap.classList.remove('hidden');
+          setFieldVisibility(wrap, true);
           return;
         }
         var rules = Array.isArray(vis.rules) ? vis.rules : [];
@@ -959,6 +1152,7 @@
             var raw = wrap.getAttribute('data-vforms-visibility');
             var parsed = raw ? JSON.parse(raw) : null;
             if (parsed && Array.isArray(parsed.rules)) rules = parsed.rules;
+            if (parsed && parsed.logic) vis.logic = parsed.logic;
           } catch (e) {}
         }
         var logic = (vis.logic || 'and') === 'or' ? 'or' : 'and';
@@ -967,7 +1161,7 @@
           ? results.some(Boolean)
           : results.every(Boolean));
         var visible = mode === 'when' ? matched : (mode === 'unless' ? !matched : true);
-        wrap.classList.toggle('hidden', !visible);
+        setFieldVisibility(wrap, visible);
       });
     }
 
@@ -993,12 +1187,11 @@
       if (!endpoints.check) return { blocked: false };
       var payload = await collectPayload();
       applyVisibility(payload);
-      var body = {
+      var body = Object.assign({
         payload: payload,
         resolved: resolved,
         trigger: options.trigger || 'on_change',
-        page_path: window.location.pathname,
-      };
+      }, runtimeTrackingMeta());
       // Omit changed_field to evaluate all (or step-scoped) checks for this trigger.
       if (changedField !== null && changedField !== undefined) {
         body.changed_field = changedField;
@@ -1088,18 +1281,43 @@
       }
     });
 
-    // Tags (multi-select chips) — options list + chip remove.
+    // Tags (multi-select chips) — searchable combobox + chip remove.
     (schema.fields || []).forEach(function (field) {
       if (!field || !field.name || field.type !== 'tags') return;
       var tagsRoot = form.querySelector('[data-vforms-tags="' + field.name + '"]');
       if (!tagsRoot) return;
       var picker = tagsRoot.querySelector('[data-vforms-tags-picker]');
+      var listEl = tagsRoot.querySelector('[data-vforms-tags-list]');
       var chipsEl = tagsRoot.querySelector('[data-vforms-tags-chips]');
       var valuesEl = tagsRoot.querySelector('[data-vforms-tags-values]');
       if (!picker || !chipsEl || !valuesEl) return;
 
       var selected = [];
-      var optionMeta = {};
+      var cachedOptions = [];
+      var latestOptions = [];
+      var activeIndex = -1;
+      var lookupSeq = 0;
+      var debounce;
+      var mode = field.data_source_mode || 'options';
+      var minQueryLength = mode === 'search' ? 0 : 0;
+      var maxLimit = defaultMaxLimit;
+
+      function closeList() {
+        if (!listEl) return;
+        listEl.hidden = true;
+        listEl.innerHTML = '';
+        picker.setAttribute('aria-expanded', 'false');
+        activeIndex = -1;
+      }
+
+      function setActiveOption(index) {
+        if (!listEl) return;
+        var buttons = listEl.querySelectorAll('[data-vforms-typeahead-option]');
+        activeIndex = index;
+        buttons.forEach(function (btn, i) {
+          btn.className = i === activeIndex ? TW.typeaheadOptionActive : TW.typeaheadOption;
+        });
+      }
 
       function syncTagsUi() {
         chipsEl.innerHTML = '';
@@ -1150,61 +1368,163 @@
         };
 
         renderComparisonLists();
-
-        Array.prototype.forEach.call(picker.options, function (opt) {
-          if (!opt.value) return;
-          opt.disabled = selected.some(function (s) { return String(s.value) === String(opt.value); });
-        });
         picker.value = '';
         if (field.required) {
           picker.required = selected.length === 0;
         }
       }
 
-      async function loadTagOptions() {
-        if (!field.data_source || !endpoints.lookup) return;
-        var result = await api(endpoints.lookup, {
-          field: field.name,
-          query: '',
-          value: null,
-          limit: defaultMaxLimit,
-        });
-        var options = (result.data && result.data.options) || [];
-        var keepFirst = picker.options[0] ? picker.options[0].cloneNode(true) : null;
-        picker.innerHTML = '';
-        if (keepFirst) picker.appendChild(keepFirst);
-        options.forEach(function (opt) {
-          var o = document.createElement('option');
-          o.value = opt.value == null ? '' : String(opt.value);
-          o.textContent = opt.label || o.value;
-          o.dataset.meta = JSON.stringify(opt.meta || {});
-          optionMeta[o.value] = opt.meta || {};
-          picker.appendChild(o);
-        });
-      }
-
-      if (field.data_source && field.data_source_mode === 'options') {
-        loadTagOptions();
-      }
-
-      picker.addEventListener('change', function () {
-        var val = picker.value;
+      function addTag(opt) {
+        if (!opt) return;
+        var val = opt.value == null ? '' : String(opt.value);
         if (!val) return;
-        if (selected.some(function (s) { return String(s.value) === String(val); })) {
+        if (selected.some(function (s) { return String(s.value) === val; })) {
+          closeList();
           picker.value = '';
           return;
         }
-        var label = picker.selectedOptions[0] ? picker.selectedOptions[0].textContent : val;
-        var meta = optionMeta[val] || {};
-        try {
-          if (picker.selectedOptions[0] && picker.selectedOptions[0].dataset.meta) {
-            meta = JSON.parse(picker.selectedOptions[0].dataset.meta || '{}');
-          }
-        } catch (err) {}
-        selected.push({ value: val, label: label, meta: meta });
+        selected.push({
+          value: opt.value,
+          label: opt.label || val,
+          meta: opt.meta || {},
+        });
         syncTagsUi();
         setFieldError(field.name, '', '');
+        closeList();
         runChecks(field.name);
+        picker.focus();
+      }
+
+      function availableOptions(pool) {
+        return (pool || []).filter(function (opt) {
+          if (!opt) return false;
+          var val = opt.value == null ? '' : String(opt.value);
+          return val && !selected.some(function (s) { return String(s.value) === val; });
+        });
+      }
+
+      function renderOptions(options) {
+        if (!listEl) return;
+        latestOptions = availableOptions(options);
+        listEl.innerHTML = '';
+        if (!latestOptions.length) {
+          var empty = document.createElement('li');
+          empty.className = TW.typeaheadEmpty;
+          empty.textContent = 'Nessun risultato';
+          listEl.appendChild(empty);
+          listEl.hidden = false;
+          picker.setAttribute('aria-expanded', 'true');
+          return;
+        }
+        latestOptions.forEach(function (opt, index) {
+          var li = document.createElement('li');
+          li.setAttribute('role', 'presentation');
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = TW.typeaheadOption;
+          btn.setAttribute('role', 'option');
+          btn.setAttribute('data-vforms-typeahead-option', String(index));
+          btn.textContent = opt.label || String(opt.value == null ? '' : opt.value);
+          btn.addEventListener('mousedown', function (e) {
+            e.preventDefault();
+            addTag(opt);
+          });
+          li.appendChild(btn);
+          listEl.appendChild(li);
+        });
+        listEl.hidden = false;
+        picker.setAttribute('aria-expanded', 'true');
+        setActiveOption(0);
+      }
+
+      function filterCached(query) {
+        var q = String(query || '').trim().toLowerCase();
+        if (!q) return availableOptions(cachedOptions);
+        return availableOptions(cachedOptions).filter(function (opt) {
+          var hay = String(opt.label || '') + ' ' + String(opt.value == null ? '' : opt.value);
+          return hay.toLowerCase().indexOf(q) !== -1;
+        });
+      }
+
+      async function fetchOptions(query) {
+        if (!field.data_source || !endpoints.lookup) return [];
+        var seq = ++lookupSeq;
+        var result = await api(endpoints.lookup, {
+          field: field.name,
+          query: query || '',
+          value: null,
+          limit: maxLimit,
+        });
+        if (seq !== lookupSeq) return [];
+        if (result.data && result.data.meta) {
+          if (typeof result.data.meta.min_query_length === 'number') {
+            minQueryLength = result.data.meta.min_query_length;
+          }
+          if (typeof result.data.meta.limit === 'number') {
+            maxLimit = result.data.meta.limit;
+          }
+        }
+        return (result.data && result.data.options) || [];
+      }
+
+      async function refreshSuggestions(query, force) {
+        var typed = String(query == null ? picker.value : query);
+        if (mode === 'options') {
+          if (!cachedOptions.length) {
+            cachedOptions = await fetchOptions('');
+          }
+          renderOptions(filterCached(typed));
+          return;
+        }
+        // search mode
+        if (!force && typed.trim().length < minQueryLength) {
+          closeList();
+          return;
+        }
+        var options = await fetchOptions(typed.trim());
+        renderOptions(options);
+      }
+
+      if (field.data_source && mode === 'options') {
+        fetchOptions('').then(function (options) {
+          cachedOptions = options;
+        });
+      }
+
+      picker.addEventListener('focus', function () {
+        refreshSuggestions(picker.value, true);
+      });
+      picker.addEventListener('input', function () {
+        clearTimeout(debounce);
+        debounce = setTimeout(function () {
+          refreshSuggestions(picker.value, false);
+        }, 180);
+      });
+      picker.addEventListener('keydown', function (e) {
+        if (!listEl || listEl.hidden) {
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            refreshSuggestions(picker.value, true);
+          }
+          return;
+        }
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          setActiveOption(Math.min(latestOptions.length - 1, activeIndex + 1));
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          setActiveOption(Math.max(0, activeIndex - 1));
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          if (activeIndex >= 0 && latestOptions[activeIndex]) {
+            addTag(latestOptions[activeIndex]);
+          }
+        } else if (e.key === 'Escape') {
+          closeList();
+        }
+      });
+      picker.addEventListener('blur', function () {
+        setTimeout(closeList, 120);
       });
     });
 
@@ -1442,15 +1762,13 @@
         vbtn.disabled = true;
         var payload = await collectPayload();
         payload[fieldName] = value;
-        var result = await api(verifyUrl, {
+        var result = await api(verifyUrl, Object.assign({
           field: fieldName,
           value: value,
           payload: payload,
           run_checks: vbtn.getAttribute('data-vforms-verify-run-checks') !== '0',
-          page_path: window.location.pathname,
-        });
+        }, runtimeTrackingMeta()));
         if (result.data.resolved) mergeResolved(result.data.resolved);
-        renderComparisonLists();
         var resolvedRow = result.data.resolved && result.data.resolved[fieldName];
         if (resolvedRow && resolvedRow.meta && sourceField && sourceField.type !== 'tags') {
           var fillMap = sourceField.fill_map && typeof sourceField.fill_map === 'object' ? sourceField.fill_map : null;
@@ -1475,6 +1793,12 @@
             }
           });
         }
+
+        // Always re-evaluate visibility after meta fill — even when verify returns
+        // 422 because on_change checks blocked (e.g. show “Continua comunque”).
+        var payloadAfterFill = await collectPayload();
+        applyVisibility(payloadAfterFill);
+        renderComparisonLists();
 
         // Field-adjacent status only; never mirror verify field errors into the form summary.
         // Never runChecks(null): a global on_change sweep would evaluate later-step gates
@@ -1511,7 +1835,7 @@
       }
       if (btn) btn.disabled = true;
       var payload = await collectPayload();
-      payload._page_path = window.location.pathname;
+      Object.assign(payload, runtimeTrackingMeta());
       var result = await api(endpoints.submit, payload);
       if (result.data.resolved) mergeResolved(result.data.resolved);
       renderComparisonLists();
@@ -1531,11 +1855,10 @@
         if (!endpoints.action) return;
         actionBtn.disabled = true;
         var payload = await collectPayload();
-        var result = await api(endpoints.action, {
+        var result = await api(endpoints.action, Object.assign({
           action_id: actionBtn.getAttribute('data-vforms-form-action'),
           payload: payload,
-          page_path: window.location.pathname,
-        });
+        }, runtimeTrackingMeta()));
         if (result.data.resolved) mergeResolved(result.data.resolved);
         renderComparisonLists();
         if (result.ok) {
@@ -1600,9 +1923,9 @@
 
     var form = mount.querySelector('form[data-vforms-form-id], form[data-vforms-form-nav]');
     if (shouldRebuildForm(form, schema)) {
-      form = buildFormFromSchema(schema, endpoints);
-      mount.innerHTML = '';
-      mount.appendChild(form);
+      var nextForm = buildFormFromSchema(schema, endpoints);
+      replaceMountForm(mount, form, nextForm);
+      form = nextForm;
     } else if (form && schemaWantsNavigation(schema)) {
       form.setAttribute('data-vforms-form-nav', (schema.settings && schema.settings.navigation) || 'steps');
     }

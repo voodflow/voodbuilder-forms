@@ -17,6 +17,12 @@ namespace Voodflow\Vforms\Support;
  * Chrome rules set `display` on `.vforms-form-panel` / `.vforms-form-grid`,
  * which otherwise beat the UA `[hidden]{display:none}` on standalone view/embed
  * pages that lack Tailwind preflight (Filament admin includes it).
+ *
+ * Navigated steps put both `.vforms-form-panel` and `.vforms-form-grid` on the
+ * same node — panel must not win with `display:block` over the grid.
+ * View/embed also lack Tailwind utilities (`grid`, `gap-*`, `md:grid-cols-*`,
+ * `hidden`); semantic classes plus scoped utility fallbacks cover that gap
+ * without loading a remote Tailwind CDN.
  */
 final class FormChromeCss
 {
@@ -42,9 +48,21 @@ final class FormChromeCss
 }
 .vforms-form *,.vforms-form *::before,.vforms-form *::after{box-sizing:border-box}
 .vforms-form [hidden]{display:none!important}
-.vforms-form-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;margin:0;width:100%}
+.vforms-form .hidden,.vforms-form-field.is-hidden,.vforms-form-field--hidden{display:none!important}
+.vforms-form-grid,.vforms-form .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;margin:0;width:100%}
+.vforms-form .grid-cols-1{grid-template-columns:minmax(0,1fr)}
+.vforms-form .gap-0{gap:0}
+.vforms-form .gap-1\.5,.vforms-form .gap-y-1\.5{gap:.375rem}
+.vforms-form .gap-2{gap:.5rem}
+.vforms-form .gap-3,.vforms-form .gap-x-3{gap:.75rem}
+.vforms-form .gap-4{gap:1rem}
+.vforms-form .col-span-1{grid-column:span 1 / span 1}
 @media (min-width:768px){
-  .vforms-form-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .vforms-form-grid,.vforms-form .md\:grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .vforms-form .md\:col-span-2{grid-column:span 2 / span 2}
+  .vforms-form .md\:col-span-3{grid-column:span 3 / span 3}
+  .vforms-form .md\:col-span-4{grid-column:span 4 / span 4}
+  .vforms-form .md\:col-span-6{grid-column:span 6 / span 6}
 }
 .vforms-form-field{min-width:0;display:flex;flex-direction:column;align-items:stretch;width:100%}
 .vforms-form-field--full{grid-column:1 / -1}
@@ -56,7 +74,6 @@ final class FormChromeCss
   .vforms-form-field--third{grid-column:span 2 / span 2}
   .vforms-form-field--two_thirds{grid-column:span 4 / span 4}
 }
-.vforms-form-field.is-hidden,.vforms-form-field--hidden{display:none!important}
 .vforms-form-label{display:block;width:100%;margin:0 0 .35rem;font-weight:600;color:var(--vforms-text)}
 .vforms-form-req{color:#ef4444}
 .vforms-form-control{display:block;width:100%;border:1px solid var(--vforms-divider);border-radius:.5rem;background:var(--vforms-bg);padding:.55rem .75rem;font:inherit;color:inherit}
@@ -90,6 +107,10 @@ final class FormChromeCss
 .vforms-form-step__index{display:inline-flex;width:1.4rem;height:1.4rem;align-items:center;justify-content:center;border-radius:999px;background:var(--vforms-bg-muted);font-size:12px;color:var(--vforms-text-muted)}
 .vforms-form-step.is-active .vforms-form-step__index,.vforms-form-step[data-vforms-step-active="1"] .vforms-form-step__index{background:var(--vforms-brand);color:#fff}
 .vforms-form-panel{display:block;width:100%}
+.vforms-form-panel.vforms-form-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;margin:0;width:100%}
+@media (min-width:768px){
+  .vforms-form-panel.vforms-form-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
 .vforms-form-radios{display:flex;flex-direction:column;gap:.4rem;width:100%}
 .vforms-form-verify{display:flex;gap:.5rem;align-items:stretch;width:100%}
 .vforms-form-verify .vforms-form-control{flex:1;min-width:0}

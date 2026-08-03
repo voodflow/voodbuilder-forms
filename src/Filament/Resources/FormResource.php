@@ -32,6 +32,7 @@ use Voodflow\Vforms\Filament\Resources\FormResource\Pages\CreateForm;
 use Voodflow\Vforms\Filament\Resources\FormResource\Pages\EditForm;
 use Voodflow\Vforms\Filament\Resources\FormResource\Pages\FillForm;
 use Voodflow\Vforms\Filament\Resources\FormResource\Pages\ListForms;
+use Voodflow\Vforms\Filament\Resources\FormResource\RelationManagers\EmbedTokensRelationManager;
 use Voodflow\Vforms\Models\Form;
 use Voodflow\Vforms\Models\FormDataSource;
 use Voodflow\Vforms\Support\CheckTokenSuggestions;
@@ -438,7 +439,7 @@ class FormResource extends Resource
                                                 ->columnSpan(3),
                                             TextInput::make('visibility.rules_summary')
                                                 ->label(FormsLang::get('fields.visibility_rules', 'Visibility rules (JSON)'))
-                                                ->helperText(FormsLang::get('fields.visibility_rules_help', 'Optional JSON array: [{"field":"x","operator":"eq","value":"1"}]'))
+                                                ->helperText(FormsLang::get('fields.visibility_rules_help', 'Optional JSON array: [{"field":"resolved.email.meta.training_valid","operator":"is_false","value":null}] — also supports payload keys and {{tokens}}.'))
                                                 ->formatStateUsing(function (mixed $state, callable $get): string {
                                                     $rules = $get('visibility.rules');
                                                     if (is_array($rules) && $rules !== []) {
@@ -633,7 +634,7 @@ class FormResource extends Resource
                                 Section::make(FormsLang::get('sections.public_embed', 'Public pages & embed'))
                                     ->description(FormsLang::get(
                                         'sections.public_embed_help',
-                                        'Standalone HTML pages on this host. Cross-site iframe parents must be listed below. Empty allowlist = same-origin framing only. Requires Enabled + Available on public front.',
+                                        'Standalone HTML pages on this host. Cross-site iframes require an Embed token (see relation below): without a matching token + origin the embed will not load. Optional allowed_embed_origins still expands CSP frame-ancestors.',
                                     ))
                                     ->schema([
                                         TagsInput::make('schema.settings.allowed_embed_origins')
@@ -641,7 +642,7 @@ class FormResource extends Resource
                                             ->placeholder('https://partner.example')
                                             ->helperText(FormsLang::get(
                                                 'fields.allowed_embed_origins_help',
-                                                'Exact origins only (https://host[:port]). No wildcards. Parent sites cannot read session/CSRF — use an iframe, not a cross-origin JS widget.',
+                                                'Extra CSP origins (optional). Prefer creating an Embed token per partner domain for tracking and access control.',
                                             ))
                                             ->suggestions([])
                                             ->dehydrateStateUsing(fn (mixed $state): array => EmbedOriginAllowlist::normalizeList(is_array($state) ? $state : [])),
@@ -663,7 +664,15 @@ class FormResource extends Resource
 
                                                 $viewUrl = FormPublicUrls::view($probe);
                                                 $embedUrl = FormPublicUrls::embed($probe);
-                                                $iframe = FormPublicUrls::iframeSnippet($probe);
+                                                $token = $record instanceof Form
+                                                    ? $record->embedTokens()->where('enabled', true)->orderBy('name')->first()
+                                                    : null;
+                                                if ($token instanceof \Voodflow\Vforms\Models\FormEmbedToken) {
+                                                    $embedUrl = FormPublicUrls::embed($probe, $token);
+                                                    $iframe = FormPublicUrls::iframeSnippet($probe, $token);
+                                                } else {
+                                                    $iframe = FormPublicUrls::iframeSnippet($probe);
+                                                }
 
                                                 return new HtmlString(
                                                     '<div class="space-y-2 text-sm">'
@@ -677,6 +686,12 @@ class FormResource extends Resource
                                                     .e(FormsLang::get('fields.iframe_snippet_label', 'Partner iframe'))
                                                     .'</p>'
                                                     .'<pre class="whitespace-pre-wrap break-all rounded-lg bg-gray-50 p-3 text-xs dark:bg-gray-950">'.e($iframe).'</pre>'
+                                                    .'<p class="text-gray-500">'
+                                                    .e(FormsLang::get(
+                                                        'fields.embed_token_required_note',
+                                                        'Create an Embed token for each partner origin (relation “Embed tokens”). The iframe URL must include ?embed_token=… — otherwise the form will not load.',
+                                                    ))
+                                                    .'</p>'
                                                     .'<p class="text-gray-500">'
                                                     .e(FormsLang::get(
                                                         'fields.embed_samesite_note',
@@ -720,6 +735,13 @@ class FormResource extends Resource
                 DeleteAction::make(),
             ])
             ->defaultSort('name');
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            EmbedTokensRelationManager::class,
+        ];
     }
 
     public static function getPages(): array

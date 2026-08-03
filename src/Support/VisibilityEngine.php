@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Voodflow\Vforms\Support;
 
+use Illuminate\Support\Arr;
+
 /**
  * Server-side conditional visibility for fields.
  *
@@ -13,6 +15,11 @@ namespace Voodflow\Vforms\Support;
  *     logic: "and" | "or",
  *     rules: [{ field, operator, value }]
  *   }
+ *
+ * `field` may be:
+ *   - a payload key (`continue_anyway`, `student_training_needs_ack`)
+ *   - a dotted path into payload/resolved (`resolved.student.meta.training_valid`)
+ *   - a `{{token}}` resolved against the same context as checks
  *
  * Client may hide fields for UX; submit validation still ignores hidden fields
  * and never trusts client visibility flags.
@@ -106,15 +113,40 @@ final class VisibilityEngine
         $field = (string) $rule['field'];
         $operator = (string) ($rule['operator'] ?? 'eq');
         $expected = $rule['value'] ?? null;
-        $actual = $payload[$field] ?? null;
-
         $context = [
             'payload' => $payload,
             'fields' => $payload,
             'resolved' => $resolved,
         ];
+        $actual = $this->resolveActual($field, $payload, $context);
         $expected = TokenResolver::resolve($expected, $context);
 
         return Comparison::evaluate($actual, $operator, $expected);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @param  array<string, mixed>  $context
+     */
+    private function resolveActual(string $field, array $payload, array $context): mixed
+    {
+        $trimmed = trim($field);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        if (str_starts_with($trimmed, '{{')) {
+            return TokenResolver::resolve($trimmed, $context);
+        }
+
+        if (array_key_exists($trimmed, $payload)) {
+            return $payload[$trimmed];
+        }
+
+        if (str_contains($trimmed, '.')) {
+            return Arr::get($context, $trimmed);
+        }
+
+        return $payload[$trimmed] ?? null;
     }
 }

@@ -25,7 +25,7 @@ final class FieldTypeAndVisibilityTest extends TestCase
     public function test_data_source_modes_depend_on_field_type(): void
     {
         $this->assertSame(['options'], array_keys(FormFieldType::Select->dataSourceModes()));
-        $this->assertSame(['options'], array_keys(FormFieldType::Tags->dataSourceModes()));
+        $this->assertSame(['options', 'search'], array_keys(FormFieldType::Tags->dataSourceModes()));
         $this->assertSame(['lookup'], array_keys(FormFieldType::Verify->dataSourceModes()));
         $this->assertSame(['search', 'lookup'], array_keys(FormFieldType::Search->dataSourceModes()));
         $this->assertSame(['lookup', 'search'], array_keys(FormFieldType::Text->dataSourceModes()));
@@ -64,6 +64,44 @@ final class FieldTypeAndVisibilityTest extends TestCase
         $field['visibility']['mode'] = 'unless';
         $this->assertTrue($engine->isVisible($field, ['kind' => 'basic']));
         $this->assertFalse($engine->isVisible($field, ['kind' => 'other']));
+    }
+
+    public function test_visibility_resolved_training_valid_bypass_pattern(): void
+    {
+        $engine = new VisibilityEngine;
+        $field = [
+            'name' => 'continue_anyway',
+            'visibility' => [
+                'mode' => 'when',
+                'logic' => 'and',
+                'rules' => [
+                    ['field' => 'resolved.student_matricola.meta.training_valid', 'operator' => 'is_not_null', 'value' => null],
+                    ['field' => 'resolved.student_matricola.meta.training_valid', 'operator' => 'is_false', 'value' => null],
+                ],
+            ],
+        ];
+
+        // Before verify — missing meta must not show the bypass.
+        $this->assertFalse($engine->isVisible($field, [], []));
+
+        // After verify with invalid training.
+        $this->assertTrue($engine->isVisible($field, [], [
+            'student_matricola' => ['meta' => ['training_valid' => false]],
+        ]));
+
+        // After verify with valid training — hide again.
+        $this->assertFalse($engine->isVisible($field, [], [
+            'student_matricola' => ['meta' => ['training_valid' => true]],
+        ]));
+
+        // Token form of the same path.
+        $field['visibility']['rules'] = [
+            ['field' => '{{resolved.student_matricola.meta.training_valid}}', 'operator' => 'is_not_null', 'value' => null],
+            ['field' => '{{resolved.student_matricola.meta.training_valid}}', 'operator' => 'is_false', 'value' => null],
+        ];
+        $this->assertTrue($engine->isVisible($field, [], [
+            'student_matricola' => ['meta' => ['training_valid' => false]],
+        ]));
     }
 
     public function test_voodbuilder_soft_gate_does_not_throw(): void

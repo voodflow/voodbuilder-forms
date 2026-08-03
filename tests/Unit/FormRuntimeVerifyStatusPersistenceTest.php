@@ -42,5 +42,24 @@ final class FormRuntimeVerifyStatusPersistenceTest extends TestCase
             $source,
             'Verify must read tags/multi values via fieldValue, not form.elements[name].value.',
         );
+        $this->assertStringContainsString(
+            'payloadAfterFill',
+            $source,
+            'After verify meta-fill, visibility must run even when checks blocked (show Continua comunque).',
+        );
+        $this->assertStringContainsString(
+            'applyVisibility(payloadAfterFill)',
+            $source,
+        );
+        $this->assertStringContainsString(
+            'setFieldVisibility',
+            $source,
+            'Visibility must toggle semantic vforms-form-field--hidden (not only Tailwind .hidden).',
+        );
+        $this->assertStringContainsString(
+            'resolveVisibilityActual',
+            $source,
+            'Visibility rules must read resolved.* paths after verify meta-fill.',
+        );
     }
 }

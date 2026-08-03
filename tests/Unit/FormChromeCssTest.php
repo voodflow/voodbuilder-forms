@@ -12,7 +12,8 @@ use Voodflow\Vforms\Support\FormTailwind;
 /**
  * Admin Fill forms rely on semantic .vforms-* chrome when Filament has not
  * scanned FormTailwind utilities (slate/sky/gap-x-3 missing → invisible buttons).
- * Standalone view/embed lack Tailwind preflight, so chrome must honour [hidden].
+ * Standalone view/embed lack Tailwind preflight, so chrome must honour [hidden]
+ * and supply grid/gap/column utilities without a remote CDN.
  */
 final class FormChromeCssTest extends TestCase
 {
@@ -40,7 +41,21 @@ final class FormChromeCssTest extends TestCase
 
         $this->assertStringContainsString('.vforms-form [hidden]{display:none!important}', $css);
         $this->assertStringContainsString('.vforms-form-panel{display:block', $css);
-        $this->assertStringContainsString('.vforms-form-grid{display:grid', $css);
+        $this->assertStringContainsString('.vforms-form-grid', $css);
+        $this->assertStringContainsString('display:grid', $css);
+    }
+
+    public function test_style_tag_keeps_panel_grid_when_both_classes_present(): void
+    {
+        $css = FormChromeCss::styleTag();
+
+        // Steps put panel + grid on the same node; panel alone must not win with display:block.
+        $this->assertStringContainsString('.vforms-form-panel.vforms-form-grid{display:grid', $css);
+        $this->assertStringContainsString('.vforms-form-field--half{grid-column:span 3 / span 3}', $css);
+        $this->assertStringContainsString('.vforms-form .gap-4{gap:1rem}', $css);
+        $this->assertStringContainsString('.vforms-form .hidden', $css);
+        $this->assertStringContainsString('.vforms-form .md\:grid-cols-6', $css);
+        $this->assertStringContainsString('.vforms-form .md\:col-span-3', $css);
     }
 
     public function test_renderer_marks_inactive_step_panels_with_html_hidden(): void
@@ -81,5 +96,8 @@ final class FormChromeCssTest extends TestCase
         $this->assertStringContainsString("btnGhost: 'vforms-form-btn vforms-form-btn--ghost", $js);
         $this->assertStringContainsString("checkRow: 'vforms-check-row", $js);
         $this->assertStringContainsString("verifyRow: 'vforms-form-verify", $js);
+        $this->assertStringContainsString('setFieldVisibility', $js);
+        $this->assertStringContainsString("vforms-form-field--hidden", $js);
+        $this->assertStringContainsString('resolveVisibilityActual', $js);
     }
 }

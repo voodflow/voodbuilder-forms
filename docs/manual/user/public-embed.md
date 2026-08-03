@@ -24,6 +24,14 @@ Vforms can serve forms **without VoodBuilder** on the form host itself.
 
 JSON API routes (`/forms/{id}/submit`, …) use the same gate.
 
+## Layout CSS
+
+View/embed pages ship a minimal shell (no host Tailwind). The rendered form always includes scoped **`FormChromeCss`**: 6-column grid, field gaps, half-width columns, checkbox spacing, step panels, and `[hidden]` enforcement. No remote Tailwind CDN is required. Re-publish assets after package updates:
+
+```bash
+php artisan vendor:publish --tag=vforms-assets --force
+```
+
 ## Allowlist
 
 Settings → **Allowed embed origins**: list of exact origins, e.g. `https://partner.example`.

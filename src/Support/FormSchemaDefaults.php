@@ -170,6 +170,7 @@ final class FormSchemaDefaults
             /**
              * Conditional visibility (server + client). Never trusted from client alone.
              * { mode: always|when|unless, logic: and|or, rules: [{ field, operator, value }] }
+             * `field` may be a payload key, a dotted path (`resolved.x.meta.y`), or `{{token}}`.
              */
             'visibility' => [
                 'mode' => 'always',
