@@ -175,6 +175,24 @@
     return el ? el.getAttribute('content') : '';
   }
 
+  function analyticsSessionId() {
+    var key = 'vforms_session';
+    try {
+      var existing = sessionStorage.getItem(key);
+      if (existing && /^[a-zA-Z0-9_-]{8,64}$/.test(existing)) {
+        return existing;
+      }
+      var id = (window.crypto && crypto.randomUUID
+        ? crypto.randomUUID().replace(/-/g, '')
+        : (String(Date.now()) + Math.random().toString(36).slice(2)))
+        .slice(0, 32);
+      sessionStorage.setItem(key, id);
+      return id;
+    } catch (e) {
+      return String(Date.now()) + 'x';
+    }
+  }
+
   async function api(url, body) {
     var res = await fetch(url, {
       method: 'POST',
@@ -830,6 +848,8 @@
     var defaultMaxLimit = typeof lookupMeta.max_limit === 'number' ? lookupMeta.max_limit : 25;
 
     var trackingRoot = form.closest('[data-vforms-managed-form], [data-voodbuilder-managed-form], [data-vforms-form-mount], [data-voodbuilder-form-mount]') || form;
+    var sessionId = analyticsSessionId();
+    var startedTracked = false;
 
     function runtimeTrackingMeta() {
       var source = trackingRoot.getAttribute('data-vforms-source')
@@ -838,6 +858,7 @@
       var meta = {
         _page_path: window.location.pathname,
         _source: source,
+        _session: sessionId,
       };
       if (source === 'embed') {
         var token = trackingRoot.getAttribute('data-vforms-embed-token') || '';
@@ -854,6 +875,18 @@
       }
       return meta;
     }
+
+    function trackAnalytics(eventName) {
+      if (!endpoints.track) return;
+      api(endpoints.track, Object.assign({ event: eventName, session: sessionId }, runtimeTrackingMeta())).catch(function () {});
+    }
+
+    trackAnalytics('view');
+    form.addEventListener('focusin', function () {
+      if (startedTracked) return;
+      startedTracked = true;
+      trackAnalytics('start');
+    }, true);
 
     function fieldValue(name) {
       var tagsRoot = form.querySelector('[data-vforms-tags="' + name + '"]');
@@ -2135,6 +2168,9 @@
     if (!endpoints.upload && endpoints.submit) {
       endpoints.upload = String(endpoints.submit).replace(/\/submit$/, '/upload');
     }
+    if (!endpoints.track && endpoints.submit) {
+      endpoints.track = String(endpoints.submit).replace(/\/submit$/, '/track');
+    }
 
     var form = mount.querySelector('form[data-vforms-form-id], form[data-vforms-form-nav]');
     if (shouldRebuildForm(form, schema)) {
@@ -2143,6 +2179,27 @@
       form = nextForm;
     } else if (form && schemaWantsNavigation(schema)) {
       form.setAttribute('data-vforms-form-nav', (schema.settings && schema.settings.navigation) || 'steps');
+    }
+
+    if (envelope.availability && envelope.availability.ok === false) {
+      if (form) {
+        form.dataset.vformsLocked = '1';
+        form.dataset.vformsBlocked = '1';
+        var closedMsg = envelope.availability.message || 'This form is not accepting submissions.';
+        var msgEl = form.querySelector('[data-vforms-form-message]') || form.querySelector('.vforms-form-message');
+        if (msgEl) {
+          msgEl.hidden = false;
+          msgEl.textContent = closedMsg;
+          msgEl.dataset.state = 'blocked';
+        }
+        form.querySelectorAll('input, select, textarea, button').forEach(function (el) {
+          if (!el || el.getAttribute('data-vforms-honeypot') != null) return;
+          el.disabled = true;
+        });
+      } else {
+        mount.textContent = envelope.availability.message || 'Form unavailable';
+        return;
+      }
     }
 
     wireForm(form, schema, endpoints, lookupMeta);

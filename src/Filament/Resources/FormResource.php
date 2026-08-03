@@ -7,6 +7,7 @@ namespace Voodflow\Vforms\Filament\Resources;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
@@ -42,11 +43,13 @@ use Voodflow\Vforms\Support\DataSources\DataSourceManager;
 use Voodflow\Vforms\Support\EmbedOriginAllowlist;
 use Voodflow\Vforms\Support\Fields\FieldTypeRegistry;
 use Voodflow\Vforms\Support\FormAccessControl;
+use Voodflow\Vforms\Support\FormAvailability;
 use Voodflow\Vforms\Support\FormComposableArchitecture;
 use Voodflow\Vforms\Support\FormPublicUrls;
 use Voodflow\Vforms\Support\FormSchemaDefaults;
 use Voodflow\Vforms\Support\FormsLang;
 use Voodflow\Vforms\Support\FormsNavigation;
+use Voodflow\Vforms\Support\FormStudioOverview;
 use Voodflow\Vforms\Support\VoodbuilderIntegration;
 use Voodflow\Vforms\Support\VoodflowIntegration;
 
@@ -89,6 +92,14 @@ class FormResource extends Resource
                     ->persistTabInQueryString('form-tab')
                     ->columnSpanFull()
                     ->tabs([
+                        Tab::make(FormsLang::get('tabs.overview', 'Overview'))
+                            ->icon('heroicon-o-sparkles')
+                            ->schema([
+                                Placeholder::make('studio_overview')
+                                    ->hiddenLabel()
+                                    ->content(fn (?Form $record): HtmlString => FormStudioOverview::render($record))
+                                    ->columnSpanFull(),
+                            ]),
                         Tab::make(__('vforms::forms.tabs.general'))
                             ->icon('heroicon-o-adjustments-horizontal')
                             ->schema([
@@ -112,6 +123,7 @@ class FormResource extends Resource
                                         ->columnSpan(4),
                                     Toggle::make('enabled')
                                         ->label(__('vforms::forms.fields.enabled'))
+                                        ->helperText(FormsLang::get('fields.enabled_help', 'Form is active and accepting submissions.'))
                                         ->default(true)
                                         ->inline(false)
                                         ->columnSpan(2),
@@ -226,7 +238,11 @@ class FormResource extends Resource
                                                     }
                                                 })
                                                 ->columnSpan(2),
-                                            Toggle::make('required')->inline(false)->columnSpan(2),
+                                            Toggle::make('required')
+                                                ->label(FormsLang::get('fields.required', 'Required'))
+                                                ->helperText(FormsLang::get('fields.required_help', 'Users must fill this field'))
+                                                ->inline(false)
+                                                ->columnSpan(2),
                                             Toggle::make('dynamic_enabled')
                                                 ->label(FormsLang::get('fields.dynamic', 'Dynamic'))
                                                 ->helperText(FormsLang::get('fields.dynamic_help', 'Data source, autofill map, and conditional visibility.'))
@@ -257,6 +273,29 @@ class FormResource extends Resource
                                                 })
                                                 ->visible(fn (callable $get): bool => $get('type') !== 'verify')
                                                 ->columnSpan(2),
+                                            Toggle::make('unique')
+                                                ->label(FormsLang::get('fields.unique', 'Unique values only'))
+                                                ->helperText(FormsLang::get('fields.unique_help', 'Prevent duplicate submissions with the same value for this field'))
+                                                ->inline(false)
+                                                ->default(false)
+                                                ->visible(fn (Get $get): bool => self::fieldSupportsOptionalValidation($get('type')))
+                                                ->columnSpan(3),
+                                            TextInput::make('min_length')
+                                                ->label(FormsLang::get('fields.min_length', 'Minimum length'))
+                                                ->helperText(FormsLang::get('fields.min_length_help', 'Minimum number of characters'))
+                                                ->numeric()
+                                                ->minValue(1)
+                                                ->placeholder('e.g. 3')
+                                                ->visible(fn (Get $get): bool => self::fieldSupportsOptionalValidation($get('type')))
+                                                ->columnSpan(3),
+                                            TextInput::make('max_length')
+                                                ->label(FormsLang::get('fields.max_length', 'Maximum length'))
+                                                ->helperText(FormsLang::get('fields.max_length_help', 'Maximum number of characters'))
+                                                ->numeric()
+                                                ->minValue(1)
+                                                ->placeholder('e.g. 255')
+                                                ->visible(fn (Get $get): bool => self::fieldSupportsOptionalValidation($get('type')))
+                                                ->columnSpan(3),
                                             Select::make('data_source')
                                                 ->label('Data source')
                                                 ->options(fn (): array => FormDataSource::query()->orderBy('name')->pluck('name', 'slug')->all())
@@ -594,6 +633,71 @@ class FormResource extends Resource
                         Tab::make(FormsLang::get('tabs.access', 'Access'))
                             ->icon('heroicon-o-shield-check')
                             ->schema([
+                                Section::make(FormsLang::get('sections.share_access', 'Share & Access'))
+                                    ->description(FormsLang::get(
+                                        'sections.share_access_help',
+                                        'Configure form availability, submission rules, and the public URL.',
+                                    ))
+                                    ->schema([
+                                        Grid::make(12)->schema([
+                                            Toggle::make('enabled')
+                                                ->label(FormsLang::get('fields.enabled', 'Active'))
+                                                ->helperText(FormsLang::get('fields.enabled_help', 'Form is active and accepting submissions.'))
+                                                ->inline(false)
+                                                ->columnSpan(3),
+                                            Toggle::make('schema.settings.availability.one_per_person')
+                                                ->label(FormsLang::get('fields.one_per_person', 'One per person'))
+                                                ->helperText(FormsLang::get('fields.one_per_person_help', 'When enabled, each signed-in person can only submit once.'))
+                                                ->inline(false)
+                                                ->default(false)
+                                                ->columnSpan(3),
+                                            DateTimePicker::make('schema.settings.availability.starts_at')
+                                                ->label(FormsLang::get('fields.starts_at', 'Start date'))
+                                                ->helperText(FormsLang::get('fields.starts_at_help', 'When form opens (optional).'))
+                                                ->seconds(false)
+                                                ->native(false)
+                                                ->columnSpan(3),
+                                            DateTimePicker::make('schema.settings.availability.ends_at')
+                                                ->label(FormsLang::get('fields.ends_at', 'End date'))
+                                                ->helperText(FormsLang::get('fields.ends_at_help', 'When form closes (optional).'))
+                                                ->seconds(false)
+                                                ->native(false)
+                                                ->columnSpan(3),
+                                            TextInput::make('schema.settings.availability.max_submissions')
+                                                ->label(FormsLang::get('fields.max_submissions', 'Total capacity'))
+                                                ->helperText(FormsLang::get('fields.max_submissions_help', 'Maximum total submissions across all users (blank = unlimited).'))
+                                                ->numeric()
+                                                ->minValue(1)
+                                                ->columnSpan(4),
+                                            Placeholder::make('share_form_url')
+                                                ->label(FormsLang::get('fields.form_url', 'Form URL'))
+                                                ->content(function (Get $get, ?Form $record): HtmlString {
+                                                    $slug = trim((string) ($get('slug') ?: $record?->slug ?: ''));
+                                                    if ($slug === '') {
+                                                        return new HtmlString(
+                                                            '<p class="text-sm text-gray-500">'
+                                                            .e(FormsLang::get('fields.form_url_need_slug', 'Save a slug to see the public form URL.'))
+                                                            .'</p>'
+                                                        );
+                                                    }
+
+                                                    $probe = $record instanceof Form ? $record : new Form;
+                                                    $probe->slug = $slug;
+                                                    $probe->name = (string) ($get('name') ?: $record?->name ?: 'Form');
+                                                    $viewUrl = FormPublicUrls::view($probe);
+
+                                                    return new HtmlString(
+                                                        '<div class="flex flex-wrap items-center gap-3 text-sm">'
+                                                        .'<code class="break-all rounded-lg bg-gray-50 px-3 py-2 font-mono text-xs dark:bg-gray-950">'.e($viewUrl).'</code>'
+                                                        .'<a class="font-medium text-primary-600 hover:underline dark:text-primary-400" href="'.e($viewUrl).'" target="_blank" rel="noopener noreferrer">'
+                                                        .e(FormsLang::get('fields.open_form', 'Open form →'))
+                                                        .'</a>'
+                                                        .'</div>'
+                                                    );
+                                                })
+                                                ->columnSpanFull(),
+                                        ]),
+                                    ]),
                                 Section::make(FormsLang::get('sections.access', 'Who can fill & manage'))
                                     ->description(FormsLang::get(
                                         'sections.access_help',
@@ -890,6 +994,37 @@ class FormResource extends Resource
             is_array($data['schema'] ?? null) ? $data['schema'] : [],
         );
 
+        $availability = is_array($data['schema']['settings']['availability'] ?? null)
+            ? $data['schema']['settings']['availability']
+            : [];
+        $data['schema']['settings']['availability'] = array_merge(FormAvailability::defaults(), [
+            'one_per_person' => (bool) ($availability['one_per_person'] ?? false),
+            'starts_at' => filled($availability['starts_at'] ?? null)
+                ? (string) $availability['starts_at']
+                : null,
+            'ends_at' => filled($availability['ends_at'] ?? null)
+                ? (string) $availability['ends_at']
+                : null,
+            'max_submissions' => is_numeric($availability['max_submissions'] ?? null) && (int) $availability['max_submissions'] > 0
+                ? (int) $availability['max_submissions']
+                : null,
+        ]);
+
+        $fields = $data['schema']['fields'] ?? [];
+        if (is_array($fields)) {
+            foreach ($fields as $i => $field) {
+                if (! is_array($field)) {
+                    continue;
+                }
+
+                $data['schema']['fields'][$i]['unique'] = (bool) ($field['unique'] ?? false);
+                $min = $field['min_length'] ?? null;
+                $max = $field['max_length'] ?? null;
+                $data['schema']['fields'][$i]['min_length'] = is_numeric($min) && (int) $min > 0 ? (int) $min : null;
+                $data['schema']['fields'][$i]['max_length'] = is_numeric($max) && (int) $max > 0 ? (int) $max : null;
+            }
+        }
+
         $checks = $data['schema']['checks'] ?? [];
         if (is_array($checks)) {
             foreach ($checks as $i => $check) {
@@ -927,5 +1062,13 @@ class FormResource extends Resource
         }
 
         return $data;
+    }
+
+    public static function fieldSupportsOptionalValidation(mixed $type): bool
+    {
+        return in_array((string) $type, [
+            'text', 'email', 'textarea', 'password', 'url', 'tel', 'phone',
+            'search', 'number', 'verify', 'select', 'radio',
+        ], true);
     }
 }

@@ -16,6 +16,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\HtmlString;
 use Voodflow\Vforms\Enums\SubmissionSource;
 use Voodflow\Vforms\Enums\SubmissionStatus;
 use Voodflow\Vforms\Filament\Resources\FormSubmissionResource\Pages\ListFormSubmissions;
@@ -23,6 +24,7 @@ use Voodflow\Vforms\Filament\Resources\FormSubmissionResource\Pages\ViewFormSubm
 use Voodflow\Vforms\Models\FormSubmission;
 use Voodflow\Vforms\Support\FormsLang;
 use Voodflow\Vforms\Support\FormsNavigation;
+use Voodflow\Vforms\Support\FormSubmissionPresenter;
 
 class FormSubmissionResource extends Resource
 {
@@ -62,44 +64,61 @@ class FormSubmissionResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make()->schema([
-                TextEntry::make('form.name')->label(FormsLang::get('fields.form', 'Form')),
-                TextEntry::make('status')->badge(),
-                TextEntry::make('source')
-                    ->label(FormsLang::get('fields.source', 'Source'))
-                    ->formatStateUsing(fn (?SubmissionSource $state): string => $state?->label() ?? '—')
-                    ->badge(),
-                TextEntry::make('embedToken.token')
-                    ->label(FormsLang::get('fields.embed_token', 'Embed token'))
-                    ->formatStateUsing(fn (?string $state, FormSubmission $record): string => $record->embedToken?->maskedToken() ?: '—')
-                    ->placeholder('—')
-                    ->fontFamily('mono'),
-                TextEntry::make('embedToken.name')
-                    ->label(FormsLang::get('embed_tokens.fields.name', 'Label'))
-                    ->placeholder('—'),
-                TextEntry::make('embed_origin')
-                    ->label(FormsLang::get('fields.embed_url', 'Embed URL'))
-                    ->placeholder('—'),
-                TextEntry::make('user.name')
-                    ->label(FormsLang::get('fields.submitted_by', 'Submitted by'))
-                    ->placeholder('—'),
-                TextEntry::make('user_id')
-                    ->label(FormsLang::get('fields.user_id', 'User ID'))
-                    ->placeholder('—')
-                    ->visible(fn (?FormSubmission $record): bool => filled($record?->user_id)),
-                TextEntry::make('created_at')->dateTime(),
-                TextEntry::make('page_path'),
-                TextEntry::make('locale')->placeholder('—'),
-                TextEntry::make('payload')
-                    ->formatStateUsing(fn ($state): string => json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) ?: '')
-                    ->columnSpanFull(),
-                TextEntry::make('resolved')
-                    ->formatStateUsing(fn ($state): string => json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) ?: '')
-                    ->columnSpanFull(),
-                TextEntry::make('check_log')
-                    ->formatStateUsing(fn ($state): string => json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) ?: '')
-                    ->columnSpanFull(),
-            ]),
+            Section::make(FormsLang::get('submissions.meta', 'Submission'))
+                ->schema([
+                    TextEntry::make('form.name')->label(FormsLang::get('fields.form', 'Form')),
+                    TextEntry::make('status')->badge(),
+                    TextEntry::make('source')
+                        ->label(FormsLang::get('fields.source', 'Source'))
+                        ->formatStateUsing(fn (?SubmissionSource $state): string => $state?->label() ?? '—')
+                        ->badge(),
+                    TextEntry::make('user.name')
+                        ->label(FormsLang::get('fields.submitted_by', 'Submitted by'))
+                        ->placeholder(FormsLang::get('submissions.anonymous', 'Anonymous')),
+                    TextEntry::make('created_at')
+                        ->label(FormsLang::get('fields.submitted_at', 'Submitted at'))
+                        ->dateTime(),
+                    TextEntry::make('page_path')
+                        ->placeholder('—')
+                        ->toggleable(),
+                    TextEntry::make('locale')->placeholder('—'),
+                    TextEntry::make('embedToken.token')
+                        ->label(FormsLang::get('fields.embed_token', 'Embed token'))
+                        ->formatStateUsing(fn (?string $state, FormSubmission $record): string => $record->embedToken?->maskedToken() ?: '—')
+                        ->placeholder('—')
+                        ->fontFamily('mono')
+                        ->visible(fn (?FormSubmission $record): bool => filled($record?->embed_token_id)),
+                    TextEntry::make('embed_origin')
+                        ->label(FormsLang::get('fields.embed_url', 'Embed URL'))
+                        ->placeholder('—')
+                        ->visible(fn (?FormSubmission $record): bool => filled($record?->embed_origin)),
+                ])
+                ->columns(2),
+            Section::make(FormsLang::get('submissions.answers', 'Answers'))
+                ->schema([
+                    TextEntry::make('answers_view')
+                        ->hiddenLabel()
+                        ->state(fn (FormSubmission $record): HtmlString => new HtmlString(
+                            view('vforms::filament.submission-answers', [
+                                'sections' => FormSubmissionPresenter::sections($record),
+                            ])->render()
+                        ))
+                        ->html()
+                        ->columnSpanFull(),
+                ]),
+            Section::make(FormsLang::get('submissions.technical', 'Technical details'))
+                ->collapsed()
+                ->schema([
+                    TextEntry::make('payload')
+                        ->formatStateUsing(fn ($state): string => json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) ?: '')
+                        ->columnSpanFull(),
+                    TextEntry::make('resolved')
+                        ->formatStateUsing(fn ($state): string => json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) ?: '')
+                        ->columnSpanFull(),
+                    TextEntry::make('check_log')
+                        ->formatStateUsing(fn ($state): string => json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) ?: '')
+                        ->columnSpanFull(),
+                ]),
         ]);
     }
 
@@ -127,12 +146,15 @@ class FormSubmissionResource extends Resource
                     ->toggleable(),
                 TextColumn::make('user.name')
                     ->label(FormsLang::get('fields.submitted_by', 'Submitted by'))
-                    ->placeholder('—')
+                    ->placeholder(FormsLang::get('submissions.anonymous', 'Anonymous'))
                     ->toggleable()
                     ->searchable(),
                 TextColumn::make('page_path')->toggleable(),
                 TextColumn::make('locale')->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('created_at')->dateTime()->sortable(),
+                TextColumn::make('created_at')
+                    ->label(FormsLang::get('fields.submitted_at', 'Submitted at'))
+                    ->dateTime()
+                    ->sortable(),
             ])
             ->filters([
                 SelectFilter::make('form_id')

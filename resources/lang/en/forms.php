@@ -59,6 +59,7 @@ return [
 
     'tabs' => [
         'general' => 'General',
+        'overview' => 'Overview',
         'steps' => 'Steps / tabs',
         'fields' => 'Fields',
         'checks' => 'Checks / gates',
@@ -91,6 +92,27 @@ return [
         'slug' => 'Slug',
         'description' => 'Description',
         'enabled' => 'Enabled',
+        'enabled_help' => 'Form is active and accepting submissions.',
+        'one_per_person' => 'One per person',
+        'one_per_person_help' => 'When enabled, each signed-in person can only submit once.',
+        'starts_at' => 'Start date',
+        'starts_at_help' => 'When form opens (optional).',
+        'ends_at' => 'End date',
+        'ends_at_help' => 'When form closes (optional).',
+        'max_submissions' => 'Total capacity',
+        'max_submissions_help' => 'Maximum total submissions across all users (blank = unlimited).',
+        'form_url' => 'Form URL',
+        'form_url_need_slug' => 'Save a slug to see the public form URL.',
+        'open_form' => 'Open form →',
+        'required' => 'Required',
+        'required_help' => 'Users must fill this field',
+        'unique' => 'Unique values only',
+        'unique_help' => 'Prevent duplicate submissions with the same value for this field',
+        'min_length' => 'Minimum length',
+        'min_length_help' => 'Minimum number of characters',
+        'max_length' => 'Maximum length',
+        'max_length_help' => 'Maximum number of characters',
+        'submitted_at' => 'Submitted at',
         'workflow_id' => 'Workflow ID',
         'workflow_id_help' => 'Optional Voodflow workflow UUID. Prefer listening to FormSubmitted for multi-workflow setups.',
         'fields' => 'Fields',
@@ -188,6 +210,8 @@ return [
     ],
 
     'sections' => [
+        'share_access' => 'Share & Access',
+        'share_access_help' => 'Configure form availability, submission rules, and the public URL.',
         'public_embed' => 'Public pages & embed',
         'public_embed_help' => 'Standalone HTML on this host. Cross-site iframes require an Embed token (see relation below): without a matching token + origin the embed will not load. Optional allowed_embed_origins still expands CSP frame-ancestors.',
         'access' => 'Who can fill & manage',
@@ -236,6 +260,46 @@ return [
         'title' => 'Fill forms',
         'hint' => 'Forms marked “Fillable in admin”. Same lookups, checks and events as the front.',
         'open' => 'Fill',
+    ],
+
+    'overview' => [
+        'details' => 'Details',
+        'analytics' => 'Analytics',
+        'structure' => 'Structure map',
+        'structure_help' => 'A live blueprint of steps and fields — edit on the Fields / Steps tabs.',
+        'save_first' => 'Save the form once to unlock the studio overview and live analytics.',
+        'active' => 'Active',
+        'inactive' => 'Inactive',
+        'no_start' => 'No start date',
+        'no_end' => 'No end date',
+        'starts_at' => 'Starts at',
+        'ends_at' => 'Ends at',
+        'views' => 'Views',
+        'starts' => 'Starts',
+        'submissions' => 'Submissions',
+        'completion_rate' => 'Completion rate',
+        'avg_time' => 'Avg. time to complete',
+        'no_fields' => 'No fields yet — add some on the Fields tab.',
+        'main' => 'Main',
+    ],
+
+    'availability' => [
+        'not_started' => 'This form is not open yet.',
+        'ended' => 'This form is no longer accepting submissions.',
+        'capacity' => 'This form has reached its submission limit.',
+        'one_per_person' => 'You have already submitted this form.',
+        'one_per_person_login' => 'Sign in to submit this form (one submission per person).',
+    ],
+
+    'submissions' => [
+        'meta' => 'Submission',
+        'answers' => 'Answers',
+        'technical' => 'Technical details',
+        'anonymous' => 'Anonymous',
+    ],
+
+    'validation' => [
+        'unique_field' => 'This value has already been submitted.',
     ],
 
     'editor' => [

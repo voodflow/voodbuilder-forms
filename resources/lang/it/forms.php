@@ -59,6 +59,7 @@ return [
 
     'tabs' => [
         'general' => 'Generale',
+        'overview' => 'Panoramica',
         'steps' => 'Steps / tab',
         'fields' => 'Campi',
         'checks' => 'Controlli / gate',
@@ -91,6 +92,27 @@ return [
         'slug' => 'Slug',
         'description' => 'Descrizione',
         'enabled' => 'Abilitato',
+        'enabled_help' => 'Il form è attivo e accetta invii.',
+        'one_per_person' => 'Uno per persona',
+        'one_per_person_help' => 'Se attivo, ogni utente autenticato può inviare una sola volta.',
+        'starts_at' => 'Data inizio',
+        'starts_at_help' => 'Quando il form si apre (opzionale).',
+        'ends_at' => 'Data fine',
+        'ends_at_help' => 'Quando il form si chiude (opzionale).',
+        'max_submissions' => 'Capienza totale',
+        'max_submissions_help' => 'Massimo di invii totali (vuoto = illimitato).',
+        'form_url' => 'URL del form',
+        'form_url_need_slug' => 'Salva uno slug per vedere l’URL pubblico.',
+        'open_form' => 'Apri form →',
+        'required' => 'Obbligatorio',
+        'required_help' => 'Gli utenti devono compilare questo campo',
+        'unique' => 'Solo valori unici',
+        'unique_help' => 'Impedisce invii duplicati con lo stesso valore per questo campo',
+        'min_length' => 'Lunghezza minima',
+        'min_length_help' => 'Numero minimo di caratteri',
+        'max_length' => 'Lunghezza massima',
+        'max_length_help' => 'Numero massimo di caratteri',
+        'submitted_at' => 'Inviato il',
         'workflow_id' => 'ID workflow',
         'workflow_id_help' => 'UUID workflow Voodflow opzionale. Per più workflow preferisci l\'evento FormSubmitted.',
         'fields' => 'Campi',
@@ -173,6 +195,8 @@ return [
     ],
 
     'sections' => [
+        'share_access' => 'Condivisione e accesso',
+        'share_access_help' => 'Configura disponibilità, regole di invio e URL pubblico.',
         'public_embed' => 'Pagine pubbliche e embed',
         'public_embed_help' => 'HTML standalone su questo host. Gli iframe cross-site richiedono un token embed (relazione sotto): senza token + origine corrispondente l’embed non si carica. allowed_embed_origins resta opzionale per ampliare CSP.',
         'access' => 'Chi può compilare e gestire',
@@ -221,6 +245,46 @@ return [
         'title' => 'Compila form',
         'hint' => 'Form con “Compilabile in admin”. Stessi lookup, check ed eventi del front.',
         'open' => 'Compila',
+    ],
+
+    'overview' => [
+        'details' => 'Dettagli',
+        'analytics' => 'Analitiche',
+        'structure' => 'Mappa struttura',
+        'structure_help' => 'Blueprint live di step e campi — modifica nelle tab Campi / Steps.',
+        'save_first' => 'Salva il form una volta per sbloccare la panoramica studio e le analitiche.',
+        'active' => 'Attivo',
+        'inactive' => 'Inattivo',
+        'no_start' => 'Nessuna data di inizio',
+        'no_end' => 'Nessuna data di fine',
+        'starts_at' => 'Inizia il',
+        'ends_at' => 'Termina il',
+        'views' => 'Visualizzazioni',
+        'starts' => 'Avvii',
+        'submissions' => 'Invii',
+        'completion_rate' => 'Tasso di completamento',
+        'avg_time' => 'Tempo medio di completamento',
+        'no_fields' => 'Nessun campo ancora — aggiungine nella tab Campi.',
+        'main' => 'Principale',
+    ],
+
+    'availability' => [
+        'not_started' => 'Questo form non è ancora aperto.',
+        'ended' => 'Questo form non accetta più invii.',
+        'capacity' => 'Questo form ha raggiunto il limite di invii.',
+        'one_per_person' => 'Hai già inviato questo form.',
+        'one_per_person_login' => 'Accedi per inviare questo form (un invio per persona).',
+    ],
+
+    'submissions' => [
+        'meta' => 'Invio',
+        'answers' => 'Risposte',
+        'technical' => 'Dettagli tecnici',
+        'anonymous' => 'Anonimo',
+    ],
+
+    'validation' => [
+        'unique_field' => 'Questo valore è già stato inviato.',
     ],
 
     'editor' => [

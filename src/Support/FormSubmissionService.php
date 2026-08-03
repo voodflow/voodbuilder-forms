@@ -71,6 +71,8 @@ final class FormSubmissionService
             $input['source'],
             $input['_embed_token'],
             $input['embed_token'],
+            $input['_session'],
+            $input['session'],
         );
 
         // Whitelist schema fields first (no visibility). Enrich so conditional
@@ -80,10 +82,29 @@ final class FormSubmissionService
         $candidate = $this->knownFieldsInput($form, $input);
         $resolved = $this->enrichResolved($form, $candidate);
 
+        $user = $meta['user'] ?? null;
+        if (! $user instanceof \Illuminate\Contracts\Auth\Authenticatable) {
+            $user = auth()->user();
+        }
+        $availability = FormAvailability::assertCanSubmit($form, $user);
+        if (! $availability['ok']) {
+            $this->analytics->track($form, 'submit_failed', null, $this->analyticsPayload($meta, ['reason' => 'availability']), $meta);
+
+            return [
+                'ok' => false,
+                'blocked' => true,
+                'submission' => null,
+                'resolved' => $resolved,
+                'check_log' => [],
+                'message' => $availability['message'],
+                'errors' => ['_form' => [$availability['message']]],
+            ];
+        }
+
         try {
             $payload = $this->validate($form, $candidate, $resolved);
         } catch (ValidationException $e) {
-            $this->analytics->track($form, 'submit_failed', null, ['reason' => 'validation'], $meta);
+            $this->analytics->track($form, 'submit_failed', null, $this->analyticsPayload($meta, ['reason' => 'validation']), $meta);
 
             return [
                 'ok' => false,
@@ -111,7 +132,7 @@ final class FormSubmissionService
             if ($form->storeSubmissions()) {
                 $submission = $this->store($form, $payload, $resolved, $checkResult['log'], SubmissionStatus::Blocked, $meta);
             }
-            $this->analytics->track($form, 'submit_blocked', $submission, [], $meta);
+            $this->analytics->track($form, 'submit_blocked', $submission, $this->analyticsPayload($meta), $meta);
 
             return [
                 'ok' => false,
@@ -134,9 +155,9 @@ final class FormSubmissionService
         }
 
         $this->notifications->dispatch($form, $submission, $payload, $resolved);
-        $this->analytics->track($form, 'submit_ok', $submission, [
+        $this->analytics->track($form, 'submit_ok', $submission, $this->analyticsPayload($meta, [
             'submission_number' => $submission?->submission_number,
-        ], $meta);
+        ]), $meta);
 
         return [
             'ok' => true,
@@ -224,6 +245,14 @@ final class FormSubmissionService
                 ], true);
             }));
 
+            // Convenience flags from admin UI → Laravel rules.
+            if (is_numeric($field['min_length'] ?? null) && (int) $field['min_length'] > 0) {
+                $fieldRules[] = 'min:'.(int) $field['min_length'];
+            }
+            if (is_numeric($field['max_length'] ?? null) && (int) $field['max_length'] > 0) {
+                $fieldRules[] = 'max:'.(int) $field['max_length'];
+            }
+
             $isTags = $type === FormFieldType::Tags;
             $isCheckbox = $type === FormFieldType::Checkbox;
 
@@ -265,6 +294,27 @@ final class FormSubmissionService
                 $fieldRules[] = 'nullable';
                 $fieldRules[] = 'string';
                 $fieldRules[] = 'max:10000';
+            }
+
+            if (($field['unique'] ?? false) === true) {
+                $fieldRules[] = function (string $attribute, mixed $value, \Closure $fail) use ($form): void {
+                    if ($value === null || $value === '') {
+                        return;
+                    }
+
+                    $exists = FormSubmission::query()
+                        ->where('form_id', $form->getKey())
+                        ->where('status', SubmissionStatus::Passed->value)
+                        ->where("payload->{$attribute}", $value)
+                        ->exists();
+
+                    if ($exists) {
+                        $fail(FormsLang::get(
+                            'validation.unique_field',
+                            'This value has already been submitted.',
+                        ));
+                    }
+                };
             }
 
             $rules[$name] = $fieldRules;
@@ -458,6 +508,20 @@ final class FormSubmissionService
 
             return $submission;
         });
+    }
+
+    /**
+     * @param  array<string, mixed>  $meta
+     * @param  array<string, mixed>  $extra
+     * @return array<string, mixed>
+     */
+    private function analyticsPayload(array $meta, array $extra = []): array
+    {
+        if (isset($meta['session']) && is_string($meta['session']) && $meta['session'] !== '') {
+            $extra['session'] = $meta['session'];
+        }
+
+        return $extra;
     }
 
     /**

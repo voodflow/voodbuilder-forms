@@ -117,6 +117,12 @@ final class FormSchemaDefaults
              */
             'access' => FormAccessControl::defaults(),
             /**
+             * Schedule, capacity, and one-submission-per-person (Share & Access).
+             *
+             * @see FormAvailability
+             */
+            'availability' => FormAvailability::defaults(),
+            /**
              * Origins allowed to iframe /forms/{slug}/embed (and /view).
              * Empty = same-origin framing only (CSP frame-ancestors 'self').
              * Entries must be absolute http(s) origins (scheme + host [+ port]).
@@ -158,6 +164,14 @@ final class FormSchemaDefaults
             /** Matches schema.steps[].id when navigation is steps/tabs. */
             'step' => null,
             'required' => false,
+            /**
+             * Optional convenience flags (merged into validation[] on save).
+             * unique — no other passed submission may reuse this field value.
+             * min_length / max_length — character bounds for text-like fields.
+             */
+            'unique' => false,
+            'min_length' => null,
+            'max_length' => null,
             'default' => null,
             /** static options when no data_source (select / radio) */
             'options' => [],

@@ -202,6 +202,9 @@ class VformsServiceProvider extends PackageServiceProvider
 
                 Route::get('{form}', [FormRuntimeController::class, 'schema'])->name('schema');
                 Route::post('{form}/submit', [FormRuntimeController::class, 'submit'])->name('submit');
+                Route::post('{form}/track', [FormRuntimeController::class, 'track'])
+                    ->middleware('throttle:'.config('vforms.runtime.lookup_throttle', '60,1'))
+                    ->name('track');
                 Route::post('{form}/lookup', [FormRuntimeController::class, 'lookup'])
                     ->middleware('throttle:'.config('vforms.runtime.lookup_throttle', '60,1'))
                     ->name('lookup');
@@ -228,6 +231,9 @@ class VformsServiceProvider extends PackageServiceProvider
             ->group(function (): void {
                 Route::get('{form}', [FormRuntimeController::class, 'schema'])->name('schema');
                 Route::post('{form}/submit', [FormRuntimeController::class, 'submit'])->name('submit');
+                Route::post('{form}/track', [FormRuntimeController::class, 'track'])
+                    ->middleware('throttle:'.config('vforms.runtime.lookup_throttle', '60,1'))
+                    ->name('track');
                 Route::post('{form}/lookup', [FormRuntimeController::class, 'lookup'])
                     ->middleware('throttle:'.config('vforms.runtime.lookup_throttle', '60,1'))
                     ->name('lookup');

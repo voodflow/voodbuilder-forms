@@ -9,10 +9,12 @@ use Illuminate\Http\Request;
 use Voodflow\Vforms\Enums\CheckTrigger;
 use Voodflow\Vforms\Events\FormActionTriggered;
 use Voodflow\Vforms\Models\Form;
+use Voodflow\Vforms\Support\AnalyticsTracker;
 use Voodflow\Vforms\Support\CheckEngine;
 use Voodflow\Vforms\Support\DataSources\DataSourceManager;
 use Voodflow\Vforms\Support\FormAccess;
 use Voodflow\Vforms\Support\FormAccessControl;
+use Voodflow\Vforms\Support\FormAvailability;
 use Voodflow\Vforms\Support\FormPublicLocale;
 use Voodflow\Vforms\Support\FormRuntimeErrors;
 use Voodflow\Vforms\Support\FormSubmissionService;
@@ -36,6 +38,7 @@ final class FormRuntimeController
 
         $schema = RuntimeSecurity::publicSchema($form->normalizedSchema());
         $schema['ui'] = FormPublicLocale::uiStrings();
+        $availability = FormAvailability::inspect($form, $request->user());
 
         return response()->json([
             'id' => $form->getKey(),
@@ -43,6 +46,11 @@ final class FormRuntimeController
             'name' => $form->name,
             'schema' => $schema,
             'endpoints' => $this->endpoints($request, $form),
+            'availability' => [
+                'ok' => $availability['ok'],
+                'reason' => $availability['reason'],
+                'message' => $availability['message'],
+            ],
             'voodflow' => VoodflowIntegration::enabled(),
             'locale' => app()->getLocale(),
             'meta' => [
@@ -50,6 +58,27 @@ final class FormRuntimeController
                 'max_limit' => (int) config('vforms.data_sources.max_limit', 25),
             ],
         ]);
+    }
+
+    public function track(Request $request, Form $form, AnalyticsTracker $analytics): JsonResponse
+    {
+        RuntimeSecurity::assertSameOrigin($request);
+        $this->authorizeForm($request, $form);
+
+        $event = (string) $request->input('event', '');
+        if (! in_array($event, ['view', 'start'], true)) {
+            return response()->json(['ok' => false, 'message' => 'Invalid event.'], 422);
+        }
+
+        $session = $this->sanitizeSession($request->input('session') ?? $request->input('_session'));
+        $payload = [];
+        if ($session !== null) {
+            $payload['session'] = $session;
+        }
+
+        $analytics->track($form, $event, null, $payload, $this->meta($request, $form));
+
+        return response()->json(['ok' => true]);
     }
 
     public function submit(Request $request, Form $form, FormSubmissionService $service): JsonResponse
@@ -457,6 +486,7 @@ final class FormRuntimeController
                 'action' => url($prefix.'/'.$id.'/action'),
                 'upload' => url($prefix.'/'.$id.'/upload'),
                 'verify' => url($prefix.'/'.$id.'/verify'),
+                'track' => url($prefix.'/'.$id.'/track'),
                 'schema' => url($prefix.'/'.$id),
             ];
         }
@@ -470,6 +500,7 @@ final class FormRuntimeController
             'action' => url($prefix.'/'.$id.'/action'),
             'upload' => url($prefix.'/'.$id.'/upload'),
             'verify' => url($prefix.'/'.$id.'/verify'),
+            'track' => url($prefix.'/'.$id.'/track'),
             'schema' => url($prefix.'/'.$id),
         ];
     }
@@ -481,6 +512,9 @@ final class FormRuntimeController
     {
         $mode = (string) $request->attributes->get('vforms_mode', 'public');
         $resolved = SubmissionSourceResolver::resolve($request, $form);
+        $session = $this->sanitizeSession(
+            $request->input('_session') ?? $request->input('session'),
+        );
 
         return [
             'locale' => $request->getLocale(),
@@ -489,11 +523,22 @@ final class FormRuntimeController
             'user_agent' => (string) $request->userAgent(),
             'channel' => $mode === 'admin' ? 'admin' : 'public',
             'user_id' => $request->user()?->getAuthIdentifier(),
+            'user' => $request->user(),
+            'session' => $session,
             'source' => $resolved['source']->value,
             'embed_token' => $resolved['embed_token'],
             'embed_token_id' => $resolved['embed_token']?->getKey(),
             'embed_origin' => $resolved['embed_origin'],
         ];
+    }
+
+    private function sanitizeSession(mixed $raw): ?string
+    {
+        if (! is_string($raw) || ! preg_match('/^[a-zA-Z0-9_-]{8,64}$/', $raw)) {
+            return null;
+        }
+
+        return $raw;
     }
 
     /**
