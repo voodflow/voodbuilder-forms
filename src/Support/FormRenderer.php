@@ -253,11 +253,14 @@ final class FormRenderer
             ? '<p class="'.FormTailwind::HELP.'">'.e($help).'</p>'
             : '';
 
-        $statusHtml = $type === 'verify'
+        $tagsVerifyLabel = $type === 'tags' ? trim((string) ($field['verify_label'] ?? '')) : '';
+        $hasVerifyStatus = $type === 'verify' || $tagsVerifyLabel !== '';
+
+        $statusHtml = $hasVerifyStatus
             ? '<p class="'.FormTailwind::VERIFY_STATUS.'" data-vforms-verify-status="'.$safeName.'" hidden></p>'
             : '';
 
-        $errorHtml = in_array($type, ['heading', 'html', 'hidden', 'verify'], true)
+        $errorHtml = in_array($type, ['heading', 'html', 'hidden', 'verify'], true) || $tagsVerifyLabel !== ''
             ? ''
             : '<p class="'.FormTailwind::FIELD_ERROR.'" data-vforms-field-error="'.$safeName.'" hidden></p>';
 
@@ -401,7 +404,19 @@ final class FormRenderer
         $html .= '<div class="'.FormTailwind::TAGS_VALUES.'" data-vforms-tags-values></div>';
         $html .= '</div>';
 
-        return $html;
+        $verifyLabel = trim((string) ($field['verify_label'] ?? ''));
+        if ($verifyLabel === '') {
+            return $html;
+        }
+
+        $runChecks = ($field['verify_run_checks'] ?? true) ? '1' : '0';
+
+        return '<div class="'.FormTailwind::VERIFY_ROW.'">'
+            .'<div class="min-w-0 flex-1">'.$html.'</div>'
+            .'<button type="button" class="'.FormTailwind::BTN_GHOST.' shrink-0 whitespace-nowrap self-end" data-vforms-verify-field="'.$name.'" data-vforms-verify-run-checks="'.$runChecks.'">'
+            .e($verifyLabel)
+            .'</button>'
+            .'</div>';
     }
 
     /**

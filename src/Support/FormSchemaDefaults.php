@@ -120,7 +120,7 @@ final class FormSchemaDefaults
      */
     public static function field(string $name = 'field', string $type = 'text'): array
     {
-        return [
+        $base = [
             'name' => $name,
             'type' => $type,
             'label' => ucfirst(str_replace('_', ' ', $name)),
@@ -159,13 +159,6 @@ final class FormSchemaDefaults
             'label_path' => 'label',
             'validation' => [],
             /**
-             * Verify field (type=verify): button label + optional run_checks after lookup.
-             */
-            'verify_label' => 'Check',
-            'verify_run_checks' => true,
-            'verify_success_message' => 'Verified.',
-            'verify_error_message' => 'Could not verify this value.',
-            /**
              * Conditional visibility (server + client). Never trusted from client alone.
              * { mode: always|when|unless, logic: and|or, rules: [{ field, operator, value }] }
              */
@@ -187,6 +180,16 @@ final class FormSchemaDefaults
             'row_fail' => '{{item.label}} — livello richiesto {{item.meta.required_level}} — non può accedere',
             'empty_text' => 'Seleziona almeno un elemento per vedere l’esito.',
         ];
+
+        // Verify button: required for type=verify; optional on tags (set verify_label to show).
+        if ($type === 'verify' || $type === 'tags') {
+            $base['verify_label'] = $type === 'verify' ? 'Check' : '';
+            $base['verify_run_checks'] = true;
+            $base['verify_success_message'] = 'Verified.';
+            $base['verify_error_message'] = 'Could not verify this value.';
+        }
+
+        return $base;
     }
 
     /**

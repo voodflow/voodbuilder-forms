@@ -380,7 +380,31 @@
       row.appendChild(copy);
       wrap.appendChild(row);
     } else if (type === 'tags') {
-      wrap.appendChild(buildTags(field));
+      var tagsRoot = buildTags(field);
+      var tagsVerifyLabel = String(field.verify_label || '').trim();
+      if (tagsVerifyLabel) {
+        var tagsRow = document.createElement('div');
+        tagsRow.className = TW.verifyRow;
+        var tagsCell = document.createElement('div');
+        tagsCell.className = 'min-w-0 flex-1';
+        tagsCell.appendChild(tagsRoot);
+        tagsRow.appendChild(tagsCell);
+        var tagsVbtn = document.createElement('button');
+        tagsVbtn.type = 'button';
+        tagsVbtn.className = TW.btnGhost + ' shrink-0 whitespace-nowrap self-end';
+        tagsVbtn.setAttribute('data-vforms-verify-field', field.name);
+        tagsVbtn.setAttribute('data-vforms-verify-run-checks', field.verify_run_checks === false ? '0' : '1');
+        tagsVbtn.textContent = tagsVerifyLabel;
+        tagsRow.appendChild(tagsVbtn);
+        wrap.appendChild(tagsRow);
+        var tagsStatus = document.createElement('p');
+        tagsStatus.className = TW.verifyStatus;
+        tagsStatus.setAttribute('data-vforms-verify-status', field.name);
+        tagsStatus.hidden = true;
+        wrap.appendChild(tagsStatus);
+      } else {
+        wrap.appendChild(tagsRoot);
+      }
     } else if (wantsTypeahead(field)) {
       wrap.appendChild(buildTypeahead(field));
     } else if (type === 'verify') {
@@ -436,7 +460,8 @@
       wrap.appendChild(input);
     }
 
-    if (type !== 'heading' && type !== 'html' && type !== 'hidden' && type !== 'verify') {
+    if (type !== 'heading' && type !== 'html' && type !== 'hidden' && type !== 'verify'
+      && !(type === 'tags' && String(field.verify_label || '').trim())) {
       var err = document.createElement('p');
       err.className = TW.fieldError;
       err.setAttribute('data-vforms-field-error', field.name);
@@ -1091,6 +1116,7 @@
           remove.addEventListener('click', function () {
             selected = selected.filter(function (s) { return String(s.value) !== String(item.value); });
             syncTagsUi();
+            setFieldError(field.name, '', '');
             runChecks(field.name);
           });
           chip.appendChild(remove);
@@ -1177,6 +1203,7 @@
         } catch (err) {}
         selected.push({ value: val, label: label, meta: meta });
         syncTagsUi();
+        setFieldError(field.name, '', '');
         runChecks(field.name);
       });
     });
@@ -1407,12 +1434,17 @@
         if (!fieldName) return;
         var verifyUrl = endpoints.verify || (endpoints.lookup ? String(endpoints.lookup).replace(/\/lookup$/, '/verify') : null);
         if (!verifyUrl) return;
-        var input = form.elements[fieldName];
+        var sourceField = (schema.fields || []).find(function (f) { return f && f.name === fieldName; });
+        var value = fieldValue(fieldName);
+        if (Array.isArray(value) && value.length === 0) {
+          value = '';
+        }
         vbtn.disabled = true;
         var payload = await collectPayload();
+        payload[fieldName] = value;
         var result = await api(verifyUrl, {
           field: fieldName,
-          value: input ? input.value : '',
+          value: value,
           payload: payload,
           run_checks: vbtn.getAttribute('data-vforms-verify-run-checks') !== '0',
           page_path: window.location.pathname,
@@ -1420,31 +1452,28 @@
         if (result.data.resolved) mergeResolved(result.data.resolved);
         renderComparisonLists();
         var resolvedRow = result.data.resolved && result.data.resolved[fieldName];
-        if (resolvedRow && resolvedRow.meta) {
-          var sourceField = (schema.fields || []).find(function (f) { return f && f.name === fieldName; });
-          if (sourceField) {
-            var fillMap = sourceField.fill_map && typeof sourceField.fill_map === 'object' ? sourceField.fill_map : null;
-            (schema.fields || []).forEach(function (target) {
-              if (!target || !target.name || target.name === fieldName) return;
-              var metaKey = fillMap ? fillMap[target.name] : null;
-              if (metaKey == null && Object.prototype.hasOwnProperty.call(resolvedRow.meta, target.name)) {
-                metaKey = target.name;
-              }
-              if (metaKey == null || metaKey === '') return;
-              if (!Object.prototype.hasOwnProperty.call(resolvedRow.meta, metaKey)) return;
-              var el = form.elements[target.name];
-              if (!el || el.tagName === 'BUTTON') return;
-              var next = resolvedRow.meta[metaKey];
-              if (next == null) next = '';
-              if (el.type === 'checkbox') {
-                el.checked = !!next && next !== '0' && next !== 'false';
-              } else if (typeof next === 'boolean') {
-                el.value = next ? '1' : '0';
-              } else {
-                el.value = String(next);
-              }
-            });
-          }
+        if (resolvedRow && resolvedRow.meta && sourceField && sourceField.type !== 'tags') {
+          var fillMap = sourceField.fill_map && typeof sourceField.fill_map === 'object' ? sourceField.fill_map : null;
+          (schema.fields || []).forEach(function (target) {
+            if (!target || !target.name || target.name === fieldName) return;
+            var metaKey = fillMap ? fillMap[target.name] : null;
+            if (metaKey == null && Object.prototype.hasOwnProperty.call(resolvedRow.meta, target.name)) {
+              metaKey = target.name;
+            }
+            if (metaKey == null || metaKey === '') return;
+            if (!Object.prototype.hasOwnProperty.call(resolvedRow.meta, metaKey)) return;
+            var el = form.elements[target.name];
+            if (!el || el.tagName === 'BUTTON') return;
+            var next = resolvedRow.meta[metaKey];
+            if (next == null) next = '';
+            if (el.type === 'checkbox') {
+              el.checked = !!next && next !== '0' && next !== 'false';
+            } else if (typeof next === 'boolean') {
+              el.value = next ? '1' : '0';
+            } else {
+              el.value = String(next);
+            }
+          });
         }
 
         // Field-adjacent status only; never mirror verify field errors into the form summary.

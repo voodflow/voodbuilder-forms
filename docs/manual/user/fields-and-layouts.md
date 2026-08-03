@@ -11,7 +11,7 @@ text, email, number, textarea, select, **tags** (multi-select chips), search, ch
 
 **Verify** shows an input plus a button that calls the form verify endpoint (lookup + optional checks). No workflow engine required. Success and error messages stay next to the field until the value changes, verify runs again, or a blocking check replaces them — they are not cleared by Continue or other step-scoped `runChecks` sweeps.
 
-**Tags** lets the user pick multiple options as chips. Bind a data source with mode `options` (same as select). Posted value is an array; resolved meta keys are lists usable with `gte_all` (see [Checks and tokens](./checks-and-tokens)).
+**Tags** lets the user pick multiple options as chips. Bind a data source with mode `options` (same as select). Posted value is an array; resolved meta keys are lists usable with `gte_all` (see [Checks and tokens](./checks-and-tokens)). Optional: set **Verify button label** on a tags field to show a button that re-resolves all selected values and runs checks (same messages / status persistence as verify fields). Leave the label empty to rely on selection-change checks only.
 
 **Comparison list** is display-only: it iterates `resolved[source_field].items` and compares a left token (e.g. student training level) to each item’s meta key with an operator (`gte`, …). Configure pass/fail row templates in Filament (`row_pass` / `row_fail` with `{{item.label}}`, `{{item.meta.*}}`, `{{left}}`, `{{right}}`). Use checks (`gte_all`) as the gate; the list is the per-row UX.
 

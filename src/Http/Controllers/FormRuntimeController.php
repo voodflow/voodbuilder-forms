@@ -284,6 +284,10 @@ final class FormRuntimeController
         $value = $request->input('value');
         if (is_string($value) && mb_strlen($value) > 200) {
             $value = mb_substr($value, 0, 200);
+        } elseif (is_array($value)) {
+            // Tags / multi-select: flat scalar list only.
+            $sanitized = RuntimeSecurity::sanitizePayload(['_v' => $value]);
+            $value = $sanitized['_v'] ?? [];
         }
 
         $payload = $request->input('payload', []);
@@ -293,10 +297,11 @@ final class FormRuntimeController
         $payload = RuntimeSecurity::sanitizePayload($payload);
         $payload[$fieldName] = $value;
 
-        $resolvedRow = null;
-        $options = [];
+        $fieldType = (string) ($field['type'] ?? '');
+        $isMulti = $fieldType === 'tags' || is_array($value);
 
-        if (filled($field['data_source'] ?? null) && filled($value)) {
+        $resolvedRow = null;
+        if (! $isMulti && filled($field['data_source'] ?? null) && filled($value)) {
             $options = $manager->resolveForField($field, [
                 'query' => $value,
                 'value' => $value,
@@ -332,7 +337,15 @@ final class FormRuntimeController
             );
         }
 
-        $found = is_array($resolvedRow);
+        if ($isMulti) {
+            $expected = is_array($value)
+                ? array_values(array_filter($value, static fn (mixed $v): bool => filled($v)))
+                : (filled($value) ? [(string) $value] : []);
+            $got = count($resolved[$fieldName]['items'] ?? []);
+            $found = $expected !== [] && $got >= count($expected);
+        } else {
+            $found = is_array($resolvedRow);
+        }
         $ok = $found && ! $checkResult['blocked'];
         $display = FormRuntimeErrors::forVerify($field, $fieldName, $found, $checkResult);
 

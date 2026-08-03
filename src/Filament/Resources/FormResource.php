@@ -277,15 +277,27 @@ class FormResource extends Resource
                                                 ->columnSpanFull(),
                                             TextInput::make('verify_label')
                                                 ->label(FormsLang::get('fields.verify_label', 'Verify button label'))
-                                                ->default('Check')
-                                                ->visible(fn (callable $get): bool => $get('type') === 'verify')
+                                                ->default(fn (callable $get): string => $get('type') === 'tags' ? '' : 'Check')
+                                                ->helperText(FormsLang::get('fields.verify_label_tags_help', 'On tags: leave empty to skip the button (checks still run on selection).'))
+                                                ->visible(fn (callable $get): bool => in_array((string) $get('type'), ['verify', 'tags'], true))
                                                 ->columnSpan(3),
                                             Toggle::make('verify_run_checks')
                                                 ->label(FormsLang::get('fields.verify_run_checks', 'Run checks after verify'))
                                                 ->default(true)
                                                 ->inline(false)
-                                                ->visible(fn (callable $get): bool => $get('type') === 'verify')
+                                                ->visible(fn (callable $get): bool => in_array((string) $get('type'), ['verify', 'tags'], true)
+                                                    && ($get('type') !== 'tags' || filled($get('verify_label'))))
                                                 ->columnSpan(3),
+                                            TextInput::make('verify_success_message')
+                                                ->label(FormsLang::get('fields.verify_success_message', 'Verify success message'))
+                                                ->visible(fn (callable $get): bool => in_array((string) $get('type'), ['verify', 'tags'], true)
+                                                    && ($get('type') !== 'tags' || filled($get('verify_label'))))
+                                                ->columnSpan(6),
+                                            TextInput::make('verify_error_message')
+                                                ->label(FormsLang::get('fields.verify_error_message', 'Verify error message'))
+                                                ->visible(fn (callable $get): bool => in_array((string) $get('type'), ['verify', 'tags'], true)
+                                                    && ($get('type') !== 'tags' || filled($get('verify_label'))))
+                                                ->columnSpan(6),
                                             TextInput::make('source_field')
                                                 ->label(FormsLang::get('fields.source_field', 'Source field (tags)'))
                                                 ->helperText(FormsLang::get('fields.source_field_help', 'Name of the tags/multi field whose selected items to list.'))

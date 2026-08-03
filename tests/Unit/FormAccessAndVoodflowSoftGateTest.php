@@ -33,6 +33,10 @@ final class FormAccessAndVoodflowSoftGateTest extends TestCase
         $this->assertTrue($field['verify_run_checks']);
         $this->assertSame('always', $field['visibility']['mode']);
 
+        $tags = FormSchemaDefaults::field('labs', 'tags');
+        $this->assertSame('', $tags['verify_label']);
+        $this->assertArrayNotHasKey('verify_label', FormSchemaDefaults::field('name', 'text'));
+
         $settings = FormSchemaDefaults::settings();
         $this->assertArrayHasKey('notifications', $settings);
         $this->assertFalse($settings['notifications']['enabled']);

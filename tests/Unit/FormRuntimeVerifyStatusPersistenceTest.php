@@ -37,5 +37,10 @@ final class FormRuntimeVerifyStatusPersistenceTest extends TestCase
             $source,
             'After verify + runChecks, success message must be re-applied when not blocked.',
         );
+        $this->assertStringContainsString(
+            'fieldValue(fieldName)',
+            $source,
+            'Verify must read tags/multi values via fieldValue, not form.elements[name].value.',
+        );
     }
 }
