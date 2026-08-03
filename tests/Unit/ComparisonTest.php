@@ -14,6 +14,7 @@ final class ComparisonTest extends TestCase
         $this->assertTrue(Comparison::evaluate(4, 'gte', 4));
         $this->assertTrue(Comparison::evaluate(5, 'gte', 4));
         $this->assertFalse(Comparison::evaluate(3, 'gte', 4));
+        $this->assertTrue(Comparison::evaluate(5, '>=', 4));
     }
 
     public function test_equals_and_contains(): void
@@ -27,5 +28,47 @@ final class ComparisonTest extends TestCase
     {
         $this->assertTrue(Comparison::evaluate(null, 'is_empty', null));
         $this->assertTrue(Comparison::evaluate('hi', 'is_not_empty', null));
+    }
+
+    public function test_boolean_operators(): void
+    {
+        $this->assertTrue(Comparison::evaluate(true, 'is_true', null));
+        $this->assertTrue(Comparison::evaluate('1', 'is_true', null));
+        $this->assertFalse(Comparison::evaluate(false, 'is_true', null));
+        $this->assertTrue(Comparison::evaluate(false, 'is_false', null));
+    }
+
+    public function test_normalize_operator_aliases(): void
+    {
+        $this->assertSame('gte', Comparison::normalizeOperator('>='));
+        $this->assertSame('gte', Comparison::normalizeOperator('gte'));
+        $this->assertSame('gte', Comparison::normalizeOperator(' greater_or_equal '));
+        $this->assertSame('is_true', Comparison::normalizeOperator('is_true'));
+        $this->assertSame('eq', Comparison::normalizeOperator('=='));
+    }
+
+    public function test_select_options_include_boolean_and_preserve_current(): void
+    {
+        $options = Comparison::selectOptions();
+        $this->assertArrayHasKey('gte', $options);
+        $this->assertArrayHasKey('is_true', $options);
+        $this->assertArrayHasKey('is_false', $options);
+        $this->assertSame('>=', $options['gte']);
+
+        $withLegacy = Comparison::selectOptionsFor('custom_op');
+        $this->assertArrayHasKey('custom_op', $withLegacy);
+        $this->assertArrayHasKey('gte', $withLegacy);
+
+        $withAlias = Comparison::selectOptionsFor('>=');
+        $this->assertArrayHasKey('gte', $withAlias);
+        $this->assertArrayNotHasKey('>=', $withAlias);
+    }
+
+    public function test_requires_right_operand(): void
+    {
+        $this->assertTrue(Comparison::requiresRightOperand('gte'));
+        $this->assertTrue(Comparison::requiresRightOperand('>='));
+        $this->assertFalse(Comparison::requiresRightOperand('is_true'));
+        $this->assertFalse(Comparison::requiresRightOperand('is_empty'));
     }
 }

@@ -17,6 +17,7 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -29,6 +30,7 @@ use Voodflow\Vforms\Filament\Resources\FormResource\Pages\FillForm;
 use Voodflow\Vforms\Filament\Resources\FormResource\Pages\ListForms;
 use Voodflow\Vforms\Models\Form;
 use Voodflow\Vforms\Models\FormDataSource;
+use Voodflow\Vforms\Support\Comparison;
 use Voodflow\Vforms\Support\Fields\FieldTypeRegistry;
 use Voodflow\Vforms\Support\FormComposableArchitecture;
 use Voodflow\Vforms\Support\FormsLang;
@@ -349,20 +351,20 @@ class FormResource extends Resource
                                                 ->schema([
                                                     TextInput::make('left')->required()->placeholder('{{resolved.email.meta.access_level}}'),
                                                     Select::make('operator')
-                                                        ->options([
-                                                            'eq' => '=',
-                                                            'neq' => '!=',
-                                                            'gt' => '>',
-                                                            'gte' => '>=',
-                                                            'lt' => '<',
-                                                            'lte' => '<=',
-                                                            'contains' => 'contains',
-                                                            'is_empty' => 'empty',
-                                                            'is_not_empty' => 'not empty',
-                                                        ])
+                                                        ->options(fn (mixed $state): array => Comparison::selectOptionsFor($state))
+                                                        ->formatStateUsing(fn (mixed $state): ?string => filled($state)
+                                                            ? Comparison::normalizeOperator($state)
+                                                            : null)
+                                                        ->dehydrateStateUsing(fn (mixed $state): ?string => filled($state)
+                                                            ? Comparison::normalizeOperator($state)
+                                                            : null)
                                                         ->default('gte')
-                                                        ->native(false),
-                                                    TextInput::make('right')->placeholder('{{resolved.lab_id.meta.access_level}}'),
+                                                        ->required()
+                                                        ->native(false)
+                                                        ->live(),
+                                                    TextInput::make('right')
+                                                        ->placeholder('{{resolved.lab_id.meta.access_level}}')
+                                                        ->visible(fn (Get $get): bool => Comparison::requiresRightOperand($get('operator'))),
                                                 ])
                                                 ->columns(3)
                                                 ->columnSpanFull(),
@@ -491,6 +493,23 @@ class FormResource extends Resource
                 }
 
                 $data['schema']['checks'][$i]['trigger_fields'] = is_array($triggerFields) ? $triggerFields : [];
+
+                $rules = $check['rules'] ?? [];
+                if (! is_array($rules)) {
+                    continue;
+                }
+
+                foreach ($rules as $ruleIndex => $rule) {
+                    if (! is_array($rule)) {
+                        continue;
+                    }
+
+                    if (array_key_exists('operator', $rule)) {
+                        $data['schema']['checks'][$i]['rules'][$ruleIndex]['operator'] = Comparison::normalizeOperator(
+                            $rule['operator'],
+                        );
+                    }
+                }
             }
         }
 

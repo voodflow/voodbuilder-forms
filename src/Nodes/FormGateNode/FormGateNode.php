@@ -116,18 +116,7 @@ class FormGateNode extends AbstractNode
     {
         return NodeDefinitionBuilder::create()
             ->addTextField('left', 'Left', placeholder: '{{resolved.email.meta.access_level}}', required: true)
-            ->addSelectField('operator', 'Operator', [
-                'eq' => 'Equals',
-                'neq' => 'Not equals',
-                'gt' => 'Greater than',
-                'gte' => 'Greater or equal',
-                'lt' => 'Less than',
-                'lte' => 'Less or equal',
-                'contains' => 'Contains',
-                'in' => 'In list',
-                'is_empty' => 'Is empty',
-                'is_not_empty' => 'Is not empty',
-            ], default: 'gte', required: true)
+            ->addSelectField('operator', 'Operator', Comparison::selectOptions(), default: 'gte', required: true)
             ->addTextField('right', 'Right', placeholder: '{{resolved.lab_id.meta.access_level}}')
             ->setOutputSchema([
                 'type' => 'object',
