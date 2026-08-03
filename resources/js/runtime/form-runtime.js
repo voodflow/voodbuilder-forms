@@ -690,6 +690,23 @@
       });
     }
 
+    function currentStepScope() {
+      var panel = form.querySelector('[data-vforms-form-panel]:not([hidden])');
+      if (!panel) {
+        return { fields: null, step: null };
+      }
+      var stepId = panel.getAttribute('data-vforms-form-panel');
+      if (stepId === '__default__') {
+        return { fields: null, step: null };
+      }
+      var names = [];
+      panel.querySelectorAll('[data-vforms-field]').forEach(function (el) {
+        var n = el.getAttribute('data-vforms-field');
+        if (n) names.push(n);
+      });
+      return { fields: names, step: stepId || null };
+    }
+
     async function runChecks(changedField, options) {
       options = options || {};
       if (!endpoints.check) return { blocked: false };
@@ -701,9 +718,15 @@
         trigger: options.trigger || 'on_change',
         page_path: window.location.pathname,
       };
-      // Omit changed_field to evaluate all checks for this trigger (progression / bypass).
+      // Omit changed_field to evaluate all (or step-scoped) checks for this trigger.
       if (changedField !== null && changedField !== undefined) {
         body.changed_field = changedField;
+      }
+      if (Array.isArray(options.scope_fields)) {
+        body.scope_fields = options.scope_fields;
+      }
+      if (options.scope_step) {
+        body.scope_step = options.scope_step;
       }
       var result = await api(endpoints.check, body);
       if (result.data.resolved) {
@@ -728,10 +751,14 @@
     }
 
     async function evaluateProgression() {
-      // Full on_change sweep (bypass + mid-form gates), then on_step gates.
-      var changeResult = await runChecks(null, { trigger: 'on_change' });
+      // Only current-step on_change / on_step gates — later steps (e.g. teacher) wait until visited / submit.
+      var scope = currentStepScope();
+      var scopeOpts = {};
+      if (scope.fields) scopeOpts.scope_fields = scope.fields;
+      if (scope.step) scopeOpts.scope_step = scope.step;
+      var changeResult = await runChecks(null, Object.assign({ trigger: 'on_change' }, scopeOpts));
       if (changeResult.blocked) return true;
-      var stepResult = await runChecks(null, { trigger: 'on_step' });
+      var stepResult = await runChecks(null, Object.assign({ trigger: 'on_step' }, scopeOpts));
       return !!stepResult.blocked;
     }
 
@@ -741,9 +768,9 @@
       collectPayload().then(applyVisibility);
       var t = e.target;
       if (!t || !t.name) return;
-      // Re-evaluate all on_change gates when a checkbox (e.g. bypass) toggles.
+      // Bypass / checkbox: scope to this field so later-step gates stay quiet.
       if (t.type === 'checkbox') {
-        runChecks(null);
+        runChecks(t.name);
       }
     });
     form.addEventListener('input', function (e) {
@@ -1138,11 +1165,15 @@
         }
 
         // Field-adjacent status only; never mirror verify field errors into the form summary.
+        // Never runChecks(null): a global on_change sweep would evaluate later-step gates
+        // (e.g. teacher) while still on the student step. /verify already scoped when enabled.
         if (result.ok) {
           setFieldError(fieldName, result.data.message || 'OK', 'ok');
           setFormMessage('', '');
           setProgressionBlocked(false);
-          await runChecks(null);
+          if (vbtn.getAttribute('data-vforms-verify-run-checks') !== '0') {
+            await runChecks(fieldName);
+          }
         } else {
           applyErrorPayload(Object.assign({}, result.data, { ok: false }), { preserveOtherFieldErrors: true });
           if (!result.data.field_errors || !Object.keys(result.data.field_errors).length) {

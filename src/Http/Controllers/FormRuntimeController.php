@@ -176,6 +176,12 @@ final class FormRuntimeController
             $changedField = null;
         }
 
+        $scopeFields = $this->sanitizeScopeFields($request->input('scope_fields'));
+        $scopeStep = $request->input('scope_step');
+        if (! is_string($scopeStep) || ! preg_match('/^[a-zA-Z0-9_.-]{1,64}$/', $scopeStep)) {
+            $scopeStep = null;
+        }
+
         $result = $engine->evaluate(
             $form,
             $trigger,
@@ -183,6 +189,8 @@ final class FormRuntimeController
             $resolved,
             $this->meta($request),
             is_string($changedField) ? $changedField : null,
+            $scopeFields,
+            $scopeStep,
         );
 
         return response()->json([
@@ -477,6 +485,29 @@ final class FormRuntimeController
         }
 
         return $out;
+    }
+
+    /**
+     * @return list<string>|null
+     */
+    private function sanitizeScopeFields(mixed $raw): ?array
+    {
+        if (! is_array($raw)) {
+            return null;
+        }
+
+        $names = [];
+        foreach ($raw as $name) {
+            if (! is_string($name) || ! preg_match('/^[a-zA-Z0-9_.-]{1,64}$/', $name)) {
+                continue;
+            }
+            $names[] = $name;
+            if (count($names) >= 100) {
+                break;
+            }
+        }
+
+        return $names === [] ? null : array_values(array_unique($names));
     }
 
     /**

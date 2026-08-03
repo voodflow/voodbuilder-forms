@@ -72,7 +72,8 @@ The checkbox value is stored in the submission payload (intentional acknowledgem
 When a check fails with `on_fail: block`:
 
 - The public runtime **disables Continue** (wizard) and **Submit**.
-- Advancing a step re-runs all `on_change` checks plus `on_step` checks; blocked → stay on the step.
+- Advancing a step re-runs `on_change` / `on_step` checks **for the current step only** (checks whose `trigger_fields` intersect fields on that step, or checks with an empty `trigger_fields` list / matching optional `step` id). Later-step gates (e.g. teacher while still on student) are not evaluated yet.
+- Final **Submit** still runs full `on_submit` checks (and any unscoped mid-form rules you mirror there).
 - Clearing the failure (or satisfying a bypass rule) re-enables the buttons.
 
 ## Admin autocomplete

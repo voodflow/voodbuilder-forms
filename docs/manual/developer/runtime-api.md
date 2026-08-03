@@ -28,3 +28,13 @@ Prefix default: `/forms-admin` — same actions, requires authenticated user and
 Route names: `vforms.admin.*`
 
 CSRF is enforced by Laravel’s `web` middleware stack on POST endpoints.
+
+## Check scoping (`POST …/check`)
+
+| Body field | Effect |
+|------------|--------|
+| `changed_field` | For `on_change`, only checks listing that name in `trigger_fields` |
+| `scope_fields` | When sweeping (no `changed_field`), only checks whose `trigger_fields` intersect this list (empty `trigger_fields` still run as global mid-form gates) |
+| `scope_step` | Skips checks that declare a different `step` id |
+
+Wizard **Continue** sends `scope_fields` / `scope_step` for the active panel. **Submit** does not use these — `on_submit` evaluates the full check set.

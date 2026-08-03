@@ -21,6 +21,11 @@ final class CheckEngine
      * @param  array<string, mixed>  $payload
      * @param  array<string, mixed>  $resolved
      * @param  array<string, mixed>  $meta
+     * @param  list<string>|null  $scopeFields  When set (and no changedField), only checks whose
+     *                                          trigger_fields intersect this list — or have empty
+     *                                          trigger_fields (global mid-form gates). Used so
+     *                                          wizard Continue does not evaluate later steps.
+     * @param  string|null  $scopeStep  Optional step id; skips checks that declare a different `step`.
      * @return array{
      *     passed: bool,
      *     blocked: bool,
@@ -35,6 +40,8 @@ final class CheckEngine
         array $resolved = [],
         array $meta = [],
         ?string $changedField = null,
+        ?array $scopeFields = null,
+        ?string $scopeStep = null,
     ): array {
         $context = [
             'fields' => $payload,
@@ -63,14 +70,39 @@ final class CheckEngine
             }
 
             $triggerFields = $check['trigger_fields'] ?? [];
+            if (! is_array($triggerFields)) {
+                $triggerFields = [];
+            }
+
             if (
                 $trigger === CheckTrigger::OnChange->value
-                && is_array($triggerFields)
                 && $triggerFields !== []
                 && $changedField !== null
                 && ! in_array($changedField, $triggerFields, true)
             ) {
                 continue;
+            }
+
+            // Step / field-set scope (Continue): do not evaluate later-step gates early.
+            // changed_field already narrows on_change; scope applies when sweeping a step.
+            if ($changedField === null && ($scopeFields !== null || $scopeStep !== null)) {
+                $checkStep = $check['step'] ?? null;
+                if (
+                    is_string($checkStep)
+                    && $checkStep !== ''
+                    && is_string($scopeStep)
+                    && $scopeStep !== ''
+                    && $checkStep !== $scopeStep
+                ) {
+                    continue;
+                }
+
+                if ($scopeFields !== null && $triggerFields !== []) {
+                    $overlap = array_intersect($triggerFields, $scopeFields);
+                    if ($overlap === []) {
+                        continue;
+                    }
+                }
             }
 
             $result = $this->evaluateCheck($check, $context);
@@ -95,7 +127,9 @@ final class CheckEngine
                 static fn (array $row): bool => ! ($row['passed'] ?? false),
             ));
 
-            event(new FormCheckFailed($form, $trigger, $failed, $payload, $resolved));
+            if (function_exists('app') && app()->bound('events')) {
+                event(new FormCheckFailed($form, $trigger, $failed, $payload, $resolved));
+            }
         }
 
         return [
