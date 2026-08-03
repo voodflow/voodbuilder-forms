@@ -216,6 +216,24 @@ final class RuntimeSecurity
                 // Meta used by client UX (labels); never trust inbound meta — outbound ok after server lookup.
                 'meta' => is_array($row['meta'] ?? null) ? $row['meta'] : [],
             ];
+
+            if (isset($row['items']) && is_array($row['items'])) {
+                $items = [];
+                foreach ($row['items'] as $item) {
+                    if (! is_array($item)) {
+                        continue;
+                    }
+                    $items[] = [
+                        'value' => $item['value'] ?? null,
+                        'label' => (string) ($item['label'] ?? ''),
+                        'meta' => is_array($item['meta'] ?? null) ? $item['meta'] : [],
+                    ];
+                    if (count($items) >= 100) {
+                        break;
+                    }
+                }
+                $out[$name]['items'] = $items;
+            }
         }
 
         return $out;

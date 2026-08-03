@@ -1,11 +1,129 @@
 /**
  * Public form runtime — wire managed forms (lookup / checks / AJAX submit).
  *
- * If the mount already contains a rendered <form class="vforms-form"> (from PHP
+ * If the mount already contains a rendered <form data-vforms-form-id> (from PHP
  * FormRenderer), enhance it. Otherwise rebuild from the schema API.
+ * Markup uses Tailwind utilities + semantic .vforms-* hooks (keep in sync with
+ * FormTailwind.php). FormChromeCss (injected by PHP FormRenderer) styles the
+ * semantic hooks when the host CSS has not scanned FormTailwind (Filament admin).
  */
 (function (window, document) {
   'use strict';
+
+  var TW = {
+    form: 'vforms-form block w-full box-border text-slate-900 text-sm leading-snug',
+    grid: 'vforms-form-grid grid grid-cols-1 md:grid-cols-6 gap-4 m-0 w-full',
+    field: 'vforms-form-field min-w-0 flex flex-col items-stretch gap-0',
+    fieldFull: 'vforms-form-field--full col-span-1 md:col-span-6 w-full',
+    fieldHalf: 'vforms-form-field--half col-span-1 md:col-span-3 w-full',
+    fieldThird: 'vforms-form-field--third col-span-1 md:col-span-2 w-full',
+    fieldTwoThirds: 'vforms-form-field--two_thirds col-span-1 md:col-span-4 w-full',
+    label: 'vforms-form-label block w-full mb-1.5 font-semibold text-slate-900',
+    req: 'vforms-form-req text-red-500',
+    control: 'vforms-form-control block w-full border border-slate-300 rounded-lg bg-white px-3 py-2.5 text-inherit focus:outline focus:outline-2 focus:outline-sky-400 focus:outline-offset-1',
+    checkboxInput: 'vforms-checkbox-input size-4 rounded border-slate-300 text-sky-600 focus:ring-2 focus:ring-sky-600',
+    radioInput: 'vforms-radio-input size-4 border-slate-300 text-sky-600 focus:ring-2 focus:ring-sky-600',
+    checkRow: 'vforms-check-row relative flex gap-x-3 w-full max-w-full',
+    checkControl: 'vforms-check-control flex h-6 shrink-0 items-center',
+    checkCopy: 'vforms-check-copy text-sm/6 min-w-0 flex-1',
+    checkLabel: 'vforms-check-label font-medium text-slate-900',
+    checkDescription: 'vforms-check-description text-slate-500',
+    help: 'vforms-form-help block w-full m-0 mt-1.5 text-xs text-slate-500',
+    fieldError: 'vforms-form-field-error block w-full m-0 mt-1.5 text-xs text-red-700',
+    fieldErrorOk: 'vforms-form-field-error block w-full m-0 mt-1.5 text-xs text-green-700',
+    verifyStatus: 'vforms-form-verify-status block w-full m-0 mt-1.5 text-xs text-slate-500',
+    intro: 'vforms-form-intro m-0 mb-4 text-slate-600',
+    outro: 'vforms-form-outro m-0 mt-4 text-slate-600',
+    heading: 'vforms-form-heading m-0 text-base font-bold text-slate-900',
+    actions: 'vforms-form-actions flex flex-wrap gap-3 mt-5 items-center w-full',
+    btnPrimary: 'vforms-form-btn vforms-form-btn--primary appearance-none border border-transparent rounded-lg px-4 py-2.5 font-semibold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed bg-sky-600 text-white hover:bg-sky-700',
+    btnGhost: 'vforms-form-btn vforms-form-btn--ghost appearance-none border border-slate-300 rounded-lg px-4 py-2.5 font-semibold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed bg-slate-200 text-slate-900 hover:bg-slate-300',
+    message: 'vforms-form-message mt-3 text-sm',
+    messageOk: 'vforms-form-message mt-3 text-sm text-green-700',
+    messageError: 'vforms-form-message mt-3 text-sm text-red-700',
+    honeypot: 'vforms-form-honeypot absolute -left-[9999px] h-px w-px overflow-hidden',
+    tabs: 'vforms-form-tabs flex flex-wrap gap-2 m-0 mb-4 w-full',
+    tab: 'vforms-form-tab appearance-none border border-slate-300 bg-white rounded-full px-3.5 py-1.5 cursor-pointer text-sm text-slate-700',
+    tabActive: 'vforms-form-tab is-active appearance-none border border-sky-600 bg-sky-600 rounded-full px-3.5 py-1.5 cursor-pointer text-sm text-white',
+    steps: 'vforms-form-steps flex flex-wrap gap-3 list-none m-0 mb-4 p-0 w-full',
+    step: 'vforms-form-step flex items-center gap-1.5 text-xs text-slate-500',
+    stepActive: 'vforms-form-step is-active flex items-center gap-1.5 text-xs text-sky-600 font-semibold',
+    stepIndex: 'vforms-form-step__index inline-flex size-5 items-center justify-center rounded-full bg-slate-200 text-[11px] text-slate-700',
+    stepIndexActive: 'vforms-form-step__index inline-flex size-5 items-center justify-center rounded-full bg-sky-600 text-[11px] text-white',
+    panel: 'vforms-form-panel block w-full',
+    panelDesc: 'vforms-form-panel__desc m-0 mb-4 text-xs text-slate-500 col-span-1 md:col-span-6 w-full',
+    verifyRow: 'vforms-form-verify flex gap-2 items-stretch w-full',
+    radios: 'vforms-form-radios flex flex-col gap-1.5 w-full',
+    tags: 'vforms-tags flex flex-col gap-2 w-full',
+    tagsChips: 'vforms-tags__chips flex flex-wrap gap-1.5 min-h-0',
+    tagsChip: 'vforms-tags__chip inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-sky-100 text-sky-900 text-xs',
+    tagsChipRemove: 'vforms-tags__chip-remove appearance-none border-0 bg-transparent text-inherit cursor-pointer p-0 leading-none',
+    tagsValues: 'vforms-tags__values hidden',
+    typeahead: 'vforms-typeahead relative w-full',
+    typeaheadList: 'vforms-typeahead__list absolute z-40 left-0 right-0 top-[calc(100%+0.25rem)] m-0 p-1 list-none max-h-64 overflow-auto border border-slate-300 rounded-lg bg-white shadow-lg',
+    typeaheadOption: 'vforms-typeahead__option block w-full text-left border-0 bg-transparent rounded-md px-2.5 py-1.5 text-sm text-inherit cursor-pointer hover:bg-sky-100 hover:text-sky-900',
+    typeaheadOptionActive: 'vforms-typeahead__option is-active block w-full text-left border-0 bg-sky-100 rounded-md px-2.5 py-1.5 text-sm text-sky-900 cursor-pointer',
+    typeaheadEmpty: 'vforms-typeahead__empty px-2.5 py-2 text-xs text-slate-500',
+    htmlBlock: 'vforms-form-html w-full text-sm text-slate-700',
+    comparisonList: 'vforms-comparison-list w-full m-0 p-0 list-none flex flex-col gap-2',
+    comparisonRowPass: 'vforms-comparison-row vforms-comparison-row--pass flex gap-3 items-start rounded-lg border border-green-200 bg-green-50 px-3 py-2.5 text-sm text-green-900',
+    comparisonRowFail: 'vforms-comparison-row vforms-comparison-row--fail flex gap-3 items-start rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-900',
+    comparisonEmpty: 'vforms-comparison-empty m-0 text-sm text-slate-500',
+  };
+
+  function fieldWidthClass(width) {
+    switch (width) {
+      case 'half': return TW.fieldHalf;
+      case 'third': return TW.fieldThird;
+      case 'two_thirds': return TW.fieldTwoThirds;
+      default: return TW.fieldFull;
+    }
+  }
+
+  function pathGet(obj, path) {
+    if (!path) return undefined;
+    var parts = String(path).split('.');
+    var cur = obj;
+    for (var i = 0; i < parts.length; i++) {
+      if (cur == null || typeof cur !== 'object') return undefined;
+      cur = cur[parts[i]];
+    }
+    return cur;
+  }
+
+  function resolveToken(template, context) {
+    if (template == null) return '';
+    var raw = String(template);
+    var only = raw.match(/^\{\{\s*([^}]+?)\s*\}\}$/);
+    if (only) {
+      var v = pathGet(context, only[1].trim());
+      return v == null ? '' : v;
+    }
+    return raw.replace(/\{\{\s*([^}]+?)\s*\}\}/g, function (_, path) {
+      var val = pathGet(context, String(path).trim());
+      if (val == null) return '';
+      if (typeof val === 'object') {
+        try { return JSON.stringify(val); } catch (e) { return ''; }
+      }
+      return String(val);
+    });
+  }
+
+  function toFloat(v) {
+    var n = parseFloat(v);
+    return isNaN(n) ? 0 : n;
+  }
+
+  function evaluateComparison(left, operator, right) {
+    var op = String(operator || 'gte').toLowerCase();
+    if (op === 'gte' || op === '>=') return toFloat(left) >= toFloat(right);
+    if (op === 'gt' || op === '>') return toFloat(left) > toFloat(right);
+    if (op === 'lte' || op === '<=') return toFloat(left) <= toFloat(right);
+    if (op === 'lt' || op === '<') return toFloat(left) < toFloat(right);
+    if (op === 'eq' || op === '=' || op === 'equals') return String(left) === String(right);
+    if (op === 'neq' || op === '!=') return String(left) !== String(right);
+    return toFloat(left) >= toFloat(right);
+  }
 
   function csrfToken() {
     var el = document.querySelector('meta[name="csrf-token"]');
@@ -34,15 +152,15 @@
 
   function buildTags(field) {
     var root = document.createElement('div');
-    root.className = 'vforms-tags';
+    root.className = TW.tags;
     root.setAttribute('data-vforms-tags', field.name);
 
     var chips = document.createElement('div');
-    chips.className = 'vforms-tags__chips';
+    chips.className = TW.tagsChips;
     chips.setAttribute('data-vforms-tags-chips', '');
 
     var picker = document.createElement('select');
-    picker.className = 'vforms-form-control';
+    picker.className = TW.control;
     picker.id = 'vforms-form-' + field.name;
     picker.setAttribute('data-vforms-tags-picker', '');
     if (field.required) picker.required = true;
@@ -59,7 +177,7 @@
     });
 
     var values = document.createElement('div');
-    values.className = 'vforms-tags__values';
+    values.className = TW.tagsValues;
     values.setAttribute('data-vforms-tags-values', '');
 
     root.appendChild(chips);
@@ -70,14 +188,14 @@
 
   function buildTypeahead(field) {
     var root = document.createElement('div');
-    root.className = 'vforms-typeahead';
+    root.className = TW.typeahead;
     root.setAttribute('data-vforms-typeahead', field.name);
 
     var listId = 'vforms-form-' + field.name + '-list';
     var query = document.createElement('input');
     query.type = 'search';
     query.id = 'vforms-form-' + field.name;
-    query.className = 'vforms-form-control';
+    query.className = TW.control;
     query.autocomplete = 'off';
     query.spellcheck = false;
     query.setAttribute('role', 'combobox');
@@ -95,7 +213,7 @@
 
     var list = document.createElement('ul');
     list.id = listId;
-    list.className = 'vforms-typeahead__list';
+    list.className = TW.typeaheadList;
     list.setAttribute('role', 'listbox');
     list.hidden = true;
 
@@ -149,23 +267,14 @@
     el.id = 'vforms-form-' + field.name;
     if (field.placeholder && type !== 'select' && type !== 'checkbox' && type !== 'file') el.placeholder = field.placeholder;
     if (field.required) el.required = true;
-    el.className = 'vforms-form-control';
+    el.className = type === 'checkbox' ? TW.checkboxInput : TW.control;
     return el;
-  }
-
-  function widthAttr(width) {
-    switch (width) {
-      case 'half': return 'half';
-      case 'third': return 'third';
-      case 'two_thirds': return 'two_thirds';
-      default: return 'full';
-    }
   }
 
   function buildFieldEl(field) {
     var type = field.type || 'text';
     var wrap = document.createElement('div');
-    wrap.className = 'vforms-form-field vforms-form-field--' + widthAttr(field.width || 'full');
+    wrap.className = TW.field + ' ' + fieldWidthClass(field.width || 'full');
     wrap.setAttribute('data-vforms-field', field.name);
     wrap.setAttribute('data-vforms-field-type', type);
     if (field.step) wrap.setAttribute('data-vforms-field-step', field.step);
@@ -174,11 +283,18 @@
     if (field.visibility) {
       wrap.setAttribute('data-vforms-visibility-mode', (field.visibility.mode || 'always'));
       wrap.setAttribute('data-vforms-visibility', JSON.stringify(field.visibility));
+      if ((field.visibility.mode || 'always') === 'when') {
+        wrap.classList.add('hidden');
+      }
+    }
+
+    if (type === 'hidden') {
+      wrap.className = 'hidden';
     }
 
     if (type === 'heading') {
       var h = document.createElement('h3');
-      h.className = 'vforms-form-heading';
+      h.className = TW.heading;
       h.textContent = field.label || field.name;
       wrap.appendChild(h);
       return wrap;
@@ -186,20 +302,42 @@
 
     if (type === 'html') {
       var html = document.createElement('div');
-      html.className = 'vforms-form-html';
+      html.className = TW.htmlBlock;
       html.textContent = field.default || field.help || '';
       wrap.appendChild(html);
+      return wrap;
+    }
+
+    if (type === 'comparison_list') {
+      var clLabel = document.createElement('label');
+      clLabel.className = TW.label;
+      clLabel.textContent = field.label || field.name;
+      wrap.appendChild(clLabel);
+      var box = document.createElement('ul');
+      box.className = TW.comparisonList;
+      box.setAttribute('data-vforms-comparison-list', field.name);
+      var empty = document.createElement('li');
+      empty.className = TW.comparisonEmpty;
+      empty.textContent = field.empty_text || '';
+      box.appendChild(empty);
+      wrap.appendChild(box);
+      if (field.help) {
+        var clHelp = document.createElement('p');
+        clHelp.className = TW.help;
+        clHelp.textContent = field.help;
+        wrap.appendChild(clHelp);
+      }
       return wrap;
     }
 
     if (type !== 'checkbox' && type !== 'hidden') {
       var label = document.createElement('label');
       label.htmlFor = 'vforms-form-' + field.name;
-      label.className = 'vforms-form-label';
+      label.className = TW.label;
       label.textContent = field.label || field.name;
       if (field.required) {
         var star = document.createElement('span');
-        star.className = 'vforms-form-req';
+        star.className = TW.req;
         star.textContent = ' *';
         label.appendChild(star);
       }
@@ -207,69 +345,108 @@
     }
 
     var input = buildInput(field);
-    input.className = 'vforms-form-control';
     if (type === 'checkbox') {
+      // Tailwind UI “list with description”: check left, label + hint right.
+      var row = document.createElement('div');
+      row.className = TW.checkRow;
+      var control = document.createElement('div');
+      control.className = TW.checkControl;
+      input.className = TW.checkboxInput;
+      if (field.help) {
+        input.setAttribute('aria-describedby', input.id + '-description');
+      }
+      control.appendChild(input);
+      row.appendChild(control);
+      var copy = document.createElement('div');
+      copy.className = TW.checkCopy;
       var cbLabel = document.createElement('label');
-      cbLabel.className = 'vforms-form-check';
-      cbLabel.appendChild(input);
-      cbLabel.appendChild(document.createTextNode(' ' + (field.label || field.name)));
-      wrap.appendChild(cbLabel);
+      cbLabel.className = TW.checkLabel;
+      cbLabel.htmlFor = input.id;
+      cbLabel.textContent = field.label || field.name;
+      if (field.required) {
+        var cbStar = document.createElement('span');
+        cbStar.className = TW.req;
+        cbStar.textContent = ' *';
+        cbLabel.appendChild(cbStar);
+      }
+      copy.appendChild(cbLabel);
+      if (field.help) {
+        var desc = document.createElement('p');
+        desc.id = input.id + '-description';
+        desc.className = TW.checkDescription;
+        desc.textContent = field.help;
+        copy.appendChild(desc);
+      }
+      row.appendChild(copy);
+      wrap.appendChild(row);
     } else if (type === 'tags') {
       wrap.appendChild(buildTags(field));
     } else if (wantsTypeahead(field)) {
       wrap.appendChild(buildTypeahead(field));
     } else if (type === 'verify') {
       var row = document.createElement('div');
-      row.className = 'vforms-form-verify';
+      row.className = TW.verifyRow;
+      input.className = TW.control + ' min-w-0 flex-1';
       row.appendChild(input);
       var vbtn = document.createElement('button');
       vbtn.type = 'button';
-      vbtn.className = 'vforms-form-btn vforms-form-btn--ghost';
+      vbtn.className = TW.btnGhost + ' shrink-0 whitespace-nowrap';
       vbtn.setAttribute('data-vforms-verify-field', field.name);
       vbtn.setAttribute('data-vforms-verify-run-checks', field.verify_run_checks === false ? '0' : '1');
       vbtn.textContent = field.verify_label || 'Check';
       row.appendChild(vbtn);
       wrap.appendChild(row);
       var status = document.createElement('p');
-      status.className = 'vforms-form-verify-status';
+      status.className = TW.verifyStatus;
       status.setAttribute('data-vforms-verify-status', field.name);
       status.hidden = true;
       wrap.appendChild(status);
     } else if (type === 'radio') {
       var radios = document.createElement('div');
-      radios.className = 'vforms-form-radios';
+      radios.className = TW.radios;
       radios.setAttribute('role', 'radiogroup');
       (field.options || []).forEach(function (opt, i) {
         if (!opt || typeof opt !== 'object') return;
         var rl = document.createElement('label');
-        rl.className = 'vforms-form-check';
+        rl.className = TW.checkRow;
+        rl.htmlFor = 'vforms-form-' + field.name + '-' + i;
+        var rc = document.createElement('div');
+        rc.className = TW.checkControl;
         var ri = document.createElement('input');
         ri.type = 'radio';
         ri.name = field.name;
         ri.value = opt.value;
         ri.id = 'vforms-form-' + field.name + '-' + i;
-        ri.className = 'vforms-form-control';
+        ri.className = TW.radioInput;
         if (field.required) ri.required = true;
-        rl.appendChild(ri);
-        rl.appendChild(document.createTextNode(' ' + (opt.label || opt.value)));
+        rc.appendChild(ri);
+        rl.appendChild(rc);
+        var rcopy = document.createElement('div');
+        rcopy.className = TW.checkCopy;
+        var rt = document.createElement('span');
+        rt.className = TW.checkLabel;
+        rt.textContent = opt.label || opt.value;
+        rcopy.appendChild(rt);
+        rl.appendChild(rcopy);
         radios.appendChild(rl);
       });
       wrap.appendChild(radios);
     } else {
+      input.className = TW.control;
       wrap.appendChild(input);
     }
 
     if (type !== 'heading' && type !== 'html' && type !== 'hidden' && type !== 'verify') {
       var err = document.createElement('p');
-      err.className = 'vforms-form-field-error';
+      err.className = TW.fieldError;
       err.setAttribute('data-vforms-field-error', field.name);
       err.hidden = true;
       wrap.appendChild(err);
     }
 
-    if (field.help && type !== 'html') {
+    if (field.help && type !== 'html' && type !== 'checkbox') {
       var help = document.createElement('p');
-      help.className = 'vforms-form-help';
+      help.className = TW.help;
       help.textContent = field.help;
       wrap.appendChild(help);
     }
@@ -293,15 +470,16 @@
     var useNav = (navigation === 'steps' || navigation === 'tabs') && steps.length > 0;
 
     var form = document.createElement('form');
-    form.className = 'vforms-form vforms-editor-form';
+    form.className = TW.form;
     form.method = 'post';
     form.action = endpoints.submit || '#';
     form.noValidate = true;
+    form.setAttribute('data-vforms-form-id', String((schema && schema.id) || ''));
     form.setAttribute('data-vforms-form-nav', useNav ? navigation : 'none');
 
     if (settings.intro_text) {
       var intro = document.createElement('div');
-      intro.className = 'vforms-form-intro';
+      intro.className = TW.intro;
       intro.textContent = settings.intro_text;
       form.appendChild(intro);
     }
@@ -309,29 +487,32 @@
     if (useNav) {
       if (navigation === 'tabs') {
         var tablist = document.createElement('div');
-        tablist.className = 'vforms-form-tabs';
+        tablist.className = TW.tabs;
         tablist.setAttribute('role', 'tablist');
         steps.forEach(function (step, i) {
           if (!step || !step.id) return;
           var tab = document.createElement('button');
           tab.type = 'button';
-          tab.className = 'vforms-form-tab' + (i === 0 ? ' is-active' : '');
+          tab.className = i === 0 ? TW.tabActive : TW.tab;
           tab.setAttribute('role', 'tab');
           tab.setAttribute('data-vforms-form-tab', step.id);
+          tab.setAttribute('data-vforms-tab-active', i === 0 ? '1' : '0');
           tab.textContent = step.label || step.id;
           tablist.appendChild(tab);
         });
         form.appendChild(tablist);
       } else {
         var ol = document.createElement('ol');
-        ol.className = 'vforms-form-steps';
+        ol.className = TW.steps;
         steps.forEach(function (step, i) {
           if (!step || !step.id) return;
           var li = document.createElement('li');
-          li.className = 'vforms-form-step' + (i === 0 ? ' is-active' : '');
+          li.className = i === 0 ? TW.stepActive : TW.step;
           li.setAttribute('data-vforms-form-step-label', step.id);
+          li.setAttribute('data-vforms-step-active', i === 0 ? '1' : '0');
           var idx = document.createElement('span');
-          idx.className = 'vforms-form-step__index';
+          idx.className = i === 0 ? TW.stepIndexActive : TW.stepIndex;
+          idx.setAttribute('data-vforms-step-index', '');
           idx.textContent = String(i + 1);
           li.appendChild(idx);
           li.appendChild(document.createTextNode(' ' + (step.label || step.id)));
@@ -343,21 +524,18 @@
       steps.forEach(function (step, i) {
         if (!step || !step.id) return;
         var panel = document.createElement('div');
-        panel.className = 'vforms-form-panel';
+        panel.className = TW.panel + ' ' + TW.grid;
         panel.setAttribute('data-vforms-form-panel', step.id);
         if (i !== 0) panel.hidden = true;
         if (step.description) {
           var desc = document.createElement('div');
-          desc.className = 'vforms-form-panel__desc';
+          desc.className = TW.panelDesc;
           desc.textContent = step.description;
           panel.appendChild(desc);
         }
-        var stepGrid = document.createElement('div');
-        stepGrid.className = 'vforms-form-grid';
-        appendFields(stepGrid, fields.filter(function (f) {
+        appendFields(panel, fields.filter(function (f) {
           return f && String(f.step || '') === String(step.id);
         }));
-        panel.appendChild(stepGrid);
         form.appendChild(panel);
       });
 
@@ -366,17 +544,14 @@
       });
       if (orphans.length) {
         var orphanPanel = document.createElement('div');
-        orphanPanel.className = 'vforms-form-panel';
+        orphanPanel.className = TW.panel + ' ' + TW.grid;
         orphanPanel.setAttribute('data-vforms-form-panel', '__default__');
-        var orphanGrid = document.createElement('div');
-        orphanGrid.className = 'vforms-form-grid';
-        appendFields(orphanGrid, orphans);
-        orphanPanel.appendChild(orphanGrid);
+        appendFields(orphanPanel, orphans);
         form.appendChild(orphanPanel);
       }
     } else {
       var grid = document.createElement('div');
-      grid.className = 'vforms-form-grid';
+      grid.className = TW.grid;
       appendFields(grid, fields);
       form.appendChild(grid);
     }
@@ -388,24 +563,24 @@
       hp.tabIndex = -1;
       hp.autocomplete = 'off';
       hp.setAttribute('aria-hidden', 'true');
-      hp.className = 'vforms-form-honeypot';
+      hp.className = TW.honeypot;
       form.appendChild(hp);
     }
 
     var msg = document.createElement('div');
-    msg.className = 'vforms-form-message';
+    msg.className = TW.message;
     msg.hidden = true;
     msg.setAttribute('data-vforms-form-message', '');
     form.appendChild(msg);
 
     var actionsWrap = document.createElement('div');
-    actionsWrap.className = 'vforms-form-actions';
+    actionsWrap.className = TW.actions;
 
     actions.forEach(function (action) {
       if (!action || !action.id) return;
       var ab = document.createElement('button');
       ab.type = 'button';
-      ab.className = 'vforms-form-btn vforms-form-btn--ghost';
+      ab.className = TW.btnGhost;
       ab.setAttribute('data-vforms-form-action', action.id);
       ab.textContent = action.label || action.id;
       actionsWrap.appendChild(ab);
@@ -415,7 +590,7 @@
     if (multiStep) {
       var prev = document.createElement('button');
       prev.type = 'button';
-      prev.className = 'vforms-form-btn vforms-form-btn--ghost';
+      prev.className = TW.btnGhost;
       prev.setAttribute('data-vforms-form-prev', '');
       prev.hidden = true;
       prev.textContent = 'Back';
@@ -423,7 +598,7 @@
 
       var next = document.createElement('button');
       next.type = 'button';
-      next.className = 'vforms-form-btn vforms-form-btn--primary';
+      next.className = TW.btnPrimary;
       next.setAttribute('data-vforms-form-next', '');
       next.textContent = 'Continue';
       actionsWrap.appendChild(next);
@@ -431,15 +606,16 @@
 
     var btn = document.createElement('button');
     btn.type = 'submit';
-    btn.className = 'vforms-form-btn vforms-form-btn--primary vforms-form-submit';
-    btn.textContent = settings.submit_label || 'Submit';
+    btn.className = TW.btnPrimary;
+    btn.setAttribute('data-vforms-form-submit', '');
     if (multiStep) btn.hidden = true;
+    btn.textContent = settings.submit_label || 'Submit';
     actionsWrap.appendChild(btn);
     form.appendChild(actionsWrap);
 
     if (settings.outro_text) {
       var outro = document.createElement('div');
-      outro.className = 'vforms-form-outro';
+      outro.className = TW.outro;
       outro.textContent = settings.outro_text;
       form.appendChild(outro);
     }
@@ -448,10 +624,7 @@
   }
 
   function formHasRenderableFields(form) {
-    return !!(form && (
-      form.querySelector('.vforms-form-field') ||
-      form.querySelector('[data-vforms-field]')
-    ));
+    return !!(form && form.querySelector('[data-vforms-field]'));
   }
 
   function schemaWantsNavigation(schema) {
@@ -485,7 +658,7 @@
     if (!form) return true;
     if (!formHasRenderableFields(form)) return true;
     // Old markup put step description inside the flex grid (beside fields).
-    if (form.querySelector('.vforms-form-panel.vforms-form-grid')) return true;
+    if (form.querySelector('[data-vforms-form-panel].grid')) return true;
     if (schemaFieldMarkupStale(form, schema)) return true;
     // Never destroy a good server-rendered stepped/tabs form (avoids flash → flat).
     if (formHasNavigation(form) && formHasRenderableFields(form)) {
@@ -496,7 +669,6 @@
     return false;
   }
 
-  var SCOPED_CSS = '<style data-vforms-css>.vforms-form{display:block;width:100%;box-sizing:border-box;color:#0f172a;font-size:14px;line-height:1.45}.vforms-form *,.vforms-form *::before,.vforms-form *::after{box-sizing:border-box}.vforms-form-grid{display:flex;flex-wrap:wrap;gap:1rem;margin:0}.vforms-form-field{width:100%;min-width:0;display:flex;flex-direction:column;align-items:stretch}.vforms-form-field--half{width:calc(50% - .5rem)}.vforms-form-field--third{width:calc(33.333% - .67rem)}.vforms-form-field--two_thirds{width:calc(66.666% - .34rem)}@media (max-width:720px){.vforms-form-field--half,.vforms-form-field--third,.vforms-form-field--two_thirds{width:100%}}.vforms-form-label{display:block;width:100%;margin:0 0 .35rem;font-weight:600}.vforms-form-req{color:#ef4444}.vforms-form-control{display:block;width:100%;border:1px solid #cbd5e1;border-radius:.5rem;background:#fff;padding:.55rem .75rem;font:inherit;color:inherit}.vforms-form-help,.vforms-form-panel__desc,.vforms-form-verify-status,.vforms-form-field-error{display:block;width:100%;margin:.35rem 0 0;font-size:12px;color:#64748b}.vforms-form-verify-status[data-state="ok"]{color:#15803d}.vforms-form-verify-status[data-state="error"],.vforms-form-field-error{color:#b91c1c}.vforms-form-panel{display:block;width:100%}.vforms-form-panel__desc{margin:0 0 1rem}.vforms-form-intro,.vforms-form-outro{margin:0 0 1rem;color:#475569}.vforms-form-actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.25rem;align-items:center}.vforms-form-btn{appearance:none;border:0;border-radius:.5rem;padding:.6rem 1.1rem;font:inherit;font-weight:600;cursor:pointer}.vforms-form-btn:disabled{opacity:.45;cursor:not-allowed}.vforms-form-btn--primary{background:#0284c7;color:#fff}.vforms-form-btn--ghost{background:#e2e8f0;color:#0f172a}.vforms-form-message{margin-top:.75rem;font-size:13px}.vforms-form-message[data-state="ok"]{color:#15803d}.vforms-form-message[data-state="error"],.vforms-form-message[data-state="blocked"]{color:#b91c1c}.vforms-form-honeypot{position:absolute!important;left:-9999px!important}.vforms-form-tabs{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 1rem}.vforms-form-tab{appearance:none;border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:.4rem .9rem;cursor:pointer;font:inherit}.vforms-form-tab.is-active{background:#0284c7;border-color:#0284c7;color:#fff}.vforms-form-steps{display:flex;flex-wrap:wrap;gap:.75rem;list-style:none;margin:0 0 1rem;padding:0}.vforms-form-step{display:flex;align-items:center;gap:.4rem;color:#64748b;font-size:13px}.vforms-form-step.is-active{color:#0284c7;font-weight:600}.vforms-form-step__index{display:inline-flex;width:1.4rem;height:1.4rem;align-items:center;justify-content:center;border-radius:999px;background:#e2e8f0;font-size:12px}.vforms-form-step.is-active .vforms-form-step__index{background:#0284c7;color:#fff}.vforms-form-check{display:inline-flex;align-items:center;gap:.5rem}.vforms-tags{display:flex;flex-direction:column;gap:.5rem;width:100%}.vforms-tags__chips{display:flex;flex-wrap:wrap;gap:.35rem}.vforms-tags__chip{display:inline-flex;align-items:center;gap:.35rem;padding:.25rem .55rem;border-radius:.4rem;background:#e0f2fe;color:#0c4a6e;font-size:13px}.vforms-tags__chip-remove{appearance:none;border:0;background:transparent;color:inherit;cursor:pointer;font:inherit;line-height:1;padding:0}.vforms-tags__values{display:none}.vforms-typeahead{position:relative}.vforms-typeahead__list{position:absolute;z-index:40;left:0;right:0;top:calc(100% + .25rem);margin:0;padding:.25rem;list-style:none;max-height:16rem;overflow:auto;border:1px solid #cbd5e1;border-radius:.5rem;background:#fff;box-shadow:0 10px 25px rgba(15,23,42,.12)}.vforms-typeahead__option{display:block;width:100%;text-align:left;border:0;background:transparent;border-radius:.35rem;padding:.45rem .6rem;font:inherit;color:inherit;cursor:pointer}.vforms-typeahead__option:hover,.vforms-typeahead__option.is-active{background:#e0f2fe;color:#0c4a6e}.vforms-typeahead__empty{padding:.55rem .6rem;color:#64748b;font-size:12px}</style>';
 
   function wireForm(form, schema, endpoints, lookupMeta) {
     var resolved = {};
@@ -544,7 +716,7 @@
         var wrap = form.querySelector('[data-vforms-field="' + name + '"]');
         if (!wrap) return;
         el = document.createElement('p');
-        el.className = 'vforms-form-field-error';
+        el.className = TW.fieldError;
         el.setAttribute('data-vforms-field-error', name);
         wrap.appendChild(el);
       }
@@ -552,10 +724,12 @@
         el.hidden = false;
         el.textContent = message;
         el.dataset.state = state || 'error';
+        el.className = state === 'ok' ? TW.fieldErrorOk : TW.fieldError;
       } else {
         el.hidden = true;
         el.textContent = '';
         el.dataset.state = '';
+        el.className = TW.fieldError;
       }
     }
 
@@ -573,11 +747,13 @@
         msg.hidden = true;
         msg.textContent = '';
         msg.dataset.state = '';
+        msg.className = TW.message;
         return;
       }
       msg.hidden = false;
       msg.textContent = text;
       msg.dataset.state = state || 'error';
+      msg.className = state === 'ok' ? TW.messageOk : TW.messageError;
     }
 
     function applyErrorPayload(data, options) {
@@ -640,10 +816,88 @@
       var payload = {};
       (schema.fields || []).forEach(function (field) {
         if (!field || !field.name) return;
-        if (field.type === 'heading' || field.type === 'html') return;
+        if (field.type === 'heading' || field.type === 'html' || field.type === 'comparison_list') return;
         payload[field.name] = fieldValue(field.name);
       });
       return payload;
+    }
+
+    function mergeResolved(incoming) {
+      if (!incoming || typeof incoming !== 'object') return;
+      Object.keys(incoming).forEach(function (k) {
+        var next = incoming[k];
+        var prev = resolved[k];
+        if (!next || typeof next !== 'object') {
+          resolved[k] = next;
+          return;
+        }
+        resolved[k] = Object.assign({}, (prev && typeof prev === 'object') ? prev : {}, next);
+        if (!Object.prototype.hasOwnProperty.call(next, 'items') && prev && Array.isArray(prev.items)) {
+          resolved[k].items = prev.items;
+        }
+      });
+    }
+
+    function renderComparisonLists() {
+      var contextBase = { fields: {}, payload: {}, resolved: resolved };
+      (schema.fields || []).forEach(function (field) {
+        if (!field || !field.name) return;
+        if (field.type === 'heading' || field.type === 'html' || field.type === 'comparison_list') return;
+        contextBase.fields[field.name] = fieldValue(field.name);
+        contextBase.payload[field.name] = contextBase.fields[field.name];
+      });
+
+      (schema.fields || []).forEach(function (field) {
+        if (!field || field.type !== 'comparison_list' || !field.name) return;
+        var el = form.querySelector('[data-vforms-comparison-list="' + field.name + '"]');
+        if (!el) return;
+
+        var cfg = field;
+        try {
+          var raw = el.getAttribute('data-vforms-comparison-config');
+          if (raw) cfg = Object.assign({}, field, JSON.parse(raw));
+        } catch (e) {}
+
+        var source = cfg.source_field || '';
+        var items = (resolved[source] && Array.isArray(resolved[source].items)) ? resolved[source].items : [];
+        el.innerHTML = '';
+        el.className = TW.comparisonList;
+
+        if (!items.length) {
+          var empty = document.createElement('li');
+          empty.className = TW.comparisonEmpty;
+          empty.textContent = cfg.empty_text || '';
+          el.appendChild(empty);
+          return;
+        }
+
+        var left = resolveToken(cfg.compare_left || '', contextBase);
+        var metaKey = cfg.compare_meta || 'required_level';
+        var op = cfg.operator || 'gte';
+
+        items.forEach(function (item) {
+          if (!item || typeof item !== 'object') return;
+          var right = pathGet(item, 'meta.' + metaKey);
+          var passed = evaluateComparison(left, op, right);
+          var rowCtx = Object.assign({}, contextBase, {
+            item: item,
+            left: left,
+            right: right,
+          });
+          var text = resolveToken(passed ? (cfg.row_pass || '') : (cfg.row_fail || ''), rowCtx);
+          var li = document.createElement('li');
+          li.className = passed ? TW.comparisonRowPass : TW.comparisonRowFail;
+          li.textContent = text;
+          el.appendChild(li);
+        });
+      });
+    }
+
+    function isTruthy(value) {
+      if (value === true || value === 1) return true;
+      if (value === false || value === 0 || value == null || value === '') return false;
+      var s = String(value).toLowerCase();
+      return s === '1' || s === 'true' || s === 'yes' || s === 'on';
     }
 
     function evalVisibilityRule(rule, payload) {
@@ -653,6 +907,8 @@
       var op = String(rule.operator || 'eq').toLowerCase();
       if (op === 'is_empty') return !actual && actual !== 0;
       if (op === 'is_not_empty') return !!(actual || actual === 0);
+      if (op === 'is_true') return isTruthy(actual);
+      if (op === 'is_false') return !isTruthy(actual);
       var left = String(actual == null ? '' : actual);
       var right = String(expected == null ? '' : expected);
       if (op === 'eq' || op === '=' || op === 'equals') return left === right;
@@ -669,7 +925,7 @@
         var vis = field.visibility || {};
         var mode = vis.mode || wrap.getAttribute('data-vforms-visibility-mode') || 'always';
         if (mode === 'always' || !mode) {
-          wrap.classList.remove('is-hidden');
+          wrap.classList.remove('hidden');
           return;
         }
         var rules = Array.isArray(vis.rules) ? vis.rules : [];
@@ -686,7 +942,7 @@
           ? results.some(Boolean)
           : results.every(Boolean));
         var visible = mode === 'when' ? matched : (mode === 'unless' ? !matched : true);
-        wrap.classList.toggle('is-hidden', !visible);
+        wrap.classList.toggle('hidden', !visible);
       });
     }
 
@@ -730,8 +986,9 @@
       }
       var result = await api(endpoints.check, body);
       if (result.data.resolved) {
-        resolved = Object.assign(resolved, result.data.resolved);
+        mergeResolved(result.data.resolved);
       }
+      renderComparisonLists();
       if (result.data.blocked) {
         // Checks without a dedicated field slot use the form summary.
         var checkMsg = (result.data.log || []).map(function (r) { return r.message; }).filter(Boolean).join(' ') || 'Blocked';
@@ -775,10 +1032,16 @@
       return !!stepResult.blocked;
     }
 
-    collectPayload().then(applyVisibility);
+    collectPayload().then(function (payload) {
+      applyVisibility(payload);
+      renderComparisonLists();
+    });
 
     form.addEventListener('change', function (e) {
-      collectPayload().then(applyVisibility);
+      collectPayload().then(function (payload) {
+        applyVisibility(payload);
+        renderComparisonLists();
+      });
       var t = e.target;
       if (!t || !t.name) return;
       // Bypass / checkbox: scope to this field so later-step gates stay quiet.
@@ -818,11 +1081,11 @@
         valuesEl.innerHTML = '';
         selected.forEach(function (item) {
           var chip = document.createElement('span');
-          chip.className = 'vforms-tags__chip';
+          chip.className = TW.tagsChip;
           chip.textContent = item.label || item.value;
           var remove = document.createElement('button');
           remove.type = 'button';
-          remove.className = 'vforms-tags__chip-remove';
+          remove.className = TW.tagsChipRemove;
           remove.setAttribute('aria-label', 'Remove');
           remove.textContent = '×';
           remove.addEventListener('click', function () {
@@ -859,6 +1122,8 @@
             return lists;
           })(),
         };
+
+        renderComparisonLists();
 
         Array.prototype.forEach.call(picker.options, function (opt) {
           if (!opt.value) return;
@@ -928,7 +1193,7 @@
       var typeaheadRoot = form.querySelector('[data-vforms-typeahead="' + field.name + '"]');
       var queryInput = typeaheadRoot ? typeaheadRoot.querySelector('[data-vforms-typeahead-query]') : null;
       var valueInput = typeaheadRoot ? typeaheadRoot.querySelector('[data-vforms-typeahead-value]') : null;
-      var listEl = typeaheadRoot ? typeaheadRoot.querySelector('.vforms-typeahead__list') : null;
+      var listEl = typeaheadRoot ? typeaheadRoot.querySelector('[role="listbox"]') : null;
       var input = queryInput || form.elements[field.name];
       if (!input || input.tagName === 'BUTTON') return;
 
@@ -951,7 +1216,7 @@
         var buttons = listEl.querySelectorAll('[data-vforms-typeahead-option]');
         activeIndex = index;
         buttons.forEach(function (btn, i) {
-          btn.classList.toggle('is-active', i === activeIndex);
+          btn.className = i === activeIndex ? TW.typeaheadOptionActive : TW.typeaheadOption;
         });
       }
 
@@ -975,7 +1240,7 @@
         listEl.innerHTML = '';
         if (!latestOptions.length) {
           var empty = document.createElement('li');
-          empty.className = 'vforms-typeahead__empty';
+          empty.className = TW.typeaheadEmpty;
           empty.textContent = 'No matches';
           listEl.appendChild(empty);
           listEl.hidden = false;
@@ -987,7 +1252,7 @@
           li.setAttribute('role', 'presentation');
           var btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'vforms-typeahead__option';
+          btn.className = TW.typeaheadOption;
           btn.setAttribute('role', 'option');
           btn.setAttribute('data-vforms-typeahead-option', String(index));
           btn.textContent = opt.label || String(opt.value == null ? '' : opt.value);
@@ -1058,6 +1323,8 @@
           if (next == null) next = '';
           if (el.type === 'checkbox') {
             el.checked = !!next && next !== '0' && next !== 'false';
+          } else if (typeof next === 'boolean') {
+            el.value = next ? '1' : '0';
           } else {
             el.value = String(next);
           }
@@ -1150,7 +1417,8 @@
           run_checks: vbtn.getAttribute('data-vforms-verify-run-checks') !== '0',
           page_path: window.location.pathname,
         });
-        if (result.data.resolved) resolved = Object.assign(resolved, result.data.resolved);
+        if (result.data.resolved) mergeResolved(result.data.resolved);
+        renderComparisonLists();
         var resolvedRow = result.data.resolved && result.data.resolved[fieldName];
         if (resolvedRow && resolvedRow.meta) {
           var sourceField = (schema.fields || []).find(function (f) { return f && f.name === fieldName; });
@@ -1170,6 +1438,8 @@
               if (next == null) next = '';
               if (el.type === 'checkbox') {
                 el.checked = !!next && next !== '0' && next !== 'false';
+              } else if (typeof next === 'boolean') {
+                el.value = next ? '1' : '0';
               } else {
                 el.value = String(next);
               }
@@ -1214,6 +1484,8 @@
       var payload = await collectPayload();
       payload._page_path = window.location.pathname;
       var result = await api(endpoints.submit, payload);
+      if (result.data.resolved) mergeResolved(result.data.resolved);
+      renderComparisonLists();
       if (result.ok) {
         clearAllFieldErrors();
         setFormMessage(result.data.message || 'OK', 'ok');
@@ -1222,7 +1494,6 @@
         applyErrorPayload(Object.assign({}, result.data, { ok: false }), { keepSuccessMessage: true });
         if (result.data.blocked) setProgressionBlocked(true);
       }
-      if (result.data.resolved) resolved = Object.assign(resolved, result.data.resolved);
       if (!result.data.blocked && btn) btn.disabled = false;
     });
 
@@ -1236,7 +1507,8 @@
           payload: payload,
           page_path: window.location.pathname,
         });
-        if (result.data.resolved) resolved = Object.assign(resolved, result.data.resolved);
+        if (result.data.resolved) mergeResolved(result.data.resolved);
+        renderComparisonLists();
         if (result.ok) {
           setFormMessage(result.data.message || 'OK', 'ok');
           setProgressionBlocked(false);
@@ -1297,16 +1569,10 @@
       endpoints.upload = String(endpoints.submit).replace(/\/submit$/, '/upload');
     }
 
-    var form = mount.querySelector('form.vforms-form');
+    var form = mount.querySelector('form[data-vforms-form-id], form[data-vforms-form-nav]');
     if (shouldRebuildForm(form, schema)) {
-      var existingCss = mount.querySelector('style[data-vforms-css]');
       form = buildFormFromSchema(schema, endpoints);
       mount.innerHTML = '';
-      if (existingCss) {
-        mount.appendChild(existingCss);
-      } else {
-        mount.insertAdjacentHTML('afterbegin', SCOPED_CSS);
-      }
       mount.appendChild(form);
     } else if (form && schemaWantsNavigation(schema)) {
       form.setAttribute('data-vforms-form-nav', (schema.settings && schema.settings.navigation) || 'steps');
@@ -1323,7 +1589,11 @@
       tabs.forEach(function (tab) {
         tab.addEventListener('click', function () {
           var id = tab.getAttribute('data-vforms-form-tab');
-          tabs.forEach(function (t) { t.classList.toggle('is-active', t === tab); });
+          tabs.forEach(function (t) {
+            var on = t === tab;
+            t.className = on ? TW.tabActive : TW.tab;
+            t.setAttribute('data-vforms-tab-active', on ? '1' : '0');
+          });
           form.querySelectorAll('[data-vforms-form-panel]').forEach(function (panel) {
             panel.hidden = panel.getAttribute('data-vforms-form-panel') !== id;
           });
@@ -1341,13 +1611,19 @@
     var idx = 0;
     var prev = form.querySelector('[data-vforms-form-prev]');
     var next = form.querySelector('[data-vforms-form-next]');
-    var submit = form.querySelector('.vforms-form-submit');
+    var submit = form.querySelector('[data-vforms-form-submit]');
     var labels = form.querySelectorAll('[data-vforms-form-step-label]');
 
     function show(i) {
       idx = i;
       panels.forEach(function (panel, n) { panel.hidden = n !== idx; });
-      labels.forEach(function (label, n) { label.classList.toggle('is-active', n === idx); });
+      labels.forEach(function (label, n) {
+        var on = n === idx;
+        label.className = on ? TW.stepActive : TW.step;
+        label.setAttribute('data-vforms-step-active', on ? '1' : '0');
+        var indexEl = label.querySelector('[data-vforms-step-index]');
+        if (indexEl) indexEl.className = on ? TW.stepIndexActive : TW.stepIndex;
+      });
       if (prev) prev.hidden = idx === 0;
       if (next) next.hidden = idx >= panels.length - 1;
       if (submit) submit.hidden = idx < panels.length - 1;

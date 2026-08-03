@@ -286,6 +286,44 @@ class FormResource extends Resource
                                                 ->inline(false)
                                                 ->visible(fn (callable $get): bool => $get('type') === 'verify')
                                                 ->columnSpan(3),
+                                            TextInput::make('source_field')
+                                                ->label(FormsLang::get('fields.source_field', 'Source field (tags)'))
+                                                ->helperText(FormsLang::get('fields.source_field_help', 'Name of the tags/multi field whose selected items to list.'))
+                                                ->visible(fn (callable $get): bool => $get('type') === 'comparison_list')
+                                                ->columnSpan(3),
+                                            TextInput::make('compare_left')
+                                                ->label(FormsLang::get('fields.compare_left', 'Left value (token)'))
+                                                ->helperText(FormsLang::get('fields.compare_left_help', 'e.g. {{resolved.student_matricola.meta.training_level}}'))
+                                                ->visible(fn (callable $get): bool => $get('type') === 'comparison_list')
+                                                ->columnSpan(5),
+                                            TextInput::make('compare_meta')
+                                                ->label(FormsLang::get('fields.compare_meta', 'Item meta key'))
+                                                ->default('required_level')
+                                                ->helperText(FormsLang::get('fields.compare_meta_help', 'Meta key on each selected item (right side).'))
+                                                ->visible(fn (callable $get): bool => $get('type') === 'comparison_list')
+                                                ->columnSpan(2),
+                                            Select::make('operator')
+                                                ->label(FormsLang::get('fields.comparison_operator', 'Operator'))
+                                                ->options(fn (): array => Comparison::selectOptions())
+                                                ->default('gte')
+                                                ->native(false)
+                                                ->visible(fn (callable $get): bool => $get('type') === 'comparison_list')
+                                                ->columnSpan(2),
+                                            Textarea::make('row_pass')
+                                                ->label(FormsLang::get('fields.row_pass', 'Row when pass'))
+                                                ->rows(2)
+                                                ->helperText(FormsLang::get('fields.row_pass_help', 'Tokens: {{item.label}}, {{item.meta.*}}, {{left}}, {{right}}'))
+                                                ->visible(fn (callable $get): bool => $get('type') === 'comparison_list')
+                                                ->columnSpanFull(),
+                                            Textarea::make('row_fail')
+                                                ->label(FormsLang::get('fields.row_fail', 'Row when fail'))
+                                                ->rows(2)
+                                                ->visible(fn (callable $get): bool => $get('type') === 'comparison_list')
+                                                ->columnSpanFull(),
+                                            TextInput::make('empty_text')
+                                                ->label(FormsLang::get('fields.empty_text', 'Empty state text'))
+                                                ->visible(fn (callable $get): bool => $get('type') === 'comparison_list')
+                                                ->columnSpanFull(),
                                             TextInput::make('placeholder')->columnSpan(3),
                                             TextInput::make('help')
                                                 ->label(FormsLang::get('fields.help', 'Help / caption'))

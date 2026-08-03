@@ -17,7 +17,9 @@ final class FieldTypeAndVisibilityTest extends TestCase
         $this->assertTrue(FormFieldType::Verify->supportsDataSource());
         $this->assertFalse(FormFieldType::Heading->supportsDataSource());
         $this->assertTrue(FormFieldType::Heading->isDisplayOnly());
+        $this->assertTrue(FormFieldType::ComparisonList->isDisplayOnly());
         $this->assertArrayHasKey('verify', FormFieldType::options());
+        $this->assertArrayHasKey('comparison_list', FormFieldType::options());
     }
 
     public function test_data_source_modes_depend_on_field_type(): void

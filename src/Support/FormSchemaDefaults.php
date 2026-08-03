@@ -128,8 +128,8 @@ final class FormSchemaDefaults
             /** Caption under the control (didactic / helper text). */
             'help' => '',
             /**
-             * Grid width:
-             * full | half | third | two_thirds — put two "half" fields in a row.
+             * Grid width (Tailwind 6-col on md+):
+             * full | half | third | two_thirds — default full (checkbox included).
              */
             'width' => 'full',
             /** Matches schema.steps[].id when navigation is steps/tabs. */
@@ -175,6 +175,17 @@ final class FormSchemaDefaults
                 'rules' => [],
             ],
             'attrs' => [],
+            /**
+             * comparison_list (display-only): iterate resolved[source_field].items
+             * and compare compare_left vs item.meta[compare_meta] with operator.
+             */
+            'source_field' => null,
+            'compare_left' => '',
+            'compare_meta' => 'required_level',
+            'operator' => 'gte',
+            'row_pass' => '{{item.label}} — livello richiesto {{item.meta.required_level}} — può accedere',
+            'row_fail' => '{{item.label}} — livello richiesto {{item.meta.required_level}} — non può accedere',
+            'empty_text' => 'Seleziona almeno un elemento per vedere l’esito.',
         ];
     }
 

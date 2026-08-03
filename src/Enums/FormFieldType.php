@@ -27,6 +27,8 @@ enum FormFieldType: string
     case Signature = 'signature';
     case Heading = 'heading';
     case Html = 'html';
+    /** Display-only: per-item comparison table from a tags/multi source field. */
+    case ComparisonList = 'comparison_list';
 
     /**
      * Field types that may bind a DataSource for options / lookup / search / verify.
@@ -84,7 +86,7 @@ enum FormFieldType: string
     public function isDisplayOnly(): bool
     {
         return match ($this) {
-            self::Heading, self::Html => true,
+            self::Heading, self::Html, self::ComparisonList => true,
             default => false,
         };
     }
@@ -114,6 +116,7 @@ enum FormFieldType: string
             self::Signature->value => 'Signature',
             self::Heading->value => 'Heading',
             self::Html->value => 'HTML block',
+            self::ComparisonList->value => 'Comparison list (table)',
         ];
 
         $out = [];

@@ -103,6 +103,15 @@ final class RuntimeSecurityTest extends TestCase
                 'meta' => ['role' => 'user'],
                 'secret' => 'should-drop',
             ],
+            'labs' => [
+                'value' => ['L1'],
+                'label' => 'Lab 1',
+                'meta' => ['required_level' => [1]],
+                'items' => [
+                    ['value' => 'L1', 'label' => 'Lab 1', 'meta' => ['required_level' => 1], 'secret' => 'x'],
+                ],
+                'secret' => 'should-drop',
+            ],
             'broken' => 'not-an-array',
         ]);
 
@@ -111,6 +120,14 @@ final class RuntimeSecurityTest extends TestCase
                 'value' => 'a@b.c',
                 'label' => 'Alice',
                 'meta' => ['role' => 'user'],
+            ],
+            'labs' => [
+                'value' => ['L1'],
+                'label' => 'Lab 1',
+                'meta' => ['required_level' => [1]],
+                'items' => [
+                    ['value' => 'L1', 'label' => 'Lab 1', 'meta' => ['required_level' => 1]],
+                ],
             ],
         ], $out);
     }
