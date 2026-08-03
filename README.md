@@ -1,10 +1,10 @@
-# voodflow/voodbuilder-forms
+# voodflow/vforms
 
 FilamentPHP 5 plugin for **managed forms**: schema builder, API-driven fields, mid-form gates, uploads, notifications, analytics, public runtime, and optional companions.
 
 ## Agnostic plugins
 
-Forms works **without** VoodBuilder and **without** Voodflow.
+Vforms works **without** VoodBuilder and **without** Voodflow.
 
 | Companion | Soft gate | What it enables |
 |-----------|-----------|-----------------|
@@ -12,22 +12,24 @@ Forms works **without** VoodBuilder and **without** Voodflow.
 | VoodBuilder | `class_exists` + not `FORMS_STANDALONE` | Editor blocks, module, script inject on site layouts |
 | Voodflow | `class_exists` + `FORMS_VOODFLOW_ENABLED` | Nodes + event registration; UI labels only when present |
 
-Companions never hard-require Forms. Forms never hard-requires companions (`composer suggest` only).
+Companions never hard-require Vforms. Vforms never hard-requires companions (`composer suggest` only).
+
+Admin resources live in their own Filament navigation group (**Forms**), not under another product.
 
 ## Install
 
 ```bash
-composer require voodflow/voodbuilder-forms
-php artisan vendor:publish --tag=voodbuilder-forms-migrations
+composer require voodflow/vforms
+php artisan vendor:publish --tag=vforms-migrations
 php artisan migrate
-php artisan vendor:publish --tag=voodbuilder-forms-assets
+php artisan vendor:publish --tag=vforms-assets
 ```
 
 ```php
 ->plugins([
     // Optional:
     // \Voodflow\Voodbuilder\VoodbuilderPlugin::make(),
-    \Voodflow\VoodbuilderForms\VoodbuilderFormsPlugin::make(),
+    \Voodflow\Vforms\VformsPlugin::make(),
     // Optional:
     // \Voodflow\Voodflow\VoodflowPlugin::make(),
 ])
@@ -36,14 +38,14 @@ php artisan vendor:publish --tag=voodbuilder-forms-assets
 ### Standalone embed (no VoodBuilder)
 
 ```blade
-<livewire:voodbuilder-forms.public-form slug="contact" />
+<livewire:vforms.public-form slug="contact" />
 ```
 
-Or mount HTML from `FormRenderer` and load `public/vendor/voodbuilder-forms/form-runtime.js`.
+Or mount HTML from `FormRenderer` and load `public/vendor/vforms/form-runtime.js`.
 
 ## Verify field (input + check button)
 
-Field type **`verify`**: user types a value, presses the button, Forms calls `/forms/{id}/verify` (lookup data source + optional checks). **No Voodflow required.**
+Field type **`verify`**: user types a value, presses the button, Vforms calls `/forms/{id}/verify` (lookup data source + optional checks). **No Voodflow required.**
 
 Configure: data source + mode `lookup`, button label, “run checks after verify”.
 
@@ -62,7 +64,7 @@ Client hides for UX; server validation skips hidden fields and never trusts clie
 ## Notifications + analytics
 
 - Settings → email notifications (`to`, subject) after successful submit
-- `voodbuilder_form_events` table (`submit_ok`, `submit_blocked`, …)
+- `vforms_events` table (`submit_ok`, `submit_blocked`, …)
 - Submissions get a monotonic `submission_number` per form
 
 ## Voodflow nodes (optional)
@@ -96,7 +98,7 @@ Voodflow-specific UI (workflow id, event wording) appears only when Voodflow is 
 - Public schema strips workflow ids / validation internals
 - SSRF block on HTTP data sources
 - Upload MIME/size/ULID paths
-- Honeypot, CSRF, throttles, same-origin, payload allowlist
+- Honeypot, CSRF (Laravel `web` + session), throttles, same-origin, payload allowlist
 - Admin runtime requires `auth` + `fillable_in_admin`
 
 ## Steps / tabs
@@ -105,6 +107,15 @@ Voodflow-specific UI (workflow id, event wording) appears only when Voodflow is 
 2. Set each field’s **Step / tab id**
 3. Settings → **Navigation** = Steps or Tabs
 
+## Docs
+
+- [User manual](docs/manual/user/)
+- [Developer manual](docs/manual/developer/)
+
 ## Config highlights
 
-See `config/voodbuilder-forms.php`: `enabled`, `standalone`, `voodflow.enabled`, `uploads.*`, `notifications.*`, `analytics.*`, `eloquent_allowlist`, `callbacks`.
+See `config/vforms.php`: `enabled`, `standalone`, `voodflow.enabled`, `uploads.*`, `notifications.*`, `analytics.*`, `eloquent_allowlist`, `callbacks`.
+
+## License
+
+Proprietary commercial software — see [LICENSE](LICENSE).

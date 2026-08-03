@@ -1,0 +1,24 @@
+---
+title: Configuration
+description: Config keys for Vforms.
+---
+
+# Configuration
+
+Publish or override `config/vforms.php`.
+
+| Key | Purpose |
+|-----|---------|
+| `enabled` | Master switch |
+| `standalone` | Force no VoodBuilder module/blocks |
+| `auto_register_module` | Activate without Filament plugin (rare) |
+| `voodflow.enabled` | Soft-gate workflow nodes/events |
+| `runtime.*` | Route prefixes + throttles |
+| `security.*` | Same-origin, SSRF, unresolved hosts |
+| `uploads.*` | Disk, directory, max size, MIME allow-list |
+| `notifications.*` | Mail after successful submit |
+| `analytics.enabled` | Write `vforms_events` |
+| `eloquent_allowlist` | FQCNs allowed for eloquent data sources (empty = deny all) |
+| `callbacks` | Named callback data sources |
+
+Environment variables use the `FORMS_*` prefix (for example `FORMS_STANDALONE`).
