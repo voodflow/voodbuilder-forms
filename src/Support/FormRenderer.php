@@ -233,9 +233,16 @@ final class FormRenderer
 
         $visibility = is_array($field['visibility'] ?? null) ? $field['visibility'] : [];
         $visMode = e((string) ($visibility['mode'] ?? 'always'));
-        $visJson = e(json_encode($visibility, JSON_UNESCAPED_UNICODE) ?: '{}');
+        // Single-quoted JSON attr: survives HTML entity passes that would turn
+        // &quot; back into " inside double-quoted attributes and corrupt the DOM.
+        $visJson = htmlspecialchars(
+            json_encode($visibility, JSON_UNESCAPED_UNICODE) ?: '{}',
+            ENT_NOQUOTES | ENT_SUBSTITUTE | ENT_HTML5,
+            'UTF-8',
+        );
+        $visJson = str_replace("'", '&#39;', $visJson);
 
-        return '<div class="vforms-form-field vforms-form-field--'.$width.'" data-vforms-field="'.$safeName.'" data-vforms-field-type="'.e($type).'" data-vforms-field-step="'.e((string) ($field['step'] ?? '')).'" data-vforms-data-source="'.e((string) ($field['data_source'] ?? '')).'" data-vforms-data-source-mode="'.e((string) ($field['data_source_mode'] ?? '')).'" data-vforms-visibility-mode="'.$visMode.'" data-vforms-visibility="'.$visJson.'">'
+        return '<div class="vforms-form-field vforms-form-field--'.$width.'" data-vforms-field="'.$safeName.'" data-vforms-field-type="'.e($type).'" data-vforms-field-step="'.e((string) ($field['step'] ?? '')).'" data-vforms-data-source="'.e((string) ($field['data_source'] ?? '')).'" data-vforms-data-source-mode="'.e((string) ($field['data_source_mode'] ?? '')).'" data-vforms-visibility-mode="'.$visMode.'" data-vforms-visibility=\''.$visJson.'\'>'
             .$labelHtml
             .$control
             .$statusHtml
