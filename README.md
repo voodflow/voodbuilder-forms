@@ -41,7 +41,14 @@ php artisan vendor:publish --tag=vforms-assets
 <livewire:vforms.public-form slug="contact" />
 ```
 
+Or open the public HTML pages (requires **Enabled** + **Available on public front**):
+
+- `GET /forms/{slug}/view` — standalone fill page  
+- `GET /forms/{slug}/embed` — iframe `src` for partner sites (set **Allowed embed origins** in Settings)
+
 Or mount HTML from `FormRenderer` and load `public/vendor/vforms/form-runtime.js`.
+
+See [Public pages and embed](docs/manual/user/public-embed.md) and [Security](docs/manual/developer/security.md).
 
 ## Verify field (input + check button)
 
@@ -95,11 +102,12 @@ Voodflow-specific UI (workflow id, event wording) appears only when Voodflow is 
 ## Security
 
 - Server-side resolve only (client meta never trusted for gates)
-- Public schema strips workflow ids / validation internals
+- Public schema strips workflow ids / validation internals / embed allowlist
 - SSRF block on HTTP data sources
 - Upload MIME/size/ULID paths
 - Honeypot, CSRF (Laravel `web` + session), throttles, same-origin, payload allowlist
 - Admin runtime requires `auth` + `fillable_in_admin`
+- Public HTML embed: CSP `frame-ancestors` + origin allowlist (no CORS credentials for arbitrary origins)
 
 ## Steps / tabs
 

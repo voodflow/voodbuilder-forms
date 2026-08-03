@@ -11,7 +11,9 @@ Prefix default: `/forms`
 
 | Method | Path | Action |
 |--------|------|--------|
-| GET | `{form}` | Public schema |
+| GET | `{form}/view` | Standalone HTML fill page |
+| GET | `{form}/embed` | Embed-optimized HTML (iframe `src`) |
+| GET | `{form}` | Public schema (JSON) |
 | POST | `{form}/submit` | Submit |
 | POST | `{form}/lookup` | Field lookup |
 | POST | `{form}/check` | Run checks |
@@ -19,7 +21,11 @@ Prefix default: `/forms`
 | POST | `{form}/upload` | File upload |
 | POST | `{form}/verify` | Verify field |
 
-Route names: `vforms.*`
+Route names: `vforms.*` (`vforms.view`, `vforms.embed`, `vforms.schema`, …)
+
+`{form}` on HTML pages accepts **slug** (preferred) or UUID. JSON API binding remains UUID (HasUuids).
+
+HTML pages send `Content-Security-Policy: frame-ancestors …` from `allowed_embed_origins` (see [Security](./security)).
 
 ## Admin (`web` + `auth` + throttle)
 

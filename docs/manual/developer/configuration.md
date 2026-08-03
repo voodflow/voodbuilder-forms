@@ -23,3 +23,7 @@ Publish or override `config/vforms.php`.
 | `callbacks` | Named callback data sources |
 
 Environment variables use the `FORMS_*` prefix (for example `FORMS_STANDALONE`).
+
+### Cross-site iframe cookies (host ops)
+
+Public embed pages keep CSRF + session. Browsers may block third-party cookies inside cross-site iframes. If partners embed `/forms/{slug}/embed` from another origin, the host may need `SESSION_SAME_SITE=none` with `Secure` cookies. Vforms does **not** change Laravel session config automatically.
