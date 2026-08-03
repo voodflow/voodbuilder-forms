@@ -12,6 +12,7 @@ use Voodflow\Vforms\Models\Form;
 use Voodflow\Vforms\Support\CheckEngine;
 use Voodflow\Vforms\Support\DataSources\DataSourceManager;
 use Voodflow\Vforms\Support\FormAccess;
+use Voodflow\Vforms\Support\FormRuntimeErrors;
 use Voodflow\Vforms\Support\FormSubmissionService;
 use Voodflow\Vforms\Support\FormUploadService;
 use Voodflow\Vforms\Support\RuntimeSecurity;
@@ -58,12 +59,22 @@ final class FormRuntimeController
         $result = $service->submit($form, $input, $this->meta($request));
 
         $status = $result['ok'] ? 200 : 422;
+        $partitioned = FormRuntimeErrors::partition($result['errors'], $this->fieldNames($form));
+        $message = $result['ok']
+            ? $result['message']
+            : FormRuntimeErrors::summaryMessage(
+                $partitioned['field_errors'],
+                $partitioned['form_errors'],
+                $partitioned['field_errors'] === [] ? $result['message'] : '',
+            );
 
         return response()->json([
             'ok' => $result['ok'],
             'blocked' => $result['blocked'],
-            'message' => $result['message'],
+            'message' => $message,
             'errors' => $result['errors'],
+            'field_errors' => $partitioned['field_errors'],
+            'form_errors' => $partitioned['form_errors'],
             'submission_id' => $result['submission']?->getKey(),
             'resolved' => RuntimeSecurity::publicResolved($result['resolved']),
             // Do not leak full check rule internals publicly; keep passed/message only.
@@ -315,18 +326,16 @@ final class FormRuntimeController
 
         $found = is_array($resolvedRow);
         $ok = $found && ! $checkResult['blocked'];
-
-        $message = $ok
-            ? (string) ($field['verify_success_message'] ?? 'Verified.')
-            : (string) ($field['verify_error_message'] ?? ($checkResult['blocked']
-                ? ($checkResult['log'][0]['message'] ?? 'Blocked.')
-                : 'Could not verify this value.'));
+        $display = FormRuntimeErrors::forVerify($field, $fieldName, $found, $checkResult);
 
         return response()->json([
             'ok' => $ok,
             'found' => $found,
             'blocked' => $checkResult['blocked'],
-            'message' => $message,
+            'message' => $display['message'],
+            'field_errors' => $display['field_errors'],
+            'form_errors' => $display['form_errors'],
+            'errors' => $display['field_errors'],
             'resolved' => RuntimeSecurity::publicResolved($resolved),
             'log' => $this->publicCheckLog($checkResult['log']),
         ], $ok ? 200 : 422);
@@ -468,5 +477,21 @@ final class FormRuntimeController
         }
 
         return $out;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function fieldNames(Form $form): array
+    {
+        $names = [];
+        foreach ($form->fields() as $field) {
+            if (! is_array($field) || empty($field['name'])) {
+                continue;
+            }
+            $names[] = (string) $field['name'];
+        }
+
+        return $names;
     }
 }

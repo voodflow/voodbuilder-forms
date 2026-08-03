@@ -226,6 +226,10 @@ final class FormRenderer
             ? '<p class="vforms-form-verify-status" data-vforms-verify-status="'.$safeName.'" hidden></p>'
             : '';
 
+        $errorHtml = in_array($type, ['heading', 'html', 'hidden', 'verify'], true)
+            ? ''
+            : '<p class="vforms-form-field-error" data-vforms-field-error="'.$safeName.'" hidden></p>';
+
         $editorHint = '';
         if ($forEditor && filled($field['data_source'] ?? null)) {
             $editorHint = '<p class="vforms-form-editor-hint">Data source: '.e((string) $field['data_source']).' ('.e((string) ($field['data_source_mode'] ?? 'options')).')</p>';
@@ -246,6 +250,7 @@ final class FormRenderer
             .$labelHtml
             .$control
             .$statusHtml
+            .$errorHtml
             .$helpHtml
             .$editorHint
             .'</div>';
@@ -354,9 +359,9 @@ final class FormRenderer
 .vforms-form-req{color:#ef4444}
 .vforms-form-control{display:block;width:100%;border:1px solid #cbd5e1;border-radius:.5rem;background:#fff;padding:.55rem .75rem;font:inherit;color:inherit}
 .vforms-form-control:focus{outline:2px solid #38bdf8;outline-offset:1px}
-.vforms-form-help,.vforms-form-editor-hint,.vforms-form-panel__desc,.vforms-form-verify-status{margin:.35rem 0 0;font-size:12px;color:#64748b}
+.vforms-form-help,.vforms-form-editor-hint,.vforms-form-panel__desc,.vforms-form-verify-status,.vforms-form-field-error{margin:.35rem 0 0;font-size:12px;color:#64748b}
 .vforms-form-verify-status[data-state="ok"]{color:#15803d}
-.vforms-form-verify-status[data-state="error"]{color:#b91c1c}
+.vforms-form-verify-status[data-state="error"],.vforms-form-field-error{color:#b91c1c}
 .vforms-form-intro,.vforms-form-outro{margin:0 0 1rem;color:#475569}
 .vforms-form-heading{margin:0;font-size:1.1rem;font-weight:700}
 .vforms-form-actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.25rem;align-items:center}

@@ -221,6 +221,14 @@
       wrap.appendChild(input);
     }
 
+    if (type !== 'heading' && type !== 'html' && type !== 'hidden' && type !== 'verify') {
+      var err = document.createElement('p');
+      err.className = 'vforms-form-field-error';
+      err.setAttribute('data-vforms-field-error', field.name);
+      err.hidden = true;
+      wrap.appendChild(err);
+    }
+
     if (field.help && type !== 'html') {
       var help = document.createElement('p');
       help.className = 'vforms-form-help';
@@ -297,7 +305,7 @@
       steps.forEach(function (step, i) {
         if (!step || !step.id) return;
         var panel = document.createElement('div');
-        panel.className = 'vforms-form-panel vforms-form-grid';
+        panel.className = 'vforms-form-panel';
         panel.setAttribute('data-vforms-form-panel', step.id);
         if (i !== 0) panel.hidden = true;
         if (step.description) {
@@ -306,9 +314,12 @@
           desc.textContent = step.description;
           panel.appendChild(desc);
         }
-        appendFields(panel, fields.filter(function (f) {
+        var stepGrid = document.createElement('div');
+        stepGrid.className = 'vforms-form-grid';
+        appendFields(stepGrid, fields.filter(function (f) {
           return f && String(f.step || '') === String(step.id);
         }));
+        panel.appendChild(stepGrid);
         form.appendChild(panel);
       });
 
@@ -317,9 +328,12 @@
       });
       if (orphans.length) {
         var orphanPanel = document.createElement('div');
-        orphanPanel.className = 'vforms-form-panel vforms-form-grid';
+        orphanPanel.className = 'vforms-form-panel';
         orphanPanel.setAttribute('data-vforms-form-panel', '__default__');
-        appendFields(orphanPanel, orphans);
+        var orphanGrid = document.createElement('div');
+        orphanGrid.className = 'vforms-form-grid';
+        appendFields(orphanGrid, orphans);
+        orphanPanel.appendChild(orphanGrid);
         form.appendChild(orphanPanel);
       }
     } else {
@@ -431,6 +445,8 @@
   function shouldRebuildForm(form, schema) {
     if (!form) return true;
     if (!formHasRenderableFields(form)) return true;
+    // Old markup put step description inside the flex grid (beside fields).
+    if (form.querySelector('.vforms-form-panel.vforms-form-grid')) return true;
     if (schemaFieldMarkupStale(form, schema)) return true;
     // Never destroy a good server-rendered stepped/tabs form (avoids flash → flat).
     if (formHasNavigation(form) && formHasRenderableFields(form)) {
@@ -441,7 +457,7 @@
     return false;
   }
 
-  var SCOPED_CSS = '<style data-vforms-css>.vforms-form{display:block;width:100%;box-sizing:border-box;color:#0f172a;font-size:14px;line-height:1.45}.vforms-form *,.vforms-form *::before,.vforms-form *::after{box-sizing:border-box}.vforms-form-grid{display:flex;flex-wrap:wrap;gap:1rem;margin:0}.vforms-form-field{width:100%;min-width:0}.vforms-form-field--half{width:calc(50% - .5rem)}.vforms-form-field--third{width:calc(33.333% - .67rem)}.vforms-form-field--two_thirds{width:calc(66.666% - .34rem)}@media (max-width:720px){.vforms-form-field--half,.vforms-form-field--third,.vforms-form-field--two_thirds{width:100%}}.vforms-form-label{display:block;margin:0 0 .35rem;font-weight:600}.vforms-form-req{color:#ef4444}.vforms-form-control{display:block;width:100%;border:1px solid #cbd5e1;border-radius:.5rem;background:#fff;padding:.55rem .75rem;font:inherit;color:inherit}.vforms-form-help,.vforms-form-panel__desc{margin:.35rem 0 0;font-size:12px;color:#64748b}.vforms-form-intro,.vforms-form-outro{margin:0 0 1rem;color:#475569}.vforms-form-actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.25rem;align-items:center}.vforms-form-btn{appearance:none;border:0;border-radius:.5rem;padding:.6rem 1.1rem;font:inherit;font-weight:600;cursor:pointer}.vforms-form-btn--primary{background:#0284c7;color:#fff}.vforms-form-btn--ghost{background:#e2e8f0;color:#0f172a}.vforms-form-message{margin-top:.75rem;font-size:13px}.vforms-form-message[data-state="ok"]{color:#15803d}.vforms-form-message[data-state="error"],.vforms-form-message[data-state="blocked"]{color:#b91c1c}.vforms-form-honeypot{position:absolute!important;left:-9999px!important}.vforms-form-tabs{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 1rem}.vforms-form-tab{appearance:none;border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:.4rem .9rem;cursor:pointer;font:inherit}.vforms-form-tab.is-active{background:#0284c7;border-color:#0284c7;color:#fff}.vforms-form-steps{display:flex;flex-wrap:wrap;gap:.75rem;list-style:none;margin:0 0 1rem;padding:0}.vforms-form-step{display:flex;align-items:center;gap:.4rem;color:#64748b;font-size:13px}.vforms-form-step.is-active{color:#0284c7;font-weight:600}.vforms-form-step__index{display:inline-flex;width:1.4rem;height:1.4rem;align-items:center;justify-content:center;border-radius:999px;background:#e2e8f0;font-size:12px}.vforms-form-step.is-active .vforms-form-step__index{background:#0284c7;color:#fff}.vforms-form-check{display:inline-flex;align-items:center;gap:.5rem}.vforms-typeahead{position:relative}.vforms-typeahead__list{position:absolute;z-index:40;left:0;right:0;top:calc(100% + .25rem);margin:0;padding:.25rem;list-style:none;max-height:16rem;overflow:auto;border:1px solid #cbd5e1;border-radius:.5rem;background:#fff;box-shadow:0 10px 25px rgba(15,23,42,.12)}.vforms-typeahead__option{display:block;width:100%;text-align:left;border:0;background:transparent;border-radius:.35rem;padding:.45rem .6rem;font:inherit;color:inherit;cursor:pointer}.vforms-typeahead__option:hover,.vforms-typeahead__option.is-active{background:#e0f2fe;color:#0c4a6e}.vforms-typeahead__empty{padding:.55rem .6rem;color:#64748b;font-size:12px}</style>';
+  var SCOPED_CSS = '<style data-vforms-css>.vforms-form{display:block;width:100%;box-sizing:border-box;color:#0f172a;font-size:14px;line-height:1.45}.vforms-form *,.vforms-form *::before,.vforms-form *::after{box-sizing:border-box}.vforms-form-grid{display:flex;flex-wrap:wrap;gap:1rem;margin:0}.vforms-form-field{width:100%;min-width:0;display:flex;flex-direction:column;align-items:stretch}.vforms-form-field--half{width:calc(50% - .5rem)}.vforms-form-field--third{width:calc(33.333% - .67rem)}.vforms-form-field--two_thirds{width:calc(66.666% - .34rem)}@media (max-width:720px){.vforms-form-field--half,.vforms-form-field--third,.vforms-form-field--two_thirds{width:100%}}.vforms-form-label{display:block;width:100%;margin:0 0 .35rem;font-weight:600}.vforms-form-req{color:#ef4444}.vforms-form-control{display:block;width:100%;border:1px solid #cbd5e1;border-radius:.5rem;background:#fff;padding:.55rem .75rem;font:inherit;color:inherit}.vforms-form-help,.vforms-form-panel__desc,.vforms-form-verify-status,.vforms-form-field-error{display:block;width:100%;margin:.35rem 0 0;font-size:12px;color:#64748b}.vforms-form-verify-status[data-state="ok"]{color:#15803d}.vforms-form-verify-status[data-state="error"],.vforms-form-field-error{color:#b91c1c}.vforms-form-panel{display:block;width:100%}.vforms-form-panel__desc{margin:0 0 1rem}.vforms-form-intro,.vforms-form-outro{margin:0 0 1rem;color:#475569}.vforms-form-actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.25rem;align-items:center}.vforms-form-btn{appearance:none;border:0;border-radius:.5rem;padding:.6rem 1.1rem;font:inherit;font-weight:600;cursor:pointer}.vforms-form-btn--primary{background:#0284c7;color:#fff}.vforms-form-btn--ghost{background:#e2e8f0;color:#0f172a}.vforms-form-message{margin-top:.75rem;font-size:13px}.vforms-form-message[data-state="ok"]{color:#15803d}.vforms-form-message[data-state="error"],.vforms-form-message[data-state="blocked"]{color:#b91c1c}.vforms-form-honeypot{position:absolute!important;left:-9999px!important}.vforms-form-tabs{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 1rem}.vforms-form-tab{appearance:none;border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:.4rem .9rem;cursor:pointer;font:inherit}.vforms-form-tab.is-active{background:#0284c7;border-color:#0284c7;color:#fff}.vforms-form-steps{display:flex;flex-wrap:wrap;gap:.75rem;list-style:none;margin:0 0 1rem;padding:0}.vforms-form-step{display:flex;align-items:center;gap:.4rem;color:#64748b;font-size:13px}.vforms-form-step.is-active{color:#0284c7;font-weight:600}.vforms-form-step__index{display:inline-flex;width:1.4rem;height:1.4rem;align-items:center;justify-content:center;border-radius:999px;background:#e2e8f0;font-size:12px}.vforms-form-step.is-active .vforms-form-step__index{background:#0284c7;color:#fff}.vforms-form-check{display:inline-flex;align-items:center;gap:.5rem}.vforms-typeahead{position:relative}.vforms-typeahead__list{position:absolute;z-index:40;left:0;right:0;top:calc(100% + .25rem);margin:0;padding:.25rem;list-style:none;max-height:16rem;overflow:auto;border:1px solid #cbd5e1;border-radius:.5rem;background:#fff;box-shadow:0 10px 25px rgba(15,23,42,.12)}.vforms-typeahead__option{display:block;width:100%;text-align:left;border:0;background:transparent;border-radius:.35rem;padding:.45rem .6rem;font:inherit;color:inherit;cursor:pointer}.vforms-typeahead__option:hover,.vforms-typeahead__option.is-active{background:#e0f2fe;color:#0c4a6e}.vforms-typeahead__empty{padding:.55rem .6rem;color:#64748b;font-size:12px}</style>';
 
   function wireForm(form, schema, endpoints, lookupMeta) {
     var resolved = {};
@@ -462,6 +478,109 @@
       }
       if (els.type === 'checkbox') return !!els.checked;
       return els.value;
+    }
+
+    function fieldErrorEl(name) {
+      return form.querySelector('[data-vforms-verify-status="' + name + '"]')
+        || form.querySelector('[data-vforms-field-error="' + name + '"]');
+    }
+
+    function setFieldError(name, message, state) {
+      var el = fieldErrorEl(name);
+      if (!el) {
+        var wrap = form.querySelector('[data-vforms-field="' + name + '"]');
+        if (!wrap) return;
+        el = document.createElement('p');
+        el.className = 'vforms-form-field-error';
+        el.setAttribute('data-vforms-field-error', name);
+        wrap.appendChild(el);
+      }
+      if (message) {
+        el.hidden = false;
+        el.textContent = message;
+        el.dataset.state = state || 'error';
+      } else {
+        el.hidden = true;
+        el.textContent = '';
+        el.dataset.state = '';
+      }
+    }
+
+    function clearAllFieldErrors() {
+      form.querySelectorAll('[data-vforms-field-error], [data-vforms-verify-status]').forEach(function (el) {
+        el.hidden = true;
+        el.textContent = '';
+        el.dataset.state = '';
+      });
+    }
+
+    function setFormMessage(text, state) {
+      if (!msg) return;
+      if (!text) {
+        msg.hidden = true;
+        msg.textContent = '';
+        msg.dataset.state = '';
+        return;
+      }
+      msg.hidden = false;
+      msg.textContent = text;
+      msg.dataset.state = state || 'error';
+    }
+
+    function applyErrorPayload(data, options) {
+      options = options || {};
+      var keepSuccessMessage = !!options.keepSuccessMessage;
+      var fieldErrors = (data && data.field_errors) || {};
+      var formErrors = (data && data.form_errors) || [];
+      var legacyErrors = (data && data.errors) || {};
+
+      if (!Object.keys(fieldErrors).length && legacyErrors && typeof legacyErrors === 'object') {
+        Object.keys(legacyErrors).forEach(function (key) {
+          var base = String(key).split('.')[0];
+          var list = legacyErrors[key];
+          if (!Array.isArray(list) || !list.length) return;
+          if (!fieldErrors[base]) fieldErrors[base] = [];
+          fieldErrors[base] = fieldErrors[base].concat(list);
+        });
+      }
+
+      if (!options.preserveOtherFieldErrors) {
+        clearAllFieldErrors();
+      }
+
+      Object.keys(fieldErrors).forEach(function (name) {
+        var list = fieldErrors[name];
+        var text = Array.isArray(list) ? list.filter(Boolean).join(' ') : String(list || '');
+        if (text) setFieldError(name, text, 'error');
+      });
+
+      if (formErrors.length) {
+        setFormMessage(formErrors.filter(Boolean).join(' '), data.blocked ? 'blocked' : 'error');
+        return;
+      }
+
+      // Field-only failures must not replay into the bottom summary.
+      if (Object.keys(fieldErrors).some(function (k) { return (fieldErrors[k] || []).length; })) {
+        setFormMessage('', '');
+        return;
+      }
+
+      if (keepSuccessMessage && data && data.message) {
+        setFormMessage(data.message, data.ok === false ? (data.blocked ? 'blocked' : 'error') : 'ok');
+        return;
+      }
+
+      if (data && data.message && data.ok === false) {
+        setFormMessage(data.message, data.blocked ? 'blocked' : 'error');
+        return;
+      }
+
+      if (data && data.ok && data.message) {
+        setFormMessage(data.message, 'ok');
+        return;
+      }
+
+      setFormMessage('', '');
     }
 
     async function collectPayload() {
@@ -532,16 +651,19 @@
       if (result.data.resolved) {
         resolved = Object.assign(resolved, result.data.resolved);
       }
-      if (!msg) return;
       if (result.data.blocked) {
-        msg.hidden = false;
-        msg.textContent = (result.data.log || []).map(function (r) { return r.message; }).filter(Boolean).join(' ') || 'Blocked';
-        msg.dataset.state = 'blocked';
+        // Checks without a dedicated field slot use the form summary.
+        var checkMsg = (result.data.log || []).map(function (r) { return r.message; }).filter(Boolean).join(' ') || 'Blocked';
+        if (changedField && fieldErrorEl(changedField)) {
+          setFieldError(changedField, checkMsg, 'error');
+          setFormMessage('', '');
+        } else {
+          setFormMessage(checkMsg, 'blocked');
+        }
         if (btn) btn.disabled = true;
       } else {
-        msg.hidden = true;
-        msg.textContent = '';
-        msg.dataset.state = '';
+        if (changedField) setFieldError(changedField, '', '');
+        setFormMessage('', '');
         if (btn) btn.disabled = false;
       }
     }
@@ -551,8 +673,18 @@
     form.addEventListener('change', function () {
       collectPayload().then(applyVisibility);
     });
-    form.addEventListener('input', function () {
+    form.addEventListener('input', function (e) {
       collectPayload().then(applyVisibility);
+      var t = e.target;
+      if (!t || !t.name) return;
+      // Clearing/correcting a field drops its adjacent error and any stale summary
+      // that only echoed that same field copy.
+      var prev = fieldErrorEl(t.name);
+      var prevText = prev && !prev.hidden ? String(prev.textContent || '') : '';
+      setFieldError(t.name, '', '');
+      if (msg && !msg.hidden && prevText && String(msg.textContent || '') === prevText) {
+        setFormMessage('', '');
+      }
     });
 
     (schema.fields || []).forEach(function (field) {
@@ -778,7 +910,6 @@
         var verifyUrl = endpoints.verify || (endpoints.lookup ? String(endpoints.lookup).replace(/\/lookup$/, '/verify') : null);
         if (!verifyUrl) return;
         var input = form.elements[fieldName];
-        var status = form.querySelector('[data-vforms-verify-status="' + fieldName + '"]');
         vbtn.disabled = true;
         var payload = await collectPayload();
         var result = await api(verifyUrl, {
@@ -814,15 +945,19 @@
             });
           }
         }
-        if (status) {
-          status.hidden = false;
-          status.textContent = result.data.message || (result.ok ? 'OK' : 'Error');
-          status.dataset.state = result.ok ? 'ok' : 'error';
-        }
-        if (msg && result.data.blocked) {
-          msg.hidden = false;
-          msg.textContent = result.data.message || 'Blocked';
-          msg.dataset.state = 'blocked';
+
+        // Field-adjacent status only; never mirror verify field errors into the form summary.
+        if (result.ok) {
+          setFieldError(fieldName, result.data.message || 'OK', 'ok');
+          setFormMessage('', '');
+          if (btn) btn.disabled = false;
+        } else {
+          applyErrorPayload(Object.assign({}, result.data, { ok: false }), { preserveOtherFieldErrors: true });
+          if (!result.data.field_errors || !Object.keys(result.data.field_errors).length) {
+            setFieldError(fieldName, result.data.message || 'Error', 'error');
+            setFormMessage('', '');
+          }
+          if (result.data.blocked && btn) btn.disabled = true;
         }
         vbtn.disabled = false;
       });
@@ -834,10 +969,11 @@
       var payload = await collectPayload();
       payload._page_path = window.location.pathname;
       var result = await api(endpoints.submit, payload);
-      if (msg) {
-        msg.hidden = false;
-        msg.textContent = result.data.message || (result.ok ? 'OK' : 'Error');
-        msg.dataset.state = result.ok ? 'ok' : 'error';
+      if (result.ok) {
+        clearAllFieldErrors();
+        setFormMessage(result.data.message || 'OK', 'ok');
+      } else {
+        applyErrorPayload(Object.assign({}, result.data, { ok: false }), { keepSuccessMessage: true });
       }
       if (result.data.resolved) resolved = Object.assign(resolved, result.data.resolved);
       if (btn) btn.disabled = false;
@@ -854,10 +990,16 @@
           page_path: window.location.pathname,
         });
         if (result.data.resolved) resolved = Object.assign(resolved, result.data.resolved);
-        if (msg) {
-          msg.hidden = false;
-          msg.textContent = result.data.message || (result.ok ? 'OK' : 'Blocked');
-          msg.dataset.state = result.ok ? 'ok' : 'blocked';
+        if (result.ok) {
+          setFormMessage(result.data.message || 'OK', 'ok');
+        } else {
+          // Action blockers are form-level unless the API returns field_errors.
+          applyErrorPayload(Object.assign({}, result.data, {
+            ok: false,
+            form_errors: (result.data.form_errors && result.data.form_errors.length)
+              ? result.data.form_errors
+              : (result.data.field_errors && Object.keys(result.data.field_errors).length ? [] : [result.data.message || 'Blocked']),
+          }));
         }
         actionBtn.disabled = false;
       });
