@@ -154,28 +154,14 @@ class VformsServiceProvider extends PackageServiceProvider
                     return;
                 }
 
-                $html = '';
-                $data = $view->getData();
-                $page = $data['page'] ?? null;
-                if (is_object($page) && method_exists($page, 'toArray')) {
-                    $html = (string) ($page->html ?? $page->content ?? '');
-                }
-                if ($html === '' && isset($data['content'])) {
-                    $html = (string) $data['content'];
-                }
-
-                if ($view->name() === 'voodbuilder::pages.site-page'
-                    || str_contains($html, 'data-vforms-managed-form')
-                    || str_contains($html, 'data-voodbuilder-managed-form')
-                    || str_contains($html, 'data-vforms-form-mount')
-                    || str_contains($html, 'data-voodbuilder-form-mount')
-                ) {
-                    $pushed = true;
-                    $src = asset('vendor/vforms/form-runtime.js');
-                    \Illuminate\Support\Facades\View::startPush('scripts');
-                    echo '<script src="'.e($src).'" defer data-vforms-runtime></script>';
-                    \Illuminate\Support\Facades\View::stopPush();
-                }
+                // Always load on VoodBuilder public layouts when Forms is enabled.
+                // Do not inspect $page->content — it is often a JSON array (RichEditor)
+                // and casting it to string causes "Array to string conversion".
+                $pushed = true;
+                $src = asset('vendor/vforms/form-runtime.js');
+                \Illuminate\Support\Facades\View::startPush('scripts');
+                echo '<script src="'.e($src).'" defer data-vforms-runtime></script>';
+                \Illuminate\Support\Facades\View::stopPush();
             },
         );
     }
