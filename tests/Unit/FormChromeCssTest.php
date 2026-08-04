@@ -60,7 +60,13 @@ final class FormChromeCssTest extends TestCase
         // Steps put panel + grid on the same node; panel alone must not win with display:block.
         $this->assertStringContainsString('.vforms-form-panel.vforms-form-grid{display:grid', $css);
         $this->assertStringContainsString('.vforms-form-field--half{grid-column:span 3 / span 3}', $css);
-        $this->assertStringContainsString('.vforms-form .gap-4{gap:1rem}', $css);
+        $this->assertStringContainsString('.vforms-form .gap-5{gap:1.25rem}', $css);
+        $this->assertStringContainsString('.vforms-form-message--box', $css);
+        $this->assertStringContainsString('.vforms-form-steps--progress', $css);
+        $this->assertStringContainsString('.vforms-form-steps--circles', $css);
+        $this->assertStringContainsString('.vforms-form-steps--simple', $css);
+        $this->assertStringContainsString('vforms-form-message--box', FormTailwind::MESSAGE_OK);
+        $this->assertStringContainsString('vforms-form-message--box', FormTailwind::COMPARISON_EMPTY);
         $this->assertStringContainsString('.vforms-form .hidden', $css);
         $this->assertStringContainsString('.vforms-form .md\:grid-cols-6', $css);
         $this->assertStringContainsString('.vforms-form .md\:col-span-3', $css);
@@ -84,7 +90,7 @@ final class FormChromeCssTest extends TestCase
         $this->assertStringContainsString('panel.hidden = n !== idx', $js);
         $this->assertStringContainsString('wireNavigation(form)', $js);
         $this->assertStringContainsString("data-vforms-form-mount", $js);
-        $this->assertStringContainsString('function boot()', $js);
+        $this->assertStringContainsString('function boot(force)', $js);
     }
 
     public function test_tailwind_constants_include_semantic_hooks(): void
@@ -96,7 +102,7 @@ final class FormChromeCssTest extends TestCase
         $this->assertStringContainsString('vforms-form-verify', FormTailwind::VERIFY_ROW);
         $this->assertStringContainsString('vforms-form', FormTailwind::FORM);
         $this->assertStringContainsString('text-inherit', FormTailwind::FORM);
-        $this->assertStringNotContainsString('text-sm', FormTailwind::FORM);
+        $this->assertStringContainsString('leading-relaxed', FormTailwind::FORM);
         $this->assertStringContainsString('border-solid', FormTailwind::CONTROL);
         $this->assertStringContainsString('border-vp-divider', FormTailwind::CONTROL);
         $this->assertStringContainsString('bg-vp-bg-elv', FormTailwind::CONTROL);
@@ -112,8 +118,34 @@ final class FormChromeCssTest extends TestCase
         $this->assertStringContainsString('setFieldVisibility', $js);
         $this->assertStringContainsString("vforms-form-field--hidden", $js);
         $this->assertStringContainsString('resolveVisibilityActual', $js);
-        $this->assertStringContainsString('text-inherit leading-snug', $js);
+        $this->assertStringContainsString('text-inherit leading-relaxed', $js);
         $this->assertStringContainsString('border-solid border-vp-divider', $js);
         $this->assertStringContainsString('e.preventDefault()', $js);
+        $this->assertStringContainsString('data-vforms-nestable', $js);
+        $this->assertStringContainsString('rebootMountsIn', $js);
+        $this->assertStringContainsString('function namedControls', $js);
+    }
+
+    public function test_renderer_can_emit_nestable_role_form(): void
+    {
+        $src = (string) file_get_contents(
+            dirname(__DIR__, 2).'/src/Support/FormRenderer.php'
+        );
+
+        $this->assertStringContainsString('bool $nestable = false', $src);
+        $this->assertStringContainsString('data-vforms-nestable="1"', $src);
+        $this->assertStringContainsString("role=\"form\"", $src);
+        $this->assertStringContainsString(
+            "\$submitType = \$nestable ? 'button' : 'submit'",
+            $src,
+            'Nestable Builder preview must not emit type=submit inside Filament\'s form.',
+        );
+        $this->assertStringContainsString(
+            "(\$required && ! \$nestable) ? ' required' : ''",
+            $src,
+            'Nestable preview must not emit HTML required (blocks Filament Save).',
+        );
+        $js = (string) file_get_contents(dirname(__DIR__, 2).'/resources/js/runtime/form-runtime.js');
+        $this->assertStringContainsString("el.removeAttribute('required')", $js);
     }
 }

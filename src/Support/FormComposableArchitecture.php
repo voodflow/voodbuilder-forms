@@ -46,6 +46,15 @@ final class FormComposableArchitecture
 
     public const NAV_TABS = 'tabs';
 
+    /** Compact numbered pills (legacy). */
+    public const STEPS_STYLE_SIMPLE = 'simple';
+
+    /** Connected progress with checkmarks (Tailwind UI–like). */
+    public const STEPS_STYLE_PROGRESS = 'progress';
+
+    /** Large numbered circles with connecting line. */
+    public const STEPS_STYLE_CIRCLES = 'circles';
+
     /** Clear the form and return to the first step after success. */
     public const AFTER_SUBMIT_RESET = 'reset';
 
@@ -72,6 +81,18 @@ final class FormComposableArchitecture
             self::NAV_NONE => FormsLang::get('fields.nav_none', 'Single page'),
             self::NAV_STEPS => FormsLang::get('fields.nav_steps', 'Steps (wizard)'),
             self::NAV_TABS => FormsLang::get('fields.nav_tabs', 'Tabs'),
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function stepsStyleOptions(): array
+    {
+        return [
+            self::STEPS_STYLE_PROGRESS => FormsLang::get('fields.steps_style_progress', 'Progress (checkmarks)'),
+            self::STEPS_STYLE_CIRCLES => FormsLang::get('fields.steps_style_circles', 'Circles (numbered)'),
+            self::STEPS_STYLE_SIMPLE => FormsLang::get('fields.steps_style_simple', 'Simple (compact)'),
         ];
     }
 

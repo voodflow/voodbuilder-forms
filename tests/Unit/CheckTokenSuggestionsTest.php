@@ -28,13 +28,32 @@ final class CheckTokenSuggestionsTest extends TestCase
 
         $this->assertContains('{{form.slug}}', $tokens);
         $this->assertContains('{{fields.notes}}', $tokens);
-        $this->assertContains('{{payload.notes}}', $tokens);
+        $this->assertNotContains('{{payload.notes}}', $tokens);
         $this->assertContains('{{fields.student_matricola}}', $tokens);
         $this->assertContains('{{resolved.student_matricola.value}}', $tokens);
         $this->assertContains('{{resolved.student_matricola.label}}', $tokens);
         $this->assertContains('{{resolved.student_matricola.meta.training_level}}', $tokens);
         $this->assertContains('{{resolved.student_matricola.meta.training_valid}}', $tokens);
         $this->assertNotContains('{{resolved.notes.value}}', $tokens);
+
+        $labeled = CheckTokenSuggestions::labeledForSchemaFields([
+            ['name' => 'continue_anyway', 'type' => 'checkbox', 'label' => 'Continua comunque'],
+            [
+                'name' => 'student_matricola',
+                'type' => 'verify',
+                'label' => 'Matricola studente',
+                'data_source' => 'lab-access-students',
+                'meta_paths' => ['training_level' => 'training_level'],
+            ],
+        ]);
+        $this->assertSame('Continua comunque', $labeled['{{fields.continue_anyway}}']);
+        $this->assertStringContainsString('Matricola studente', $labeled['{{resolved.student_matricola.meta.training_level}}']);
+        $this->assertSame(
+            'Continua comunque',
+            CheckTokenSuggestions::labelForToken('{{fields.continue_anyway}}', [
+                ['name' => 'continue_anyway', 'label' => 'Continua comunque'],
+            ]),
+        );
     }
 
     public function test_skips_invalid_field_names(): void
@@ -45,7 +64,7 @@ final class CheckTokenSuggestionsTest extends TestCase
         ], static fn (): array => ['a']);
 
         $this->assertSame(
-            ['{{form.slug}}', '{{form.name}}', '{{form.id}}'],
+            ['today', '{{form.slug}}', '{{form.name}}', '{{form.id}}'],
             $tokens,
         );
     }

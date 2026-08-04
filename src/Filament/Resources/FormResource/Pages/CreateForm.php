@@ -9,6 +9,9 @@ use Voodflow\Vforms\Filament\Resources\FormResource;
 
 class CreateForm extends CreateRecord
 {
+    use CachesBuilderPreview;
+    use SpacesFormActionsFromContent;
+
     protected static string $resource = FormResource::class;
 
     /**
@@ -19,6 +22,15 @@ class CreateForm extends CreateRecord
     public function getRelationManagers(): array
     {
         return [];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        return FormResource::mutateSchemaBeforeFill($data);
     }
 
     /**

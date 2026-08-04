@@ -29,6 +29,56 @@ final class FormRuntimeBypassAndAfterSubmitTest extends TestCase
         $this->assertStringContainsString('_vformsShowStep', $source);
         $this->assertStringContainsString("t.type === 'checkbox'", $source);
         $this->assertStringContainsString('runChecks(t.name)', $source);
+        $this->assertStringContainsString('gte_all', $source);
+        $this->assertStringContainsString('not_gte_all', $source);
+        $this->assertStringContainsString('resolveVisibilityExpected', $source);
+        $this->assertStringContainsString('extra_columns', $source);
+        $this->assertStringContainsString('extraColumns.forEach', $source);
+    }
+
+    public function test_labs_bypass_visible_when_level_insufficient(): void
+    {
+        $engine = new VisibilityEngine;
+        $field = [
+            'name' => 'continue_anyway_labs',
+            'type' => 'checkbox',
+            'visibility' => [
+                'mode' => 'when',
+                'logic' => 'or',
+                'rules' => [
+                    [
+                        'field' => '{{resolved.student_matricola.meta.training_level}}',
+                        'operator' => 'not_gte_all',
+                        'value' => '{{resolved.labs.meta.required_level}}',
+                    ],
+                    [
+                        'field' => '{{resolved.teacher_matricola.meta.training_level}}',
+                        'operator' => 'not_gte_all',
+                        'value' => '{{resolved.labs.meta.required_level}}',
+                    ],
+                ],
+            ],
+        ];
+
+        $resolvedOk = [
+            'student_matricola' => ['meta' => ['training_level' => 5]],
+            'teacher_matricola' => ['meta' => ['training_level' => 5]],
+            'labs' => ['meta' => ['required_level' => [1, 2]]],
+        ];
+        $resolvedFail = [
+            'student_matricola' => ['meta' => ['training_level' => 1]],
+            'teacher_matricola' => ['meta' => ['training_level' => 5]],
+            'labs' => ['meta' => ['required_level' => [1, 8]]],
+        ];
+
+        $this->assertFalse($engine->isVisible($field, ['labs' => []], $resolvedOk));
+        $this->assertTrue($engine->isVisible($field, ['labs' => ['L2']], $resolvedFail));
+        $this->assertFalse($engine->isVisible($field, ['labs' => []], [
+            'student_matricola' => ['meta' => ['training_level' => 1]],
+            'teacher_matricola' => ['meta' => ['training_level' => 1]],
+            'labs' => ['meta' => ['required_level' => []]],
+        ]));
+        $this->assertFalse($engine->isVisible($field, [], []));
     }
 
     public function test_schema_defaults_after_submit_reset(): void

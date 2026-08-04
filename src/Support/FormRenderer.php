@@ -19,8 +19,9 @@ final class FormRenderer
     /**
      * @param  array<string, mixed>|null  $schema
      * @param  'public'|'admin'  $channel
+     * @param  bool  $nestable  Use a div[role=form] so the markup can live inside another <form> (Filament Builder preview).
      */
-    public function render(Form $form, ?array $schema = null, bool $forEditor = false, string $channel = 'public'): string
+    public function render(Form $form, ?array $schema = null, bool $forEditor = false, string $channel = 'public', bool $nestable = false): string
     {
         $schema ??= $form->normalizedSchema();
         $settings = is_array($schema['settings'] ?? null) ? $schema['settings'] : FormSchemaDefaults::settings();
@@ -28,6 +29,10 @@ final class FormRenderer
         $steps = is_array($schema['steps'] ?? null) ? array_values($schema['steps']) : [];
         $actions = is_array($schema['actions'] ?? null) ? array_values($schema['actions']) : [];
         $navigation = (string) ($settings['navigation'] ?? FormComposableArchitecture::NAV_NONE);
+        $stepsStyle = (string) ($settings['steps_style'] ?? FormComposableArchitecture::STEPS_STYLE_PROGRESS);
+        if (! array_key_exists($stepsStyle, FormComposableArchitecture::stepsStyleOptions())) {
+            $stepsStyle = FormComposableArchitecture::STEPS_STYLE_PROGRESS;
+        }
 
         $prefixKey = $channel === 'admin' ? 'runtime.admin_route_prefix' : 'runtime.route_prefix';
         $prefixDefault = $channel === 'admin' ? 'forms-admin' : 'forms';
@@ -38,6 +43,7 @@ final class FormRenderer
         $backLabel = e(FormsLang::get('runtime.back', 'Back'));
         $continueLabel = e(FormsLang::get('runtime.continue', 'Continue'));
         $navAttr = e($navigation);
+        $stepsStyleAttr = e($stepsStyle);
         $channelAttr = e($channel);
 
         $parts = [];
@@ -48,7 +54,12 @@ final class FormRenderer
         if (! $forEditor) {
             $parts[] = FormChromeCss::styleTag();
         }
-        $parts[] = '<form class="'.FormTailwind::FORM.'" method="post" action="'.$action.'" data-vforms-form-id="'.$formId.'" data-vforms-form-nav="'.$navAttr.'" data-vforms-form-channel="'.$channelAttr.'" enctype="multipart/form-data" novalidate>';
+
+        if ($nestable) {
+            $parts[] = '<div class="'.FormTailwind::FORM.'" role="form" data-vforms-form-id="'.$formId.'" data-vforms-form-action="'.$action.'" data-vforms-form-nav="'.$navAttr.'" data-vforms-steps-style="'.$stepsStyleAttr.'" data-vforms-form-channel="'.$channelAttr.'" data-vforms-nestable="1">';
+        } else {
+            $parts[] = '<form class="'.FormTailwind::FORM.'" method="post" action="'.$action.'" data-vforms-form-id="'.$formId.'" data-vforms-form-nav="'.$navAttr.'" data-vforms-steps-style="'.$stepsStyleAttr.'" data-vforms-form-channel="'.$channelAttr.'" enctype="multipart/form-data" novalidate>';
+        }
 
         $intro = trim((string) ($settings['intro_text'] ?? ''));
         if ($intro !== '') {
@@ -56,14 +67,14 @@ final class FormRenderer
         }
 
         if (in_array($navigation, [FormComposableArchitecture::NAV_STEPS, FormComposableArchitecture::NAV_TABS], true) && $steps !== []) {
-            $parts[] = $this->renderNavigatedFields($fields, $steps, $navigation, $forEditor);
+            $parts[] = $this->renderNavigatedFields($fields, $steps, $navigation, $forEditor, $stepsStyle, $nestable);
         } else {
             $parts[] = '<div class="'.FormTailwind::GRID.'" data-vforms-form-grid>';
             foreach ($fields as $field) {
                 if (! is_array($field) || empty($field['name'])) {
                     continue;
                 }
-                $parts[] = $this->renderField($field, $forEditor);
+                $parts[] = $this->renderField($field, $forEditor, $nestable);
             }
             $parts[] = '</div>';
         }
@@ -83,11 +94,16 @@ final class FormRenderer
                 .e((string) ($formAction['label'] ?? $formAction['id']))
                 .'</button>';
         }
+        $multiPanel = in_array($navigation, [FormComposableArchitecture::NAV_STEPS, FormComposableArchitecture::NAV_TABS], true)
+            && count($steps) > 1;
         if ($navigation === FormComposableArchitecture::NAV_STEPS && count($steps) > 1) {
             $parts[] = '<button type="button" class="'.FormTailwind::BTN_GHOST.'" data-vforms-form-prev hidden>'.$backLabel.'</button>';
             $parts[] = '<button type="button" class="'.FormTailwind::BTN_PRIMARY.'" data-vforms-form-next>'.$continueLabel.'</button>';
         }
-        $parts[] = '<button type="submit" class="'.FormTailwind::BTN_PRIMARY.'" data-vforms-form-submit'.($navigation === FormComposableArchitecture::NAV_STEPS && count($steps) > 1 ? ' hidden' : '').'>'.$submitLabel.'</button>';
+        // Nestable preview lives inside Filament's <form>: a real type=submit would
+        // submit the admin Edit page instead of the managed form runtime.
+        $submitType = $nestable ? 'button' : 'submit';
+        $parts[] = '<button type="'.$submitType.'" class="'.FormTailwind::BTN_PRIMARY.'" data-vforms-form-submit'.($multiPanel ? ' hidden' : '').'>'.$submitLabel.'</button>';
         $parts[] = '</div>';
 
         $outro = trim((string) ($settings['outro_text'] ?? ''));
@@ -95,7 +111,7 @@ final class FormRenderer
             $parts[] = '<div class="'.FormTailwind::OUTRO.'" data-vforms-form-outro>'.nl2br(e($outro)).'</div>';
         }
 
-        $parts[] = '</form>';
+        $parts[] = $nestable ? '</div>' : '</form>';
 
         return implode("\n", $parts);
     }
@@ -104,7 +120,7 @@ final class FormRenderer
      * @param  list<array<string, mixed>>  $fields
      * @param  list<array<string, mixed>>  $steps
      */
-    private function renderNavigatedFields(array $fields, array $steps, string $navigation, bool $forEditor): string
+    private function renderNavigatedFields(array $fields, array $steps, string $navigation, bool $forEditor, string $stepsStyle = FormComposableArchitecture::STEPS_STYLE_PROGRESS, bool $nestable = false): string
     {
         $isTabs = $navigation === FormComposableArchitecture::NAV_TABS;
         $html = [];
@@ -122,16 +138,23 @@ final class FormRenderer
             }
             $html[] = '</div>';
         } else {
-            $html[] = '<ol class="'.FormTailwind::STEPS.'" data-vforms-form-steps>';
+            $styleClass = match ($stepsStyle) {
+                FormComposableArchitecture::STEPS_STYLE_CIRCLES => ' vforms-form-steps--circles',
+                FormComposableArchitecture::STEPS_STYLE_SIMPLE => ' vforms-form-steps--simple',
+                default => ' vforms-form-steps--progress',
+            };
+            $html[] = '<ol class="'.FormTailwind::STEPS.$styleClass.'" data-vforms-form-steps data-vforms-steps-style="'.e($stepsStyle).'">';
             foreach ($steps as $i => $step) {
                 if (! is_array($step) || empty($step['id'])) {
                     continue;
                 }
+                $state = $i === 0 ? 'active' : 'upcoming';
                 $stepClass = $i === 0 ? FormTailwind::STEP_ACTIVE : FormTailwind::STEP;
                 $indexClass = $i === 0 ? FormTailwind::STEP_INDEX_ACTIVE : FormTailwind::STEP_INDEX;
-                $html[] = '<li class="'.$stepClass.'" data-vforms-form-step-label="'.e((string) $step['id']).'" data-vforms-step-active="'.($i === 0 ? '1' : '0').'">'
-                    .'<span class="'.$indexClass.'" data-vforms-step-index>'.($i + 1).'</span> '
-                    .e((string) ($step['label'] ?? $step['id']))
+                $label = e((string) ($step['label'] ?? $step['id']));
+                $html[] = '<li class="'.$stepClass.'" data-vforms-form-step-label="'.e((string) $step['id']).'" data-vforms-step-active="'.($i === 0 ? '1' : '0').'" data-vforms-step-state="'.$state.'">'
+                    .'<span class="'.$indexClass.'" data-vforms-step-index>'.($i + 1).'</span>'
+                    .'<span class="vforms-form-step__label">'.$label.'</span>'
                     .'</li>';
             }
             $html[] = '</ol>';
@@ -155,7 +178,7 @@ final class FormRenderer
                 if ((string) ($field['step'] ?? '') !== $stepId) {
                     continue;
                 }
-                $html[] = $this->renderField($field, $forEditor);
+                $html[] = $this->renderField($field, $forEditor, $nestable);
             }
             $html[] = '</div>';
         }
@@ -168,7 +191,7 @@ final class FormRenderer
             $html[] = '<div class="'.FormTailwind::PANEL.' '.FormTailwind::GRID.'" data-vforms-form-panel="__default__">';
             foreach ($orphans as $field) {
                 /** @var array<string, mixed> $field */
-                $html[] = $this->renderField($field, $forEditor);
+                $html[] = $this->renderField($field, $forEditor, $nestable);
             }
             $html[] = '</div>';
         }
@@ -179,7 +202,7 @@ final class FormRenderer
     /**
      * @param  array<string, mixed>  $field
      */
-    private function renderField(array $field, bool $forEditor): string
+    private function renderField(array $field, bool $forEditor, bool $nestable = false): string
     {
         $name = (string) $field['name'];
         $safeName = e($name);
@@ -191,7 +214,8 @@ final class FormRenderer
         $help = trim((string) ($field['help'] ?? ''));
         $width = (string) ($field['width'] ?? 'full');
         $requiredMark = $required ? ' <span class="'.FormTailwind::REQ.'">*</span>' : '';
-        $requiredAttr = $required ? ' required' : '';
+        // Nestable preview sits inside Filament's <form>: HTML required would block admin Save.
+        $requiredAttr = ($required && ! $nestable) ? ' required' : '';
         $isInfoUi = ($field['ui'] ?? null) === 'info';
         $wrapClass = $type === 'hidden'
             ? FormTailwind::FIELD_HIDDEN
@@ -222,6 +246,22 @@ final class FormRenderer
             $colItem = e((string) ($field['column_item'] ?? 'Locale'));
             $colMeta = e((string) ($field['column_meta'] ?? 'Livello richiesto'));
             $colResult = e((string) ($field['column_result'] ?? 'Esito'));
+            $extraColumns = [];
+            foreach (is_array($field['extra_columns'] ?? null) ? $field['extra_columns'] : [] as $col) {
+                if (! is_array($col)) {
+                    continue;
+                }
+                $extraLabel = trim((string) ($col['label'] ?? ''));
+                $extraValue = trim((string) ($col['value'] ?? ''));
+                if ($extraLabel === '' || $extraValue === '') {
+                    continue;
+                }
+                $extraColumns[] = ['label' => $extraLabel, 'value' => $extraValue];
+            }
+            $extraTh = '';
+            foreach ($extraColumns as $col) {
+                $extraTh .= '<th class="'.FormTailwind::COMPARISON_TH.'">'.e($col['label']).'</th>';
+            }
             $config = htmlspecialchars(
                 json_encode([
                     'source_field' => (string) ($field['source_field'] ?? ''),
@@ -232,6 +272,7 @@ final class FormRenderer
                     'column_item' => (string) ($field['column_item'] ?? 'Locale'),
                     'column_meta' => (string) ($field['column_meta'] ?? 'Livello richiesto'),
                     'column_result' => (string) ($field['column_result'] ?? 'Esito'),
+                    'extra_columns' => $extraColumns,
                     'result_pass' => (string) ($field['result_pass'] ?? 'può accedere'),
                     'result_fail' => (string) ($field['result_fail'] ?? 'non può accedere'),
                     'result_bypass' => (string) ($field['result_bypass'] ?? 'garantito manualmente'),
@@ -255,6 +296,7 @@ final class FormRenderer
                 .'<thead class="'.FormTailwind::COMPARISON_THEAD.'"><tr>'
                 .'<th class="'.FormTailwind::COMPARISON_TH.'">'.$colItem.'</th>'
                 .'<th class="'.FormTailwind::COMPARISON_TH.'">'.$colMeta.'</th>'
+                .$extraTh
                 .'<th class="'.FormTailwind::COMPARISON_TH.'">'.$colResult.'</th>'
                 .'</tr></thead><tbody></tbody></table>'
                 .'</div>'
@@ -305,8 +347,8 @@ final class FormRenderer
 
         $visibility = is_array($field['visibility'] ?? null) ? $field['visibility'] : [];
         $visMode = e((string) ($visibility['mode'] ?? 'always'));
-        // Hide until runtime evaluates rules (avoids flash for mode=when).
-        if (($visibility['mode'] ?? 'always') === 'when') {
+        // Hide until runtime evaluates rules (avoids flash for when/unless).
+        if (in_array($visibility['mode'] ?? 'always', ['when', 'unless'], true)) {
             $wrapClass .= ' '.FormTailwind::FIELD_HIDDEN;
         }
         $visJson = htmlspecialchars(
@@ -316,7 +358,19 @@ final class FormRenderer
         );
         $visJson = str_replace("'", '&#39;', $visJson);
 
-        return '<div class="'.$wrapClass.'" data-vforms-field="'.$safeName.'" data-vforms-field-type="'.e($type).'" data-vforms-field-step="'.e((string) ($field['step'] ?? '')).'" data-vforms-data-source="'.e((string) ($field['data_source'] ?? '')).'" data-vforms-data-source-mode="'.e((string) ($field['data_source_mode'] ?? '')).'"'.($isInfoUi ? ' data-vforms-ui="info"' : '').' data-vforms-visibility-mode="'.$visMode.'" data-vforms-visibility=\''.$visJson.'\'>'
+        $fillMap = is_array($field['fill_map'] ?? null) ? $field['fill_map'] : [];
+        $fillMapAttr = '';
+        if ($fillMap !== []) {
+            $fillMapJson = htmlspecialchars(
+                json_encode($fillMap, JSON_UNESCAPED_UNICODE) ?: '{}',
+                ENT_NOQUOTES | ENT_SUBSTITUTE | ENT_HTML5,
+                'UTF-8',
+            );
+            $fillMapJson = str_replace("'", '&#39;', $fillMapJson);
+            $fillMapAttr = ' data-vforms-fill-map=\''.$fillMapJson.'\'';
+        }
+
+        return '<div class="'.$wrapClass.'" data-vforms-field="'.$safeName.'" data-vforms-field-type="'.e($type).'" data-vforms-field-step="'.e((string) ($field['step'] ?? '')).'" data-vforms-data-source="'.e((string) ($field['data_source'] ?? '')).'" data-vforms-data-source-mode="'.e((string) ($field['data_source_mode'] ?? '')).'"'.($isInfoUi ? ' data-vforms-ui="info"' : '').' data-vforms-visibility-mode="'.$visMode.'" data-vforms-visibility=\''.$visJson.'\''.$fillMapAttr.'>'
             .$labelHtml
             .$control
             .$statusHtml

@@ -51,13 +51,14 @@ final class FormChromeCss
 .vforms-form *,.vforms-form *::before,.vforms-form *::after{box-sizing:border-box}
 .vforms-form [hidden]{display:none!important}
 .vforms-form .hidden,.vforms-form-field.is-hidden,.vforms-form-field--hidden{display:none!important}
-.vforms-form-grid,.vforms-form .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;margin:0;width:100%}
+.vforms-form-grid,.vforms-form .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:1.25rem;margin:0;width:100%}
 .vforms-form .grid-cols-1{grid-template-columns:minmax(0,1fr)}
 .vforms-form .gap-0{gap:0}
 .vforms-form .gap-1\.5,.vforms-form .gap-y-1\.5{gap:.375rem}
 .vforms-form .gap-2{gap:.5rem}
 .vforms-form .gap-3,.vforms-form .gap-x-3{gap:.75rem}
 .vforms-form .gap-4{gap:1rem}
+.vforms-form .gap-5{gap:1.25rem}
 .vforms-form .col-span-1{grid-column:span 1 / span 1}
 @media (min-width:768px){
   .vforms-form-grid,.vforms-form .md\:grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}
@@ -66,7 +67,7 @@ final class FormChromeCss
   .vforms-form .md\:col-span-4{grid-column:span 4 / span 4}
   .vforms-form .md\:col-span-6{grid-column:span 6 / span 6}
 }
-.vforms-form-field{min-width:0;display:flex;flex-direction:column;align-items:stretch;width:100%}
+.vforms-form-field{min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:.5rem;width:100%}
 .vforms-form-field--full{grid-column:1 / -1}
 .vforms-form-field--half{grid-column:span 1 / span 1}
 .vforms-form-field--third{grid-column:span 1 / span 1}
@@ -76,7 +77,7 @@ final class FormChromeCss
   .vforms-form-field--third{grid-column:span 2 / span 2}
   .vforms-form-field--two_thirds{grid-column:span 4 / span 4}
 }
-.vforms-form-label{display:block;width:100%;margin:0 0 .35em;font:inherit;font-weight:600;color:var(--vforms-text)}
+.vforms-form-label{display:block;width:100%;margin:0;font:inherit;font-weight:600;color:var(--vforms-text);line-height:1.35}
 .vforms-form-req{color:#ef4444}
 .vforms-form-control{display:block;width:100%;min-height:2.75em;border:1px solid var(--vforms-divider)!important;border-radius:.5rem;background-color:var(--vforms-bg)!important;padding:.55em .75em;font:inherit;color:var(--vforms-text)!important}
 .vforms-form-control:focus{outline:2px solid color-mix(in srgb,var(--vforms-brand) 55%,transparent);outline-offset:1px;border-color:var(--vforms-brand)!important}
@@ -86,34 +87,69 @@ final class FormChromeCss
 .vforms-form-btn--primary{background-color:var(--vforms-brand)!important;border-color:var(--vforms-brand)!important;color:#fff!important}
 .vforms-form-btn--primary:hover:not(:disabled){background-color:var(--vforms-brand-strong)!important;border-color:var(--vforms-brand-strong)!important}
 .vforms-form-btn--ghost{background-color:var(--vforms-bg-muted)!important;border-color:var(--vforms-divider)!important;color:var(--vforms-text)!important}
-.vforms-form-help,.vforms-form-editor-hint,.vforms-form-panel__desc,.vforms-form-verify-status,.vforms-form-field-error{display:block;width:100%;margin:.35em 0 0;font-size:.875em;color:var(--vforms-text-muted)}
+.vforms-form-help,.vforms-form-editor-hint,.vforms-form-panel__desc,.vforms-form-verify-status,.vforms-form-field-error{display:block;width:100%;margin:0;font-size:.875em;line-height:1.45;color:var(--vforms-text-muted)}
 .vforms-form-verify-status[data-state="ok"],.vforms-form-field-error[data-state="ok"]{color:#15803d}
 .vforms-form-verify-status[data-state="error"],.vforms-form-field-error,.vforms-form-field-error[data-state="error"]{color:#b91c1c}
-.vforms-form-intro,.vforms-form-outro{margin:0 0 1em;color:var(--vforms-text-muted);font:inherit}
-.vforms-form-outro{margin:1em 0 0}
+.vforms-form-intro,.vforms-form-outro{margin:0 0 1.25em;color:var(--vforms-text-muted);font:inherit;line-height:1.5}
+.vforms-form-outro{margin:1.25em 0 0}
 .vforms-form-heading{margin:0;font:inherit;font-size:1.1em;font-weight:700;color:var(--vforms-text)}
-.vforms-form-actions{display:flex;flex-wrap:wrap;gap:.75em;margin-top:1.25em;align-items:center;width:100%}
+.vforms-form-actions{display:flex;flex-wrap:wrap;gap:.75em;margin-top:1.5em;align-items:center;width:100%}
 .vforms-form-btn{appearance:none;border:1px solid transparent;border-radius:.5rem;padding:.6em 1.1em;font:inherit;font-weight:600;cursor:pointer;line-height:1.25}
 .vforms-form-btn:disabled{opacity:.45;cursor:not-allowed}
 .vforms-form-btn--ghost:hover:not(:disabled){background-color:color-mix(in srgb,var(--vforms-divider) 65%,var(--vforms-bg-muted))!important;border-color:var(--vforms-text-soft)!important}
-.vforms-form-message{margin-top:.75em;font-size:.9em}
-.vforms-form-message[data-state="ok"]{color:#15803d}
-.vforms-form-message[data-state="error"],.vforms-form-message[data-state="blocked"]{color:#b91c1c}
+.vforms-form-message,.vforms-form-message--box{margin:1em 0 0;padding:.85em 1em;border-radius:.65rem;border:1px solid transparent;font-size:.95em;line-height:1.45}
+.vforms-form-message[data-state="ok"]{color:#166534;background:#f0fdf4;border-color:#bbf7d0}
+.vforms-form-message[data-state="error"]{color:#991b1b;background:#fef2f2;border-color:#fecaca}
+.vforms-form-message[data-state="blocked"]{color:#92400e;background:#fffbeb;border-color:#fde68a}
+.vforms-form-message[data-state="info"]{color:#1e40af;background:#eff6ff;border-color:#bfdbfe}
 .vforms-form-honeypot{position:absolute!important;left:-9999px!important;height:1px;width:1px;overflow:hidden}
-.vforms-form-tabs{display:flex;flex-wrap:wrap;gap:.5em;margin:0 0 1em;width:100%}
+.vforms-form-tabs{display:flex;flex-wrap:wrap;gap:.5em;margin:0 0 1.25em;width:100%}
 .vforms-form-tab{appearance:none;border:1px solid var(--vforms-divider);background:var(--vforms-bg);border-radius:999px;padding:.4em .9em;cursor:pointer;font:inherit;font-size:.95em;color:var(--vforms-text-muted)}
 .vforms-form-tab.is-active,.vforms-form-tab[data-vforms-tab-active="1"]{background:var(--vforms-brand);border-color:var(--vforms-brand);color:#fff}
-.vforms-form-steps{display:flex;flex-wrap:wrap;gap:.75em;list-style:none;margin:0 0 1em;padding:0;width:100%}
+.vforms-form-steps{display:flex;flex-wrap:wrap;gap:.75em;list-style:none;margin:0 0 1.5em;padding:0;width:100%}
 .vforms-form-step{display:flex;align-items:center;gap:.4em;color:var(--vforms-text-muted);font-size:.9em}
 .vforms-form-step.is-active,.vforms-form-step[data-vforms-step-active="1"]{color:var(--vforms-brand);font-weight:600}
-.vforms-form-step__index{display:inline-flex;width:1.4em;height:1.4em;align-items:center;justify-content:center;border-radius:999px;background:var(--vforms-bg-muted);font-size:.85em;color:var(--vforms-text-muted)}
+.vforms-form-step__index{display:inline-flex;width:1.4em;height:1.4em;align-items:center;justify-content:center;border-radius:999px;background:var(--vforms-bg-muted);font-size:.85em;color:var(--vforms-text-muted);flex-shrink:0;box-sizing:border-box}
 .vforms-form-step.is-active .vforms-form-step__index,.vforms-form-step[data-vforms-step-active="1"] .vforms-form-step__index{background:var(--vforms-brand);color:#fff}
+.vforms-form-step__label{display:inline}
+/* Progress: solid track + filled active + checkmarks on complete */
+.vforms-form-steps--progress{display:flex;flex-wrap:nowrap;align-items:flex-start;justify-content:space-between;gap:0;width:100%;overflow-x:auto}
+.vforms-form-steps--progress .vforms-form-step{position:relative;flex:1 1 0;min-width:4.5rem;flex-direction:column;align-items:center;text-align:center;gap:.45em;padding:0 .35em;font-size:.8em;font-weight:500}
+.vforms-form-steps--progress .vforms-form-step:not(:last-child)::after{content:"";position:absolute;top:.85em;left:calc(50% + 1.1em);right:calc(-50% + 1.1em);height:3px;background:var(--vforms-divider);z-index:0;border-radius:999px}
+.vforms-form-steps--progress .vforms-form-step[data-vforms-step-state="complete"]:not(:last-child)::after{background:var(--vforms-brand)}
+.vforms-form-steps--progress .vforms-form-step__index{position:relative;z-index:1;width:1.75em;height:1.75em;border:2px solid var(--vforms-divider);background:var(--vforms-bg)!important;color:var(--vforms-text-muted)!important;font-weight:700;box-shadow:none!important}
+.vforms-form-steps--progress .vforms-form-step[data-vforms-step-state="active"] .vforms-form-step__index{background:var(--vforms-brand)!important;border-color:var(--vforms-brand);color:#fff!important}
+.vforms-form-steps--progress .vforms-form-step[data-vforms-step-state="complete"] .vforms-form-step__index{background:var(--vforms-brand)!important;border-color:var(--vforms-brand);color:#fff!important}
+.vforms-form-steps--progress .vforms-form-step[data-vforms-step-state="active"],.vforms-form-steps--progress .vforms-form-step[data-vforms-step-state="complete"]{color:var(--vforms-brand);font-weight:700}
+.vforms-form-steps--progress .vforms-form-step__label{display:block;max-width:8rem;line-height:1.25}
+/* Circles: hollow rings + numbers always (no checkmarks) */
+.vforms-form-steps--circles{display:flex;flex-wrap:nowrap;align-items:flex-start;justify-content:space-between;gap:0;width:100%;overflow-x:auto}
+.vforms-form-steps--circles .vforms-form-step{position:relative;flex:1 1 0;min-width:4.5rem;flex-direction:column;align-items:center;text-align:center;gap:.45em;padding:0 .35em;font-size:.8em;font-weight:500}
+.vforms-form-steps--circles .vforms-form-step:not(:last-child)::after{content:"";position:absolute;top:.85em;left:calc(50% + 1.1em);right:calc(-50% + 1.1em);height:2px;background:var(--vforms-divider);z-index:0}
+.vforms-form-steps--circles .vforms-form-step[data-vforms-step-state="complete"]:not(:last-child)::after{background:var(--vforms-brand)}
+.vforms-form-steps--circles .vforms-form-step__index{position:relative;z-index:1;width:1.85em;height:1.85em;border:2.5px solid var(--vforms-divider);background:transparent!important;color:var(--vforms-text-muted)!important;font-weight:700;box-shadow:none!important}
+.vforms-form-steps--circles .vforms-form-step[data-vforms-step-state="active"] .vforms-form-step__index{border-color:var(--vforms-brand);color:var(--vforms-brand)!important;box-shadow:0 0 0 .28em color-mix(in srgb,var(--vforms-brand) 18%,transparent)!important}
+.vforms-form-steps--circles .vforms-form-step[data-vforms-step-state="complete"] .vforms-form-step__index{border-color:var(--vforms-brand);color:var(--vforms-brand)!important}
+.vforms-form-steps--circles .vforms-form-step[data-vforms-step-state="active"]{color:var(--vforms-brand);font-weight:700}
+.vforms-form-steps--circles .vforms-form-step[data-vforms-step-state="complete"]{color:var(--vforms-brand-strong);font-weight:600}
+.vforms-form-steps--circles .vforms-form-step__label{display:block;max-width:8rem;line-height:1.25}
+/* Simple: compact inline pills, no connector track */
+.vforms-form-steps--simple{display:flex;flex-wrap:wrap;align-items:center;gap:.5em .75em;width:100%}
+.vforms-form-steps--simple .vforms-form-step{flex-direction:row;align-items:center;gap:.4em;padding:.2em .55em .2em .25em;border-radius:999px;background:var(--vforms-bg-muted);font-size:.85em;font-weight:500}
+.vforms-form-steps--simple .vforms-form-step:not(:last-child)::after{content:none;display:none}
+.vforms-form-steps--simple .vforms-form-step__index{width:1.35em;height:1.35em;border:0;background:var(--vforms-bg)!important;color:var(--vforms-text-muted)!important;font-weight:700;box-shadow:none!important}
+.vforms-form-steps--simple .vforms-form-step[data-vforms-step-state="active"]{background:color-mix(in srgb,var(--vforms-brand) 16%,var(--vforms-bg));color:var(--vforms-brand);font-weight:700}
+.vforms-form-steps--simple .vforms-form-step[data-vforms-step-state="active"] .vforms-form-step__index{background:var(--vforms-brand)!important;color:#fff!important}
+.vforms-form-steps--simple .vforms-form-step[data-vforms-step-state="complete"]{background:color-mix(in srgb,var(--vforms-brand) 10%,var(--vforms-bg));color:var(--vforms-brand-strong)}
+.vforms-form-steps--simple .vforms-form-step[data-vforms-step-state="complete"] .vforms-form-step__index{background:var(--vforms-brand)!important;color:#fff!important}
+.vforms-form-steps--simple .vforms-form-step__label{display:inline;max-width:none;line-height:1.2}
 .vforms-form-panel{display:block;width:100%}
-.vforms-form-panel.vforms-form-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;margin:0;width:100%}
+.vforms-form-panel.vforms-form-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:1.25rem;margin:0;width:100%}
 @media (min-width:768px){
   .vforms-form-panel.vforms-form-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
 }
-.vforms-form-radios{display:flex;flex-direction:column;gap:.4rem;width:100%}
+.vforms-form-panel__desc{margin:0 0 0;padding-bottom:.15em;line-height:1.5}
+.vforms-form-radios{display:flex;flex-direction:column;gap:.5rem;width:100%}
 .vforms-form-verify{display:flex;gap:.5rem;align-items:stretch;width:100%}
 .vforms-form-verify .vforms-form-control{flex:1;min-width:0}
 .vforms-form-verify .vforms-form-btn{flex-shrink:0;white-space:nowrap}
@@ -156,7 +192,7 @@ final class FormChromeCss
 .vforms-form-signature{display:flex;flex-direction:column;gap:.5rem;width:100%}
 .vforms-form-signature__canvas{border:1px solid var(--vforms-divider);border-radius:.5rem;background-color:var(--vforms-bg);touch-action:none;max-width:100%}
 .vforms-form-html{width:100%;font:inherit;color:var(--vforms-text-muted)}
-.vforms-comparison-list{width:100%;overflow-x:auto}
+.vforms-comparison-list{width:100%;overflow-x:auto;border:1px solid var(--vforms-divider);border-radius:.65rem;background:var(--vforms-bg);padding:.35rem}
 .vforms-comparison-table{width:100%;border-collapse:collapse;text-align:left;font:inherit}
 .vforms-comparison-thead{border-bottom:1px solid var(--vforms-divider);color:var(--vforms-text-muted);font-size:.8em;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
 .vforms-comparison-th,.vforms-comparison-td{padding:.55em .75em;vertical-align:middle}
@@ -167,7 +203,7 @@ final class FormChromeCss
 .vforms-comparison-result--pass{font-weight:600;color:#166534}
 .vforms-comparison-result--fail{font-weight:600;color:#991b1b}
 .vforms-comparison-result--bypass{font-weight:600;color:#92400e}
-.vforms-comparison-empty{margin:0;padding:.5em .25em;font:inherit;color:var(--vforms-text-muted)}
+.vforms-comparison-empty{margin:0;padding:.85em 1em;border-radius:.5rem;border:1px solid #bfdbfe;background:#eff6ff;color:#1e40af;font:inherit;line-height:1.45}
 </style>
 CSS;
     }

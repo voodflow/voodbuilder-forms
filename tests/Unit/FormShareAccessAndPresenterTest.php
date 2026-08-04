@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Voodflow\Vforms\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
+use Voodflow\Vforms\Filament\Resources\FormResource;
 use Voodflow\Vforms\Models\Form;
 use Voodflow\Vforms\Models\FormSubmission;
 use Voodflow\Vforms\Support\FormAnalytics;
@@ -123,6 +124,7 @@ final class FormShareAccessAndPresenterTest extends TestCase
             [
                 'view' => ['admin' => 2, 'embed' => 5],
                 'start' => ['admin' => 1, 'embed' => 3],
+                'submit_spam' => ['embed' => 4, '_unknown' => 2],
             ],
             [
                 'admin' => 1,
@@ -140,11 +142,36 @@ final class FormShareAccessAndPresenterTest extends TestCase
         $this->assertSame(2, $breakdown['admin']['views']);
         $this->assertSame(1, $breakdown['admin']['starts']);
         $this->assertSame(1, $breakdown['admin']['submissions']);
+        $this->assertSame(0, $breakdown['admin']['spam']);
         $this->assertSame(100.0, $breakdown['admin']['completion_rate']);
 
         $this->assertSame(5, $breakdown['embed']['views']);
         $this->assertSame(2, $breakdown['embed']['submissions']);
+        $this->assertSame(4, $breakdown['embed']['spam']);
         $this->assertSame(0, $breakdown['site']['views']);
         $this->assertSame(1, $breakdown['_unknown']['submissions']);
+        $this->assertSame(2, $breakdown['_unknown']['spam']);
+    }
+
+    public function test_check_right_options_accept_integer_literals(): void
+    {
+        $options = FormResource::checkNumericRightOptions('within_days', 45);
+        $this->assertArrayHasKey('45', $options);
+        $this->assertArrayHasKey('30', $options);
+
+        $ref = new \ReflectionClass(FormResource::class);
+        $method = $ref->getMethod('ensureCurrentOption');
+        $method->setAccessible(true);
+
+        $opts = [];
+        $method->invokeArgs(null, [&$opts, 1, []]);
+        $this->assertArrayHasKey('1', $opts);
+        $this->assertSame('1', $opts['1']);
+
+        $tokenOpts = ['today' => 'Today'];
+        $method->invokeArgs(null, [&$tokenOpts, '{{fields.continue_anyway}}', [
+            ['name' => 'continue_anyway', 'label' => 'Continua comunque'],
+        ]]);
+        $this->assertSame('Continua comunque', $tokenOpts['{{fields.continue_anyway}}']);
     }
 }

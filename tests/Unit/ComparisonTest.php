@@ -45,7 +45,12 @@ final class ComparisonTest extends TestCase
         $this->assertTrue(Comparison::evaluate(3, 'gte_all', []));
         $this->assertTrue(Comparison::evaluate(4, 'gte_all', 4));
         $this->assertTrue(Comparison::evaluate(5, 'every_gte', [2, 3]));
+        $this->assertFalse(Comparison::evaluate(3, 'not_gte_all', []));
+        $this->assertFalse(Comparison::evaluate(3, 'not_gte_all', null));
+        $this->assertTrue(Comparison::evaluate(3, 'not_gte_all', [1, 4, 5]));
+        $this->assertFalse(Comparison::evaluate(5, 'not_gte_all', [1, 4, 5]));
         $this->assertSame('gte_all', Comparison::normalizeOperator('gte_every'));
+        $this->assertSame('not_gte_all', Comparison::normalizeOperator('fails_gte_all'));
     }
 
     public function test_normalize_operator_aliases(): void
@@ -80,5 +85,28 @@ final class ComparisonTest extends TestCase
         $this->assertTrue(Comparison::requiresRightOperand('>='));
         $this->assertFalse(Comparison::requiresRightOperand('is_true'));
         $this->assertFalse(Comparison::requiresRightOperand('is_empty'));
+    }
+
+    public function test_date_and_within_operators(): void
+    {
+        $today = \Carbon\Carbon::now()->startOfDay();
+        $inTenDays = $today->copy()->addDays(10)->toDateString();
+        $inFortyDays = $today->copy()->addDays(40)->toDateString();
+        $yesterday = $today->copy()->subDay()->toDateString();
+
+        $this->assertTrue(Comparison::evaluate($inTenDays, 'date_after', 'today'));
+        $this->assertTrue(Comparison::evaluate($yesterday, 'date_before', 'today'));
+        $this->assertTrue(Comparison::evaluate($inTenDays, 'within_days', 30));
+        $this->assertFalse(Comparison::evaluate($inFortyDays, 'within_days', 30));
+        $this->assertFalse(Comparison::evaluate($yesterday, 'within_days', 30));
+        $this->assertFalse(Comparison::evaluate($inTenDays, 'not_within_days', 30));
+        $this->assertTrue(Comparison::evaluate($inFortyDays, 'not_within_days', 30));
+        $this->assertTrue(Comparison::evaluate($yesterday, 'not_within_days', 30));
+        $this->assertTrue(Comparison::requiresNumericRight('within_weeks'));
+        $this->assertTrue(Comparison::requiresNumericRight('not_within_days'));
+        $this->assertFalse(Comparison::requiresNumericRight('date_before'));
+        $this->assertArrayHasKey('within_days', Comparison::selectOptions());
+        $this->assertArrayHasKey('not_within_days', Comparison::selectOptions());
+        $this->assertArrayHasKey('date_before', Comparison::selectOptions());
     }
 }

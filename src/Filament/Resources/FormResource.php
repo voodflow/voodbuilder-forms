@@ -8,6 +8,7 @@ use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -23,6 +24,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -35,6 +37,7 @@ use Voodflow\Vforms\Filament\Resources\FormResource\Pages\EditForm;
 use Voodflow\Vforms\Filament\Resources\FormResource\Pages\FillForm;
 use Voodflow\Vforms\Filament\Resources\FormResource\Pages\ListForms;
 use Voodflow\Vforms\Filament\Resources\FormResource\RelationManagers\EmbedTokensRelationManager;
+use Voodflow\Vforms\Filament\Resources\FormResource\Schemas\FormChecksEditorSchema;
 use Voodflow\Vforms\Filament\Resources\FormResource\Schemas\FormFieldEditorSchema;
 use Voodflow\Vforms\Filament\Widgets\FormAnalyticsBySourceWidget;
 use Voodflow\Vforms\Filament\Widgets\FormAnalyticsStatsWidget;
@@ -45,6 +48,8 @@ use Voodflow\Vforms\Support\DataSources\DataSourceManager;
 use Voodflow\Vforms\Support\EmbedOriginAllowlist;
 use Voodflow\Vforms\Support\FormAccessControl;
 use Voodflow\Vforms\Support\FormAvailability;
+use Voodflow\Vforms\Support\FormBuilderComposition;
+use Voodflow\Vforms\Support\FormBuilderPreview;
 use Voodflow\Vforms\Support\FormComposableArchitecture;
 use Voodflow\Vforms\Support\FormPublicUrls;
 use Voodflow\Vforms\Support\FormSchemaDefaults;
@@ -169,190 +174,181 @@ class FormResource extends Resource
                                         ->columnSpan(6),
                                 ]),
                             ]),
-                        Tab::make(FormsLang::get('tabs.steps', 'Steps / tabs'))
-                            ->icon('heroicon-o-rectangle-stack')
+                        Tab::make(FormsLang::get('tabs.builder', 'Builder'))
+                            ->icon('heroicon-o-wrench-screwdriver')
                             ->schema([
                                 Grid::make(12)->schema([
-                                    Select::make('schema.settings.navigation')
-                                        ->label(FormsLang::get('fields.navigation', 'Navigation'))
-                                        ->options(FormComposableArchitecture::navigationOptions())
-                                        ->default(FormComposableArchitecture::NAV_NONE)
-                                        ->live()
-                                        ->native(false)
-                                        ->helperText(FormsLang::get('fields.navigation_help', 'Then assign fields on the Fields tab'))
-                                        ->columnSpan(6),
-                                    Repeater::make('schema.steps')
-                                        ->label(FormsLang::get('fields.steps', 'Steps / tabs'))
-                                        ->helperText(FormsLang::get('fields.steps_help', 'Assign fields on the Fields tab'))
-                                        ->default([])
-                                        ->live()
-                                        ->reorderable()
-                                        ->collapsible()
-                                        ->itemLabel(fn (array $state): ?string => $state['label'] ?? $state['id'] ?? null)
+                                    Grid::make(1)
                                         ->schema([
-                                            Grid::make(12)->schema([
-                                                TextInput::make('label')
-                                                    ->required()
-                                                    ->maxLength(120)
-                                                    ->live(onBlur: true)
-                                                    ->afterStateUpdated(function (?string $state, callable $set, callable $get): void {
-                                                        if (blank($get('id'))) {
-                                                            $set('id', Str::slug((string) $state));
-                                                        }
-                                                    })
-                                                    ->columnSpan(4),
-                                                TextInput::make('id')
-                                                    ->required()
-                                                    ->maxLength(64)
-                                                    ->helperText(FormsLang::get('fields.step_id_help', 'Auto from label'))
-                                                    ->columnSpan(4),
-                                                TextInput::make('description')
-                                                    ->columnSpan(4),
-                                            ]),
-                                        ])
-                                        ->addActionLabel(FormsLang::get('actions.add_step', 'Add step'))
-                                        ->visible(fn (Get $get): bool => in_array(
-                                            (string) $get('schema.settings.navigation'),
-                                            [FormComposableArchitecture::NAV_STEPS, FormComposableArchitecture::NAV_TABS],
-                                            true,
-                                        ))
-                                        ->columnSpanFull(),
-                                ]),
-                            ]),
-                        Tab::make(__('vforms::forms.tabs.fields'))
-                            ->icon('heroicon-o-queue-list')
-                            ->schema([
-                                Repeater::make('schema.fields')
-                                    ->label(__('vforms::forms.fields.fields'))
-                                    ->default([])
-                                    ->collapsed()
-                                    ->itemLabel(fn (array $state): ?string => $state['label'] ?? $state['name'] ?? null)
-                                    ->schema(FormFieldEditorSchema::components())
-                                    ->addActionLabel(FormsLang::get('actions.add_field', 'Add field'))
-                                    ->columnSpanFull(),
-                                Repeater::make('schema.actions')
-                                    ->label(FormsLang::get('fields.actions', 'Action buttons'))
-                                    ->helperText(fn (): string => VoodflowIntegration::enabled()
-                                        ? FormsLang::get('fields.actions_help_voodflow', 'Mid-form buttons → checks + FormActionTriggered')
-                                        : FormsLang::get('fields.actions_help', 'Mid-form buttons → checks + FormActionTriggered'))
-                                    ->default([])
-                                    ->collapsed()
-                                    ->itemLabel(fn (array $state): ?string => $state['label'] ?? $state['id'] ?? null)
-                                    ->schema([
-                                        Grid::make(12)->schema([
-                                            TextInput::make('id')->required()->maxLength(64)->columnSpan(3),
-                                            TextInput::make('label')->required()->maxLength(120)->columnSpan(3),
-                                            Select::make('check_trigger')
-                                                ->options(CheckTrigger::options())
-                                                ->default(CheckTrigger::OnChange->value)
+                                            Select::make('schema.settings.navigation')
+                                                ->label(FormsLang::get('fields.navigation', 'Navigation'))
+                                                ->options(FormComposableArchitecture::navigationOptions())
+                                                ->default(FormComposableArchitecture::NAV_NONE)
+                                                ->live()
                                                 ->native(false)
-                                                ->columnSpan(3),
-                                            Toggle::make('dispatch_event')
-                                                ->label(FormsLang::get('fields.action_dispatch', 'Dispatch FormActionTriggered'))
+                                                ->helperText(FormsLang::get(
+                                                    'fields.navigation_help',
+                                                    'Single page, wizard steps, or tabs — structure below updates accordingly',
+                                                ))
+                                                ->afterStateUpdated(function (?string $state, Set $set, Get $get, Select $component): void {
+                                                    $schema = is_array($get('schema')) ? $get('schema') : [];
+                                                    $settings = is_array($schema['settings'] ?? null) ? $schema['settings'] : [];
+                                                    $settings['navigation'] = (string) ($state ?? FormComposableArchitecture::NAV_NONE);
+                                                    $schema['settings'] = $settings;
+                                                    $flat = FormBuilderComposition::flattenFromAdmin($schema);
+                                                    $nested = FormBuilderComposition::nestForAdmin($flat);
+                                                    $set('schema.builder_sections', $nested['builder_sections'] ?? []);
+                                                    $set('schema.builder_fields', $nested['builder_fields'] ?? []);
+                                                    self::refreshBuilderPreview($component);
+                                                })
+                                                ->columnSpanFull(),
+                                            Select::make('schema.settings.steps_style')
+                                                ->label(FormsLang::get('fields.steps_style', 'Steps style'))
+                                                ->options(FormComposableArchitecture::stepsStyleOptions())
+                                                ->default(FormComposableArchitecture::STEPS_STYLE_PROGRESS)
+                                                ->live()
+                                                ->native(false)
+                                                ->helperText(FormsLang::get('fields.steps_style_help', 'Visual style for the wizard stepper'))
+                                                ->visible(fn (Get $get): bool => (string) $get('schema.settings.navigation') === FormComposableArchitecture::NAV_STEPS)
+                                                ->afterStateUpdated(self::refreshBuilderPreview(...))
+                                                ->columnSpanFull(),
+                                            Repeater::make('schema.builder_sections')
+                                                ->label(FormsLang::get('builder.sections', 'Sections'))
+                                                ->helperText(FormsLang::get(
+                                                    'builder.sections_help',
+                                                    'Each section becomes a step or tab. Drag to reorder.',
+                                                ))
+                                                ->default([])
+                                                ->live(onBlur: true)
+                                                ->partiallyRenderAfterActionsCalled()
+                                                ->afterStateUpdated(self::refreshBuilderPreview(...))
+                                                ->reorderable()
+                                                ->collapsible()
+                                                ->collapsed()
+                                                ->dehydrated(fn (Get $get): bool => in_array(
+                                                    (string) $get('schema.settings.navigation'),
+                                                    [FormComposableArchitecture::NAV_STEPS, FormComposableArchitecture::NAV_TABS],
+                                                    true,
+                                                ))
+                                                ->itemLabel(fn (array $state): ?string => $state['label'] ?? $state['id'] ?? null)
+                                                ->schema([
+                                                    Grid::make(12)->schema([
+                                                        TextInput::make('label')
+                                                            ->label(FormsLang::get('builder.section_label', 'Section label'))
+                                                            ->required()
+                                                            ->maxLength(120)
+                                                            ->live(onBlur: true)
+                                                            ->afterStateUpdated(function (?string $state, Set $set, Get $get): void {
+                                                                if (blank($get('id'))) {
+                                                                    $set('id', Str::slug((string) $state));
+                                                                }
+                                                            })
+                                                            ->columnSpan(5),
+                                                        TextInput::make('id')
+                                                            ->label(FormsLang::get('builder.section_id', 'Section id'))
+                                                            ->required()
+                                                            ->maxLength(64)
+                                                            ->helperText(FormsLang::get('fields.step_id_help', 'Auto from label'))
+                                                            ->columnSpan(3),
+                                                        TextInput::make('description')
+                                                            ->label(FormsLang::get('builder.section_description', 'Description'))
+                                                            ->columnSpan(4),
+                                                        Repeater::make('fields')
+                                                            ->label(FormsLang::get('builder.section_fields', 'Fields'))
+                                                            ->default([])
+                                                            ->collapsed()
+                                                            ->collapsible()
+                                                            ->reorderable()
+                                                            ->live(onBlur: true)
+                                                            ->partiallyRenderAfterActionsCalled()
+                                                            ->afterStateUpdated(self::refreshBuilderPreview(...))
+                                                            ->itemLabel(fn (array $state): ?string => filled($state['label'] ?? null)
+                                                                ? (string) $state['label'].(filled($state['type'] ?? null) ? ' · '.$state['type'] : '')
+                                                                : ($state['name'] ?? null))
+                                                            ->schema(FormFieldEditorSchema::components(nestedInSection: true))
+                                                            ->addActionLabel(FormsLang::get('actions.add_field', 'Add field'))
+                                                            ->columnSpanFull(),
+                                                    ]),
+                                                ])
+                                                ->addActionLabel(FormsLang::get('actions.add_section', 'Add section'))
+                                                ->visible(fn (Get $get): bool => in_array(
+                                                    (string) $get('schema.settings.navigation'),
+                                                    [FormComposableArchitecture::NAV_STEPS, FormComposableArchitecture::NAV_TABS],
+                                                    true,
+                                                ))
+                                                ->columnSpanFull(),
+                                            Repeater::make('schema.builder_fields')
+                                                ->label(FormsLang::get('builder.fields', 'Fields'))
+                                                ->helperText(FormsLang::get(
+                                                    'builder.fields_help',
+                                                    'Add and reorder fields. Expand a row to edit General / Validation / Visibility.',
+                                                ))
+                                                ->default([])
+                                                ->live(onBlur: true)
+                                                ->partiallyRenderAfterActionsCalled()
+                                                ->afterStateUpdated(self::refreshBuilderPreview(...))
+                                                ->collapsed()
+                                                ->collapsible()
+                                                ->reorderable()
+                                                ->dehydrated(fn (Get $get): bool => (string) $get('schema.settings.navigation') === FormComposableArchitecture::NAV_NONE
+                                                    || blank($get('schema.settings.navigation')))
+                                                ->itemLabel(fn (array $state): ?string => filled($state['label'] ?? null)
+                                                    ? (string) $state['label'].(filled($state['type'] ?? null) ? ' · '.$state['type'] : '')
+                                                    : ($state['name'] ?? null))
+                                                ->schema(FormFieldEditorSchema::components())
+                                                ->addActionLabel(FormsLang::get('actions.add_field', 'Add field'))
+                                                ->visible(fn (Get $get): bool => (string) $get('schema.settings.navigation') === FormComposableArchitecture::NAV_NONE
+                                                    || blank($get('schema.settings.navigation')))
+                                                ->columnSpanFull(),
+                                            Repeater::make('schema.actions')
+                                                ->label(FormsLang::get('fields.actions', 'Action buttons'))
                                                 ->helperText(fn (): string => VoodflowIntegration::enabled()
-                                                    ? FormsLang::get('fields.action_dispatch_help_voodflow', 'Voodflow / host listeners')
-                                                    : FormsLang::get('fields.action_dispatch_help', 'Host listeners'))
-                                                ->default(true)
-                                                ->inline(false)
-                                                ->columnSpan(3),
-                                            TextInput::make('success_message')->columnSpan(6),
-                                            TextInput::make('blocked_message')->columnSpan(6),
-                                        ]),
-                                    ])
-                                    ->addActionLabel(FormsLang::get('actions.add_action', 'Add action button'))
-                                    ->columnSpanFull(),
+                                                    ? FormsLang::get('fields.actions_help_voodflow', 'Mid-form buttons → checks + FormActionTriggered')
+                                                    : FormsLang::get('fields.actions_help', 'Mid-form buttons → checks + FormActionTriggered'))
+                                                ->default([])
+                                                ->collapsed()
+                                                ->itemLabel(fn (array $state): ?string => $state['label'] ?? $state['id'] ?? null)
+                                                ->schema([
+                                                    Grid::make(12)->schema([
+                                                        TextInput::make('id')->required()->maxLength(64)->columnSpan(3),
+                                                        TextInput::make('label')->required()->maxLength(120)->columnSpan(3),
+                                                        Select::make('check_trigger')
+                                                            ->options(CheckTrigger::options())
+                                                            ->default(CheckTrigger::OnChange->value)
+                                                            ->native(false)
+                                                            ->columnSpan(3),
+                                                        Toggle::make('dispatch_event')
+                                                            ->label(FormsLang::get('fields.action_dispatch', 'Dispatch FormActionTriggered'))
+                                                            ->helperText(fn (): string => VoodflowIntegration::enabled()
+                                                                ? FormsLang::get('fields.action_dispatch_help_voodflow', 'Voodflow / host listeners')
+                                                                : FormsLang::get('fields.action_dispatch_help', 'Host listeners'))
+                                                            ->default(true)
+                                                            ->inline(false)
+                                                            ->columnSpan(3),
+                                                        TextInput::make('success_message')->columnSpan(6),
+                                                        TextInput::make('blocked_message')->columnSpan(6),
+                                                    ]),
+                                                ])
+                                                ->addActionLabel(FormsLang::get('actions.add_action', 'Add action button'))
+                                                ->columnSpanFull(),
+                                        ])
+                                        ->columnSpan(['default' => 12, 'lg' => 6]),
+                                    Placeholder::make('builder_preview')
+                                        ->key('vformsBuilderPreview')
+                                        ->hiddenLabel()
+                                        ->content(function (Get $get, ?Form $record, $livewire): HtmlString {
+                                            if (is_object($livewire) && method_exists($livewire, 'vformsBuilderPreviewContent')) {
+                                                return $livewire->vformsBuilderPreviewContent($get, $record);
+                                            }
+
+                                            return FormBuilderPreview::html($get, $record);
+                                        })
+                                        ->columnSpan(['default' => 12, 'lg' => 6]),
+                                ]),
                             ]),
                         Tab::make(FormsLang::get('tabs.checks', 'Checks / gates'))
                             ->icon('heroicon-o-shield-check')
-                            ->schema([
-                                Repeater::make('schema.checks')
-                                    ->label(FormsLang::get('fields.checks', 'Checks'))
-                                    ->helperText(FormsLang::get('fields.checks_help', 'Gate rules with tokens — see suggestions'))
-                                    ->default([])
-                                    ->collapsed()
-                                    ->itemLabel(fn (array $state): ?string => $state['label'] ?? $state['id'] ?? null)
-                                    ->schema([
-                                        Grid::make(12)->schema([
-                                            TextInput::make('id')->required()->columnSpan(3),
-                                            TextInput::make('label')->columnSpan(3),
-                                            Select::make('when')
-                                                ->options(CheckTrigger::options())
-                                                ->default(CheckTrigger::OnSubmit->value)
-                                                ->native(false)
-                                                ->columnSpan(2),
-                                            Select::make('logic')
-                                                ->options(['and' => 'AND', 'or' => 'OR'])
-                                                ->default('and')
-                                                ->native(false)
-                                                ->columnSpan(2),
-                                            Select::make('on_fail')
-                                                ->options(['block' => 'Block', 'warn' => 'Warn'])
-                                                ->default('block')
-                                                ->native(false)
-                                                ->columnSpan(2),
-                                            TextInput::make('message')->columnSpan(7),
-                                            TextInput::make('trigger_fields')
-                                                ->helperText(FormsLang::get('fields.trigger_fields_help', 'Comma-separated, for on_change'))
-                                                ->formatStateUsing(function (mixed $state): string {
-                                                    if (is_array($state)) {
-                                                        return implode(', ', $state);
-                                                    }
-
-                                                    return (string) ($state ?? '');
-                                                })
-                                                ->dehydrateStateUsing(function (mixed $state): array {
-                                                    if (is_array($state)) {
-                                                        return array_values($state);
-                                                    }
-
-                                                    return array_values(array_filter(array_map(
-                                                        'trim',
-                                                        explode(',', (string) $state),
-                                                    ), static fn (string $v): bool => $v !== ''));
-                                                })
-                                                ->columnSpan(5),
-                                            Repeater::make('rules')
-                                                ->schema([
-                                                    TextInput::make('left')
-                                                        ->label(FormsLang::get('fields.check_left', 'Left'))
-                                                        ->required()
-                                                        ->placeholder('{{resolved.student_matricola.meta.training_level}}')
-                                                        ->helperText(FormsLang::get(
-                                                            'fields.check_token_help',
-                                                            'Pick a suggestion or type a token / literal',
-                                                        ))
-                                                        ->datalist(fn (Get $get): array => self::checkOperandTokenSuggestions($get))
-                                                        ->columnSpan(1),
-                                                    Select::make('operator')
-                                                        ->label(FormsLang::get('fields.check_operator', 'Operator'))
-                                                        ->options(fn (mixed $state): array => Comparison::selectOptionsFor($state))
-                                                        ->formatStateUsing(fn (mixed $state): ?string => filled($state)
-                                                            ? Comparison::normalizeOperator($state)
-                                                            : null)
-                                                        ->dehydrateStateUsing(fn (mixed $state): ?string => filled($state)
-                                                            ? Comparison::normalizeOperator($state)
-                                                            : null)
-                                                        ->default('gte')
-                                                        ->required()
-                                                        ->native(false)
-                                                        ->live(),
-                                                    TextInput::make('right')
-                                                        ->label(FormsLang::get('fields.check_right', 'Right'))
-                                                        ->placeholder('{{resolved.lab_id.meta.required_level}}')
-                                                        ->helperText(FormsLang::get(
-                                                            'fields.check_token_help',
-                                                            'Pick a suggestion or type a token / literal',
-                                                        ))
-                                                        ->datalist(fn (Get $get): array => self::checkOperandTokenSuggestions($get))
-                                                        ->visible(fn (Get $get): bool => Comparison::requiresRightOperand($get('operator'))),
-                                                ])
-                                                ->columns(3)
-                                                ->columnSpanFull(),
-                                        ]),
-                                    ])
-                                    ->addActionLabel(FormsLang::get('actions.add_check', 'Add check'))
-                                    ->columnSpanFull(),
-                            ]),
+                            ->schema(FormChecksEditorSchema::components()),
                         Tab::make(FormsLang::get('tabs.access', 'Access'))
                             ->icon('heroicon-o-shield-check')
                             ->schema([
@@ -713,24 +709,234 @@ class FormResource extends Resource
     }
 
     /**
-     * Autocomplete tokens for Checks / gates Left & Right (free typing still allowed).
+     * Re-render only the Builder preview after field/repeater changes
+     * (partial Livewire update — avoids waiting for a full form re-render).
+     */
+    public static function refreshBuilderPreview(Field $component): void
+    {
+        $livewire = $component->getLivewire();
+        if (is_object($livewire) && method_exists($livewire, 'vformsInvalidateBuilderPreviewCache')) {
+            $livewire->vformsInvalidateBuilderPreviewCache();
+        }
+
+        $root = $component->getRootContainer();
+        $flat = $root->getFlatComponents(withActions: false, withHidden: true, withAbsoluteKeys: true);
+
+        foreach ($flat as $key => $child) {
+            if (! $child instanceof Placeholder) {
+                continue;
+            }
+
+            $name = method_exists($child, 'getName') ? (string) $child->getName() : '';
+            $childKey = (string) ($child->getKey(isAbsolute: false) ?? '');
+            $absoluteKey = is_string($key) ? $key : '';
+
+            if (
+                $name === 'builder_preview'
+                || $childKey === 'vformsBuilderPreview'
+                || $childKey === 'builder_preview'
+                || str_ends_with($absoluteKey, 'vformsBuilderPreview')
+                || str_ends_with($absoluteKey, 'builder_preview')
+            ) {
+                $child->partiallyRender();
+
+                return;
+            }
+        }
+
+        // Fallback: absolute key from Placeholder::key()
+        $preview = $component->getLivewire()->getSchemaComponent('vformsBuilderPreview', withHidden: true)
+            ?? $component->getLivewire()->getSchemaComponent('builder_preview', withHidden: true);
+
+        $preview?->partiallyRender();
+    }
+
+    /**
+     * Fields from the Builder tab.
+     *
+     * Filament Get absolute paths must include the Livewire `data.` prefix; relative
+     * `../` depth differs between check meta and nested rule rows.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function schemaFieldsFromGet(Get $get): array
+    {
+        $schemaCandidates = [
+            $get('/data.schema'),
+            $get('/schema'),
+        ];
+
+        foreach ($schemaCandidates as $schema) {
+            if (! is_array($schema)) {
+                continue;
+            }
+            $fields = FormBuilderComposition::collectFields($schema);
+            if ($fields !== []) {
+                return $fields;
+            }
+        }
+
+        $pathSets = [
+            // From a rule row: data.schema.checks.{i}.rules.{j}
+            [
+                'fields' => $get('../../../../fields'),
+                'builder_fields' => $get('../../../../builder_fields'),
+                'builder_sections' => $get('../../../../builder_sections'),
+            ],
+            // From check meta (trigger_fields): data.schema.checks.{i}
+            [
+                'fields' => $get('../../fields'),
+                'builder_fields' => $get('../../builder_fields'),
+                'builder_sections' => $get('../../builder_sections'),
+            ],
+            // Absolute with Livewire data prefix
+            [
+                'fields' => $get('/data.schema.fields'),
+                'builder_fields' => $get('/data.schema.builder_fields'),
+                'builder_sections' => $get('/data.schema.builder_sections'),
+            ],
+        ];
+
+        foreach ($pathSets as $paths) {
+            $fields = FormBuilderComposition::collectFields($paths);
+            if ($fields !== []) {
+                return $fields;
+            }
+        }
+
+        return [];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function checkOperandSelectOptions(Get $get, mixed $current = null): array
+    {
+        $fields = self::schemaFieldsFromGet($get);
+
+        /** @var DataSourceManager $manager */
+        $manager = app(DataSourceManager::class);
+
+        $options = CheckTokenSuggestions::labeledForSchemaFields(
+            $fields,
+            static fn (string $sourceKey): array => $manager->suggestMetaKeysForSource($sourceKey),
+        );
+
+        self::ensureCurrentOption($options, $current, $fields);
+
+        return $options;
+    }
+
+    /**
+     * Right operand: tokens and/or numeric literals (e.g. training level ≥ 1).
+     *
+     * @return array<string, string>
+     */
+    public static function checkRightSelectOptions(Get $get, mixed $operator = null, mixed $current = null): array
+    {
+        if (Comparison::requiresNumericRight($operator)) {
+            return self::checkNumericRightOptions($operator, $current);
+        }
+
+        $options = self::checkOperandSelectOptions($get, $current);
+
+        // Common comparison literals (stored as strings so Select keys match).
+        foreach ([0, 1, 2, 3, 4, 5, 10] as $n) {
+            $key = (string) $n;
+            if (! array_key_exists($key, $options)) {
+                $options[$key] = $key;
+            }
+        }
+
+        self::ensureCurrentOption($options, $current, self::schemaFieldsFromGet($get));
+
+        return $options;
+    }
+
+    /**
+     * @param  array<string, string>  $options
+     * @param  list<array<string, mixed>>  $fields
+     */
+    private static function ensureCurrentOption(array &$options, mixed $current, array $fields = []): void
+    {
+        if (! filled($current) || is_array($current)) {
+            return;
+        }
+
+        $key = is_bool($current)
+            ? ($current ? '1' : '0')
+            : (is_scalar($current) ? (string) $current : '');
+
+        if ($key === '' || array_key_exists($key, $options)) {
+            return;
+        }
+
+        $options[$key] = CheckTokenSuggestions::labelForToken($key, $fields);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function checkOperatorSelectOptions(mixed $current = null): array
+    {
+        $options = [];
+        foreach (Comparison::selectOptionsFor($current) as $key => $label) {
+            $options[$key] = FormsLang::get('operators.'.$key, $label);
+        }
+
+        return $options;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function checkNumericRightOptions(mixed $operator, mixed $current = null): array
+    {
+        $unit = match (Comparison::normalizeOperator($operator)) {
+            'within_weeks', 'not_within_weeks' => FormsLang::get('checks.unit_weeks', 'weeks'),
+            'within_months', 'not_within_months' => FormsLang::get('checks.unit_months', 'months'),
+            default => FormsLang::get('checks.unit_days', 'days'),
+        };
+
+        $options = [];
+        foreach ([1, 3, 7, 14, 30, 60, 90, 180, 365] as $n) {
+            $options[(string) $n] = FormsLang::get(
+                'checks.numeric_right',
+                ':n :unit',
+                ['n' => $n, 'unit' => $unit],
+            );
+        }
+
+        self::ensureCurrentOption($options, $current);
+
+        return $options;
+    }
+
+    /**
+     * Autocomplete tokens for Checks / gates Left & Right (list of token strings).
      *
      * @return list<string>
      */
     public static function checkOperandTokenSuggestions(Get $get): array
     {
-        $fields = $get('../../../fields');
-        if (! is_array($fields)) {
-            $fields = [];
-        }
+        return array_keys(self::checkOperandSelectOptions($get));
+    }
 
-        /** @var DataSourceManager $manager */
-        $manager = app(DataSourceManager::class);
-
-        return CheckTokenSuggestions::forSchemaFields(
-            array_values($fields),
-            static fn (string $sourceKey): array => $manager->suggestMetaKeysForSource($sourceKey),
+    /**
+     * Nest flat schema for the Builder tab (Edit / Create fill).
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function mutateSchemaBeforeFill(array $data): array
+    {
+        $schema = array_replace_recursive(
+            FormSchemaDefaults::schema(),
+            is_array($data['schema'] ?? null) ? $data['schema'] : [],
         );
+        $data['schema'] = FormBuilderComposition::nestForAdmin($schema);
+
+        return $data;
     }
 
     /**
@@ -743,6 +949,7 @@ class FormResource extends Resource
             FormSchemaDefaults::schema(),
             is_array($data['schema'] ?? null) ? $data['schema'] : [],
         );
+        $data['schema'] = FormBuilderComposition::flattenFromAdmin($data['schema']);
 
         $availability = is_array($data['schema']['settings']['availability'] ?? null)
             ? $data['schema']['settings']['availability']

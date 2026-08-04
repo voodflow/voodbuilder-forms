@@ -12,14 +12,44 @@ namespace Voodflow\Vforms\Support;
  */
 final class FormsLang
 {
-    public static function get(string $key, string $fallback): string
+    /**
+     * @param  array<string, scalar|null>  $replace
+     */
+    public static function get(string $key, string $fallback, array $replace = []): string
     {
-        $line = __('vforms::forms.'.$key);
+        try {
+            if (! function_exists('__') || ! app()->bound('translator')) {
+                return self::applyReplace($fallback, $replace);
+            }
+
+            $line = __('vforms::forms.'.$key, $replace);
+        } catch (\Throwable) {
+            return self::applyReplace($fallback, $replace);
+        }
 
         if (! is_string($line) || $line === '' || $line === 'vforms::forms.'.$key) {
-            return $fallback;
+            return self::applyReplace($fallback, $replace);
         }
 
         return $line;
+    }
+
+    /**
+     * @param  array<string, scalar|null>  $replace
+     */
+    private static function applyReplace(string $line, array $replace): string
+    {
+        if ($replace === []) {
+            return $line;
+        }
+
+        $search = [];
+        $values = [];
+        foreach ($replace as $key => $value) {
+            $search[] = ':'.$key;
+            $values[] = (string) ($value ?? '');
+        }
+
+        return str_replace($search, $values, $line);
     }
 }

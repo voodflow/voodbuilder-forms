@@ -91,6 +91,7 @@ class VformsServiceProvider extends PackageServiceProvider
 
         $this->registerPublicRuntimeRoutes();
         $this->registerPublicRuntimeScript();
+        $this->registerFilamentRuntimeScript();
         $this->registerLivewire();
 
         // Editor blocks only when VoodBuilder companion is present and enabled.
@@ -125,6 +126,45 @@ class VformsServiceProvider extends PackageServiceProvider
         }
 
         Livewire::component('vforms.public-form', PublicForm::class);
+    }
+
+    /**
+     * Load form-runtime.js on Filament Create/Edit/Fill form pages (Builder preview + Fill).
+     * Nested @push from Placeholder HtmlString is unreliable; a panel hook is stable.
+     */
+    private function registerFilamentRuntimeScript(): void
+    {
+        if (! (bool) config('vforms.enabled', true)) {
+            return;
+        }
+
+        if (! class_exists(\Filament\Support\Facades\FilamentView::class)
+            || ! class_exists(\Filament\View\PanelsRenderHook::class)) {
+            return;
+        }
+
+        \Filament\Support\Facades\FilamentView::registerRenderHook(
+            \Filament\View\PanelsRenderHook::SCRIPTS_AFTER,
+            function (): string {
+                $src = e(asset('vendor/vforms/form-runtime.js'));
+
+                return '<script src="'.$src.'" defer data-vforms-runtime></script>';
+            },
+            scopes: [
+                \Voodflow\Vforms\Filament\Resources\FormResource\Pages\CreateForm::class,
+                \Voodflow\Vforms\Filament\Resources\FormResource\Pages\EditForm::class,
+                \Voodflow\Vforms\Filament\Resources\FormResource\Pages\FillForm::class,
+            ],
+        );
+
+        \Filament\Support\Facades\FilamentView::registerRenderHook(
+            \Filament\View\PanelsRenderHook::HEAD_END,
+            fn (): string => view('vforms::filament.admin-tweaks')->render(),
+            scopes: [
+                \Voodflow\Vforms\Filament\Resources\FormResource\Pages\CreateForm::class,
+                \Voodflow\Vforms\Filament\Resources\FormResource\Pages\EditForm::class,
+            ],
+        );
     }
 
     /**

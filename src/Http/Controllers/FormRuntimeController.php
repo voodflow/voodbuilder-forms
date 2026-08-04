@@ -154,10 +154,14 @@ final class FormRuntimeController
 
         $mode = (string) ($field['data_source_mode'] ?? '');
         $minQuery = (int) config('vforms.data_sources.min_query_length', 2);
+        $queryText = is_string($query) ? trim($query) : '';
+        // Empty query = browse first page of options (focus on tags). Short typed
+        // queries still respect min_query_length for search mode.
         if ($mode === 'search'
             && $minQuery > 0
             && (blank($value) || $value === null)
-            && (! is_string($query) || mb_strlen(trim($query)) < $minQuery)
+            && $queryText !== ''
+            && mb_strlen($queryText) < $minQuery
         ) {
             return response()->json(['options' => [], 'meta' => ['min_query_length' => $minQuery]]);
         }

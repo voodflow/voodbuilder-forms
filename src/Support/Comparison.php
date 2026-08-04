@@ -47,6 +47,21 @@ final class Comparison
             'gt_all' => '> all (list)',
             'lt_all' => '< all (list)',
             'eq_all' => '= all (list)',
+            /** Inverse of gte_all — true when Left fails at least one Right value (empty Right → false). */
+            'not_gte_all' => 'not >= all (list)',
+            /** Date comparisons — Left is a date; Right is a date token/literal or “today”. */
+            'date_before' => 'date before',
+            'date_after' => 'date after',
+            'date_on_or_before' => 'date on or before',
+            'date_on_or_after' => 'date on or after',
+            /** Left date falls within the next N days/weeks/months from today (not already past). */
+            'within_days' => 'expires within N days',
+            'within_weeks' => 'expires within N weeks',
+            'within_months' => 'expires within N months',
+            /** Inverse: pass when the date is outside the upcoming window (use with Warn for “expires soon”). */
+            'not_within_days' => 'does not expire within N days',
+            'not_within_weeks' => 'does not expire within N weeks',
+            'not_within_months' => 'does not expire within N months',
         ];
     }
 
@@ -93,6 +108,7 @@ final class Comparison
             'every_gt', 'gt_every' => 'gt_all',
             'every_lt', 'lt_every' => 'lt_all',
             'every_eq', 'eq_every' => 'eq_all',
+            'fails_gte_all', 'gte_all_fail' => 'not_gte_all',
             default => $op,
         };
     }
@@ -113,6 +129,21 @@ final class Comparison
             'is_not_empty',
             'is_true',
             'is_false',
+        ], true);
+    }
+
+    /**
+     * Operators whose Right side is a plain number (N days/weeks/months), not a token.
+     */
+    public static function requiresNumericRight(mixed $operator): bool
+    {
+        return in_array(self::normalizeOperator($operator), [
+            'within_days',
+            'within_weeks',
+            'within_months',
+            'not_within_days',
+            'not_within_weeks',
+            'not_within_months',
         ], true);
     }
 
@@ -144,6 +175,17 @@ final class Comparison
             'gt_all' => self::compareAll($left, $right, static fn (mixed $l, mixed $r): bool => self::toFloat($l) > self::toFloat($r)),
             'lt_all' => self::compareAll($left, $right, static fn (mixed $l, mixed $r): bool => self::toFloat($l) < self::toFloat($r)),
             'eq_all' => self::compareAll($left, $right, static fn (mixed $l, mixed $r): bool => self::looseEquals($l, $r)),
+            'not_gte_all' => ! self::compareAll($left, $right, static fn (mixed $l, mixed $r): bool => self::toFloat($l) >= self::toFloat($r)),
+            'date_before' => self::compareDates($left, $right, static fn (\Carbon\CarbonInterface $a, \Carbon\CarbonInterface $b): bool => $a->lt($b)),
+            'date_after' => self::compareDates($left, $right, static fn (\Carbon\CarbonInterface $a, \Carbon\CarbonInterface $b): bool => $a->gt($b)),
+            'date_on_or_before' => self::compareDates($left, $right, static fn (\Carbon\CarbonInterface $a, \Carbon\CarbonInterface $b): bool => $a->lte($b)),
+            'date_on_or_after' => self::compareDates($left, $right, static fn (\Carbon\CarbonInterface $a, \Carbon\CarbonInterface $b): bool => $a->gte($b)),
+            'within_days' => self::withinUpcoming($left, $right, 'day'),
+            'within_weeks' => self::withinUpcoming($left, $right, 'week'),
+            'within_months' => self::withinUpcoming($left, $right, 'month'),
+            'not_within_days' => ! self::withinUpcoming($left, $right, 'day'),
+            'not_within_weeks' => ! self::withinUpcoming($left, $right, 'week'),
+            'not_within_months' => ! self::withinUpcoming($left, $right, 'month'),
             default => false,
         };
     }
@@ -188,10 +230,80 @@ final class Comparison
     }
 
     /**
+     * @param  callable(\Carbon\CarbonInterface, \Carbon\CarbonInterface): bool  $predicate
+     */
+    private static function compareDates(mixed $left, mixed $right, callable $predicate): bool
+    {
+        $a = self::toCarbon($left);
+        $b = self::toCarbon($right) ?? now();
+
+        if ($a === null) {
+            return false;
+        }
+
+        return $predicate($a->copy()->startOfDay(), $b->copy()->startOfDay());
+    }
+
+    /**
+     * True when Left is today or in the future and within N day/week/month units.
+     */
+    private static function withinUpcoming(mixed $left, mixed $right, string $unit): bool
+    {
+        $date = self::toCarbon($left);
+        if ($date === null) {
+            return false;
+        }
+
+        $n = max(0, (int) self::toFloat($right));
+        $today = now()->startOfDay();
+        $target = $date->copy()->startOfDay();
+
+        if ($target->lt($today)) {
+            return false;
+        }
+
+        $horizon = match ($unit) {
+            'week' => $today->copy()->addWeeks($n),
+            'month' => $today->copy()->addMonths($n),
+            default => $today->copy()->addDays($n),
+        };
+
+        return $target->lte($horizon);
+    }
+
+    private static function toCarbon(mixed $value): ?\Carbon\CarbonInterface
+    {
+        if ($value instanceof \Carbon\CarbonInterface) {
+            return $value;
+        }
+
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if (is_string($value)) {
+            $trimmed = strtolower(trim($value));
+            if (in_array($trimmed, ['today', 'now', 'oggi'], true)) {
+                return now();
+            }
+        }
+
+        try {
+            return \Carbon\Carbon::parse($value);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
      * @return list<mixed>
      */
     private static function toList(mixed $value): array
     {
+        if ($value === null || $value === '') {
+            return [];
+        }
+
         if (is_array($value)) {
             return array_values($value);
         }

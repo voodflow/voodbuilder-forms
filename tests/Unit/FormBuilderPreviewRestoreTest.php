@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Voodflow\Vforms\Tests\Unit;
+
+use PHPUnit\Framework\TestCase;
+use Voodflow\Vforms\Models\Form;
+use Voodflow\Vforms\Support\FormBuilderPreview;
+
+final class FormBuilderPreviewRestoreTest extends TestCase
+{
+    public function test_restores_empty_fill_map_from_saved_record(): void
+    {
+        $record = new Form;
+        $record->forceFill([
+            'id' => '11111111-1111-1111-1111-111111111111',
+            'schema' => [
+                'fields' => [
+                    [
+                        'name' => 'student_matricola',
+                        'type' => 'verify',
+                        'fill_map' => [
+                            'student_first_name' => 'first_name',
+                            'student_email' => 'email',
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+        $record->exists = true;
+
+        $schema = FormBuilderPreview::restoreFieldConfigFromRecord([
+            'fields' => [
+                [
+                    'name' => 'student_matricola',
+                    'type' => 'verify',
+                    'fill_map' => [],
+                ],
+            ],
+        ], $record);
+
+        $this->assertSame(
+            [
+                'student_first_name' => 'first_name',
+                'student_email' => 'email',
+            ],
+            $schema['fields'][0]['fill_map'],
+        );
+    }
+
+    public function test_restores_visibility_when_live_state_is_always(): void
+    {
+        $record = new Form;
+        $record->forceFill([
+            'id' => '22222222-2222-2222-2222-222222222222',
+            'schema' => [
+                'fields' => [
+                    [
+                        'name' => 'labs_student_access',
+                        'type' => 'comparison_list',
+                        'visibility' => [
+                            'mode' => 'when',
+                            'logic' => 'and',
+                            'rules' => [
+                                ['field' => 'labs', 'operator' => 'is_not_empty', 'value' => null],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+        $record->exists = true;
+
+        $schema = FormBuilderPreview::restoreFieldConfigFromRecord([
+            'fields' => [
+                [
+                    'name' => 'labs_student_access',
+                    'type' => 'comparison_list',
+                    'visibility' => ['mode' => 'always', 'logic' => 'and', 'rules' => []],
+                ],
+            ],
+        ], $record);
+
+        $this->assertSame('when', $schema['fields'][0]['visibility']['mode']);
+        $this->assertSame('labs', $schema['fields'][0]['visibility']['rules'][0]['field']);
+    }
+}

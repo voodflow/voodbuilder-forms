@@ -1,0 +1,194 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Voodflow\Vforms\Support;
+
+use Filament\Schemas\Components\Utilities\Get;
+use Illuminate\Support\HtmlString;
+use Illuminate\Support\Str;
+use Voodflow\Vforms\Models\Form;
+
+/**
+ * Live preview HTML for the Filament Builder tab.
+ *
+ * Renders a nestable role=form shell (never a nested <form>) so Filament's
+ * page form does not swallow the markup, and wires the real admin runtime.
+ */
+final class FormBuilderPreview
+{
+    public static function html(Get $get, ?Form $record): HtmlString
+    {
+        $schema = self::schemaFromGet($get, $record);
+
+        $probe = new Form;
+        $interactive = $record instanceof Form && $record->exists;
+        if ($interactive) {
+            $probe->forceFill([
+                'id' => $record->getKey(),
+                'name' => (string) ($get('name') ?: $record->name),
+                'slug' => (string) ($get('slug') ?: $record->slug),
+                'enabled' => (bool) ($get('enabled') ?? $record->enabled),
+                'schema' => $schema,
+            ]);
+            $probe->exists = true;
+        } else {
+            $probe->forceFill([
+                'id' => (string) Str::uuid(),
+                'name' => (string) ($get('name') ?: 'Preview'),
+                'slug' => (string) ($get('slug') ?: 'preview'),
+                'enabled' => true,
+                'schema' => $schema,
+            ]);
+        }
+
+        $html = app(FormRenderer::class)->render(
+            $probe,
+            $schema,
+            forEditor: false,
+            channel: 'admin',
+            nestable: true,
+        );
+
+        $formId = (string) $probe->getKey();
+        $prefix = trim((string) config('vforms.runtime.admin_route_prefix', 'forms-admin'), '/');
+        $schemaUrl = url($prefix.'/'.$formId);
+        $endpoints = [
+            'submit' => $schemaUrl.'/submit',
+            'lookup' => $schemaUrl.'/lookup',
+            'check' => $schemaUrl.'/check',
+            'verify' => $schemaUrl.'/verify',
+            'action' => $schemaUrl.'/action',
+            'upload' => $schemaUrl.'/upload',
+            'track' => $schemaUrl.'/track',
+        ];
+
+        return new HtmlString(view('vforms::filament.builder-preview', [
+            'html' => $html,
+            'interactive' => $interactive,
+            'formId' => $formId,
+            'schemaUrl' => $schemaUrl,
+            'saveHint' => ! $interactive,
+            'stepsStyle' => (string) ($schema['settings']['steps_style'] ?? FormComposableArchitecture::STEPS_STYLE_PROGRESS),
+            'themeLightVars' => FormBuilderPreviewTheme::cssVars(dark: false),
+            'themeDarkVars' => FormBuilderPreviewTheme::cssVars(dark: true),
+            'previewPayload' => [
+                'id' => $formId,
+                'schema' => $schema,
+                'endpoints' => $endpoints,
+                'meta' => [
+                    'min_query_length' => (int) config('vforms.data_sources.min_query_length', 2),
+                    'max_limit' => (int) config('vforms.data_sources.max_limit', 25),
+                ],
+            ],
+            'previewKey' => self::fingerprintFromSchema($schema),
+        ])->render());
+    }
+
+    /**
+     * Cheap schema fingerprint so Livewire can skip rebuilding preview HTML.
+     */
+    public static function fingerprint(Get $get, ?Form $record): string
+    {
+        return self::fingerprintFromSchema(self::schemaFromGet($get, $record));
+    }
+
+    /**
+     * @param  array<string, mixed>  $schema
+     */
+    public static function fingerprintFromSchema(array $schema): string
+    {
+        return md5(json_encode([
+            $schema['settings']['navigation'] ?? null,
+            $schema['settings']['steps_style'] ?? null,
+            $schema['steps'] ?? [],
+            $schema['fields'] ?? [],
+            $schema['actions'] ?? [],
+        ]) ?: 'preview');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function schemaFromGet(Get $get, ?Form $record): array
+    {
+        $schema = is_array($get('schema')) ? $get('schema') : [];
+        $schema = FormBuilderComposition::flattenFromAdmin(
+            array_replace_recursive(FormSchemaDefaults::schema(), $schema),
+        );
+
+        return self::restoreFieldConfigFromRecord($schema, $record);
+    }
+
+    /**
+     * Livewire Builder state can drop nested KeyValue maps (fill_map) while editing.
+     * Restore from the saved record so preview verify still fills sibling fields.
+     *
+     * @param  array<string, mixed>  $schema
+     * @return array<string, mixed>
+     */
+    public static function restoreFieldConfigFromRecord(array $schema, ?Form $record): array
+    {
+        if (! $record instanceof Form || ! $record->exists) {
+            return $schema;
+        }
+
+        $saved = is_array($record->schema) ? $record->schema : [];
+        $savedFields = [];
+        foreach (is_array($saved['fields'] ?? null) ? $saved['fields'] : [] as $field) {
+            if (! is_array($field) || blank($field['name'] ?? null)) {
+                continue;
+            }
+            $savedFields[(string) $field['name']] = $field;
+        }
+
+        if ($savedFields === []) {
+            return $schema;
+        }
+
+        $keys = ['fill_map', 'meta_paths', 'data_source', 'data_source_mode', 'visibility', 'bypass_fields', 'bypass_field', 'extra_columns'];
+        $fields = is_array($schema['fields'] ?? null) ? $schema['fields'] : [];
+
+        foreach ($fields as $i => $field) {
+            if (! is_array($field) || blank($field['name'] ?? null)) {
+                continue;
+            }
+            $fromDb = $savedFields[(string) $field['name']] ?? null;
+            if (! is_array($fromDb)) {
+                continue;
+            }
+
+            foreach ($keys as $key) {
+                $live = $field[$key] ?? null;
+                $db = $fromDb[$key] ?? null;
+
+                if (in_array($key, ['fill_map', 'meta_paths', 'bypass_fields', 'extra_columns'], true)) {
+                    if ((! is_array($live) || $live === []) && is_array($db) && $db !== []) {
+                        $fields[$i][$key] = $db;
+                    }
+
+                    continue;
+                }
+
+                if ($key === 'visibility') {
+                    $liveMode = is_array($live) ? (string) ($live['mode'] ?? 'always') : 'always';
+                    $liveRules = is_array($live) ? ($live['rules'] ?? []) : [];
+                    $dbMode = is_array($db) ? (string) ($db['mode'] ?? 'always') : 'always';
+                    if ($liveMode === 'always' && (! is_array($liveRules) || $liveRules === []) && is_array($db) && $dbMode !== 'always') {
+                        $fields[$i][$key] = $db;
+                    }
+
+                    continue;
+                }
+
+                if (blank($live) && filled($db)) {
+                    $fields[$i][$key] = $db;
+                }
+            }
+        }
+
+        $schema['fields'] = array_values($fields);
+
+        return $schema;
+    }
+}

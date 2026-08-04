@@ -94,6 +94,12 @@ final class FormSchemaDefaults
              */
             'navigation' => FormComposableArchitecture::NAV_NONE,
             /**
+             * Wizard chrome when navigation=steps: progress | circles | simple
+             *
+             * @see FormComposableArchitecture::stepsStyleOptions()
+             */
+            'steps_style' => FormComposableArchitecture::STEPS_STYLE_PROGRESS,
+            /**
              * schema = FormRenderer HTML; canvas = page-editor composition (roadmap).
              */
             'layout_mode' => FormComposableArchitecture::LAYOUT_SCHEMA,
@@ -223,6 +229,8 @@ final class FormSchemaDefaults
             'column_item' => 'Locale',
             'column_meta' => 'Livello richiesto',
             'column_result' => 'Esito',
+            /** @var list<array{label?: string, value?: string}> Extra table columns (token → cell). */
+            'extra_columns' => [],
             'result_pass' => 'può accedere',
             'result_fail' => 'non può accedere',
             'row_pass' => '{{item.label}} — livello richiesto {{item.meta.required_level}} — può accedere',

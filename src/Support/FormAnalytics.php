@@ -21,6 +21,8 @@ final class FormAnalytics
      *     views: int,
      *     starts: int,
      *     submissions: int,
+     *     spam: int,
+     *     honeypot_enabled: bool,
      *     completion_rate: ?float,
      *     avg_seconds: ?int,
      *     active: bool,
@@ -33,6 +35,7 @@ final class FormAnalytics
      *         views: int,
      *         starts: int,
      *         submissions: int,
+     *         spam: int,
      *         completion_rate: ?float
      *     }>
      * }
@@ -44,14 +47,18 @@ final class FormAnalytics
 
         $views = array_sum($eventTotals['view']);
         $starts = array_sum($eventTotals['start']);
+        $spam = array_sum($eventTotals['submit_spam']);
         $submissions = array_sum($submissionTotals);
 
         $availability = FormAvailability::for($form);
+        $settings = $form->settings();
 
         return [
             'views' => $views,
             'starts' => $starts,
             'submissions' => $submissions,
+            'spam' => $spam,
+            'honeypot_enabled' => (bool) ($settings['honeypot'] ?? true),
             'completion_rate' => self::completionRate($views, $starts, $submissions),
             'avg_seconds' => self::averageCompletionSeconds($form),
             'active' => (bool) $form->enabled,
@@ -118,25 +125,28 @@ final class FormAnalytics
     }
 
     /**
-     * @param  array{view: array<string, int>, start: array<string, int>}  $eventTotals
+     * @param  array{view: array<string, int>, start: array<string, int>, submit_spam: array<string, int>}  $eventTotals
      * @param  array<string, int>  $submissionTotals
-     * @return array<string, array{label: string, views: int, starts: int, submissions: int, completion_rate: ?float}>
+     * @return array<string, array{label: string, views: int, starts: int, submissions: int, spam: int, completion_rate: ?float}>
      */
     public static function buildBreakdown(array $eventTotals, array $submissionTotals): array
     {
         $out = [];
+        $spamBySource = $eventTotals['submit_spam'] ?? [];
 
         foreach (SubmissionSource::cases() as $case) {
             $key = $case->value;
             $views = (int) ($eventTotals['view'][$key] ?? 0);
             $starts = (int) ($eventTotals['start'][$key] ?? 0);
             $subs = (int) ($submissionTotals[$key] ?? 0);
+            $spam = (int) ($spamBySource[$key] ?? 0);
 
             $out[$key] = [
                 'label' => self::sourceLabel($case),
                 'views' => $views,
                 'starts' => $starts,
                 'submissions' => $subs,
+                'spam' => $spam,
                 'completion_rate' => self::completionRate($views, $starts, $subs),
             ];
         }
@@ -144,13 +154,15 @@ final class FormAnalytics
         $unknownViews = (int) ($eventTotals['view']['_unknown'] ?? 0);
         $unknownStarts = (int) ($eventTotals['start']['_unknown'] ?? 0);
         $unknownSubs = (int) ($submissionTotals['_unknown'] ?? 0);
+        $unknownSpam = (int) ($spamBySource['_unknown'] ?? 0);
 
-        if ($unknownViews > 0 || $unknownStarts > 0 || $unknownSubs > 0) {
+        if ($unknownViews > 0 || $unknownStarts > 0 || $unknownSubs > 0 || $unknownSpam > 0) {
             $out['_unknown'] = [
                 'label' => 'Unknown',
                 'views' => $unknownViews,
                 'starts' => $unknownStarts,
                 'submissions' => $unknownSubs,
+                'spam' => $unknownSpam,
                 'completion_rate' => self::completionRate($unknownViews, $unknownStarts, $unknownSubs),
             ];
         }
@@ -159,18 +171,19 @@ final class FormAnalytics
     }
 
     /**
-     * @return array{view: array<string, int>, start: array<string, int>}
+     * @return array{view: array<string, int>, start: array<string, int>, submit_spam: array<string, int>}
      */
     private static function eventCountsBySource(Form $form): array
     {
         $out = [
             'view' => [],
             'start' => [],
+            'submit_spam' => [],
         ];
 
         $rows = FormEvent::query()
             ->where('form_id', $form->getKey())
-            ->whereIn('event', ['view', 'start'])
+            ->whereIn('event', ['view', 'start', 'submit_spam'])
             ->get(['event', 'channel', 'payload']);
 
         foreach ($rows as $row) {

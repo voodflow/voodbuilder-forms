@@ -33,34 +33,48 @@ class FormAnalyticsBySourceWidget extends TableWidget
 
     public function table(Table $table): Table
     {
+        $showSpam = $this->record instanceof Form
+            && $this->record->exists
+            && (bool) ($this->record->settings()['honeypot'] ?? true);
+
+        $columns = [
+            TextColumn::make('label')
+                ->label(FormsLang::get('overview.source', 'Source'))
+                ->weight('medium'),
+            TextColumn::make('views')
+                ->label(FormsLang::get('overview.views', 'Views'))
+                ->alignEnd()
+                ->numeric(),
+            TextColumn::make('starts')
+                ->label(FormsLang::get('overview.starts', 'Starts'))
+                ->alignEnd()
+                ->numeric(),
+            TextColumn::make('submissions')
+                ->label(FormsLang::get('overview.submissions', 'Submissions'))
+                ->alignEnd()
+                ->numeric(),
+        ];
+
+        if ($showSpam) {
+            $columns[] = TextColumn::make('spam')
+                ->label(FormsLang::get('overview.spam', 'Spam attempts'))
+                ->alignEnd()
+                ->numeric();
+        }
+
+        $columns[] = TextColumn::make('completion')
+            ->label(FormsLang::get('overview.completion_rate', 'Completion rate'))
+            ->alignEnd();
+
         return $table
             ->heading($this->getTableHeading())
             ->paginated(false)
             ->records(fn (): array => $this->sourceRecords())
-            ->columns([
-                TextColumn::make('label')
-                    ->label(FormsLang::get('overview.source', 'Source'))
-                    ->weight('medium'),
-                TextColumn::make('views')
-                    ->label(FormsLang::get('overview.views', 'Views'))
-                    ->alignEnd()
-                    ->numeric(),
-                TextColumn::make('starts')
-                    ->label(FormsLang::get('overview.starts', 'Starts'))
-                    ->alignEnd()
-                    ->numeric(),
-                TextColumn::make('submissions')
-                    ->label(FormsLang::get('overview.submissions', 'Submissions'))
-                    ->alignEnd()
-                    ->numeric(),
-                TextColumn::make('completion')
-                    ->label(FormsLang::get('overview.completion_rate', 'Completion rate'))
-                    ->alignEnd(),
-            ]);
+            ->columns($columns);
     }
 
     /**
-     * @return list<array{id: string, label: string, views: int, starts: int, submissions: int, completion: string}>
+     * @return list<array{id: string, label: string, views: int, starts: int, submissions: int, spam: int, completion: string}>
      */
     private function sourceRecords(): array
     {
@@ -82,6 +96,7 @@ class FormAnalyticsBySourceWidget extends TableWidget
                 'views' => (int) $row['views'],
                 'starts' => (int) $row['starts'],
                 'submissions' => (int) $row['submissions'],
+                'spam' => (int) ($row['spam'] ?? 0),
                 'completion' => $row['completion_rate'] !== null
                     ? number_format((float) $row['completion_rate'], 1).'%'
                     : '—',

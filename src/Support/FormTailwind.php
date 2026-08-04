@@ -15,11 +15,11 @@ namespace Voodflow\Vforms\Support;
 final class FormTailwind
 {
     /** Inherit section typography from the builder (no rem text-* lock). */
-    public const FORM = 'vforms-form block w-full box-border text-vp-text-1 text-inherit leading-snug';
+    public const FORM = 'vforms-form block w-full box-border text-vp-text-1 text-inherit leading-relaxed';
 
-    public const GRID = 'vforms-form-grid grid grid-cols-1 md:grid-cols-6 gap-4 m-0 w-full';
+    public const GRID = 'vforms-form-grid grid grid-cols-1 md:grid-cols-6 gap-5 m-0 w-full';
 
-    public const FIELD = 'vforms-form-field min-w-0 flex flex-col items-stretch gap-0';
+    public const FIELD = 'vforms-form-field min-w-0 flex flex-col items-stretch gap-2';
 
     public const FIELD_FULL = 'vforms-form-field--full col-span-1 md:col-span-6 w-full';
 
@@ -31,7 +31,7 @@ final class FormTailwind
 
     public const FIELD_HIDDEN = 'vforms-form-field--hidden hidden';
 
-    public const LABEL = 'vforms-form-label block w-full mb-1.5 font-semibold text-vp-text-1';
+    public const LABEL = 'vforms-form-label block w-full m-0 font-semibold text-vp-text-1';
 
     public const REQ = 'vforms-form-req text-red-500';
 
@@ -58,21 +58,21 @@ final class FormTailwind
 
     public const CHECK_DESCRIPTION = 'vforms-check-description text-vp-text-2';
 
-    public const HELP = 'vforms-form-help block w-full m-0 mt-1.5 text-vp-text-2';
+    public const HELP = 'vforms-form-help block w-full m-0 text-vp-text-2';
 
-    public const FIELD_ERROR = 'vforms-form-field-error block w-full m-0 mt-1.5 text-red-700';
+    public const FIELD_ERROR = 'vforms-form-field-error block w-full m-0 text-red-700';
 
-    public const FIELD_ERROR_OK = 'vforms-form-field-error block w-full m-0 mt-1.5 text-green-700';
+    public const FIELD_ERROR_OK = 'vforms-form-field-error block w-full m-0 text-green-700';
 
-    public const VERIFY_STATUS = 'vforms-form-verify-status block w-full m-0 mt-1.5 text-vp-text-2';
+    public const VERIFY_STATUS = 'vforms-form-verify-status block w-full m-0 text-vp-text-2';
 
-    public const INTRO = 'vforms-form-intro m-0 mb-4 text-vp-text-2';
+    public const INTRO = 'vforms-form-intro m-0 mb-5 text-vp-text-2';
 
-    public const OUTRO = 'vforms-form-outro m-0 mt-4 text-vp-text-2';
+    public const OUTRO = 'vforms-form-outro m-0 mt-5 text-vp-text-2';
 
     public const HEADING = 'vforms-form-heading m-0 font-bold text-vp-text-1';
 
-    public const ACTIONS = 'vforms-form-actions flex flex-wrap gap-3 mt-5 items-center w-full';
+    public const ACTIONS = 'vforms-form-actions flex flex-wrap gap-3 mt-6 items-center w-full';
 
     public const BTN = 'vforms-form-btn appearance-none border border-transparent rounded-lg px-4 py-2.5 font-semibold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed';
 
@@ -80,37 +80,42 @@ final class FormTailwind
 
     public const BTN_GHOST = 'vforms-form-btn vforms-form-btn--ghost appearance-none border rounded-lg px-4 py-2.5 font-semibold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed';
 
-    public const MESSAGE = 'vforms-form-message mt-3';
+    public const MESSAGE = 'vforms-form-message vforms-form-message--box mt-4';
 
-    public const MESSAGE_OK = 'vforms-form-message mt-3 text-green-700';
+    public const MESSAGE_OK = 'vforms-form-message vforms-form-message--box mt-4 text-green-800';
 
-    public const MESSAGE_ERROR = 'vforms-form-message mt-3 text-red-700';
+    public const MESSAGE_ERROR = 'vforms-form-message vforms-form-message--box mt-4 text-red-800';
+
+    public const MESSAGE_INFO = 'vforms-form-message vforms-form-message--box mt-4 text-blue-800';
+
+    public const MESSAGE_BLOCKED = 'vforms-form-message vforms-form-message--box mt-4 text-amber-900';
 
     public const HONEYPOT = 'vforms-form-honeypot absolute -left-[9999px] h-px w-px overflow-hidden';
 
-    public const TABS = 'vforms-form-tabs flex flex-wrap gap-2 m-0 mb-4 w-full';
+    public const TABS = 'vforms-form-tabs flex flex-wrap gap-2 m-0 mb-5 w-full';
 
     public const TAB = 'vforms-form-tab appearance-none border border-vp-divider bg-vp-bg-elv rounded-full px-3.5 py-1.5 cursor-pointer text-vp-text-2';
 
     public const TAB_ACTIVE = 'vforms-form-tab is-active appearance-none border border-vp-brand-2 bg-vp-brand-2 rounded-full px-3.5 py-1.5 cursor-pointer text-white';
 
-    public const STEPS = 'vforms-form-steps flex flex-wrap gap-3 list-none m-0 mb-4 p-0 w-full';
+    public const STEPS = 'vforms-form-steps flex flex-wrap gap-3 list-none m-0 mb-5 p-0 w-full';
 
     public const STEP = 'vforms-form-step flex items-center gap-1.5 text-vp-text-2';
 
     public const STEP_ACTIVE = 'vforms-form-step is-active flex items-center gap-1.5 text-vp-brand-2 font-semibold';
 
-    public const STEP_INDEX = 'vforms-form-step__index inline-flex size-5 items-center justify-center rounded-full bg-vp-bg-alt text-vp-text-2';
+    /** Index chrome is owned by FormChromeCss variants (progress/circles/simple). */
+    public const STEP_INDEX = 'vforms-form-step__index inline-flex size-5 items-center justify-center rounded-full';
 
-    public const STEP_INDEX_ACTIVE = 'vforms-form-step__index inline-flex size-5 items-center justify-center rounded-full bg-vp-brand-2 text-white';
+    public const STEP_INDEX_ACTIVE = 'vforms-form-step__index inline-flex size-5 items-center justify-center rounded-full';
 
     public const PANEL = 'vforms-form-panel block w-full';
 
-    public const PANEL_DESC = 'vforms-form-panel__desc m-0 mb-4 text-vp-text-2';
+    public const PANEL_DESC = 'vforms-form-panel__desc m-0 mb-5 text-vp-text-2';
 
     public const VERIFY_ROW = 'vforms-form-verify flex gap-2 items-stretch w-full';
 
-    public const RADIOS = 'vforms-form-radios flex flex-col gap-1.5 w-full';
+    public const RADIOS = 'vforms-form-radios flex flex-col gap-2 w-full';
 
     public const TAGS = 'vforms-tags flex flex-col gap-2 w-full';
 
@@ -136,7 +141,7 @@ final class FormTailwind
 
     public const SIGNATURE_CANVAS = 'vforms-form-signature__canvas border border-vp-divider rounded-lg bg-vp-bg-elv touch-none max-w-full';
 
-    public const EDITOR_HINT = 'vforms-form-editor-hint block w-full m-0 mt-1.5 text-vp-text-2';
+    public const EDITOR_HINT = 'vforms-form-editor-hint block w-full m-0 text-vp-text-2';
 
     public const HTML_BLOCK = 'vforms-form-html w-full text-vp-text-2';
 
@@ -162,7 +167,7 @@ final class FormTailwind
 
     public const COMPARISON_RESULT_BYPASS = 'vforms-comparison-result vforms-comparison-result--bypass font-medium text-amber-800';
 
-    public const COMPARISON_EMPTY = 'vforms-comparison-empty m-0 px-1 py-2 text-vp-text-2';
+    public const COMPARISON_EMPTY = 'vforms-comparison-empty vforms-form-message--box m-0 text-blue-800';
 
     /** @deprecated kept for list display mode */
     public const COMPARISON_ROW = 'vforms-comparison-row flex gap-3 items-start rounded-lg border px-3 py-2.5';

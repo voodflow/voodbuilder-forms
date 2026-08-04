@@ -10,6 +10,9 @@ use Voodflow\Vforms\Filament\Resources\FormResource;
 
 class EditForm extends EditRecord
 {
+    use CachesBuilderPreview;
+    use SpacesFormActionsFromContent;
+
     protected static string $resource = FormResource::class;
 
     protected function getHeaderActions(): array
@@ -27,6 +30,15 @@ class EditForm extends EditRecord
     public function getRelationManagers(): array
     {
         return [];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        return FormResource::mutateSchemaBeforeFill($data);
     }
 
     /**

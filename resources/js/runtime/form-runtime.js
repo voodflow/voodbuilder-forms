@@ -11,14 +11,14 @@
   'use strict';
 
   var TW = {
-    form: 'vforms-form block w-full box-border text-vp-text-1 text-inherit leading-snug',
-    grid: 'vforms-form-grid grid grid-cols-1 md:grid-cols-6 gap-4 m-0 w-full',
-    field: 'vforms-form-field min-w-0 flex flex-col items-stretch gap-0',
+    form: 'vforms-form block w-full box-border text-vp-text-1 text-inherit leading-relaxed',
+    grid: 'vforms-form-grid grid grid-cols-1 md:grid-cols-6 gap-5 m-0 w-full',
+    field: 'vforms-form-field min-w-0 flex flex-col items-stretch gap-2',
     fieldFull: 'vforms-form-field--full col-span-1 md:col-span-6 w-full',
     fieldHalf: 'vforms-form-field--half col-span-1 md:col-span-3 w-full',
     fieldThird: 'vforms-form-field--third col-span-1 md:col-span-2 w-full',
     fieldTwoThirds: 'vforms-form-field--two_thirds col-span-1 md:col-span-4 w-full',
-    label: 'vforms-form-label block w-full mb-1.5 font-semibold text-vp-text-1',
+    label: 'vforms-form-label block w-full m-0 font-semibold text-vp-text-1',
     req: 'vforms-form-req text-red-500',
     control: 'vforms-form-control block w-full min-h-11 rounded-lg border border-solid border-vp-divider bg-vp-bg-elv px-3 py-2.5 text-inherit focus:outline focus:outline-2 focus:outline-offset-1 focus:border-vp-brand-2',
     controlInfo: 'vforms-form-control vforms-form-control--info block w-full min-h-11 rounded-lg border border-solid border-vp-divider bg-vp-bg-elv px-3 py-2.5 font-medium focus:outline-none resize-none',
@@ -29,32 +29,34 @@
     checkCopy: 'vforms-check-copy min-w-0 flex-1 leading-normal',
     checkLabel: 'vforms-check-label font-medium text-vp-text-1',
     checkDescription: 'vforms-check-description text-vp-text-2',
-    help: 'vforms-form-help block w-full m-0 mt-1.5 text-vp-text-2',
-    fieldError: 'vforms-form-field-error block w-full m-0 mt-1.5 text-red-700',
-    fieldErrorOk: 'vforms-form-field-error block w-full m-0 mt-1.5 text-green-700',
-    verifyStatus: 'vforms-form-verify-status block w-full m-0 mt-1.5 text-vp-text-2',
-    intro: 'vforms-form-intro m-0 mb-4 text-vp-text-2',
-    outro: 'vforms-form-outro m-0 mt-4 text-vp-text-2',
+    help: 'vforms-form-help block w-full m-0 text-vp-text-2',
+    fieldError: 'vforms-form-field-error block w-full m-0 text-red-700',
+    fieldErrorOk: 'vforms-form-field-error block w-full m-0 text-green-700',
+    verifyStatus: 'vforms-form-verify-status block w-full m-0 text-vp-text-2',
+    intro: 'vforms-form-intro m-0 mb-5 text-vp-text-2',
+    outro: 'vforms-form-outro m-0 mt-5 text-vp-text-2',
     heading: 'vforms-form-heading m-0 font-bold text-vp-text-1',
-    actions: 'vforms-form-actions flex flex-wrap gap-3 mt-5 items-center w-full',
+    actions: 'vforms-form-actions flex flex-wrap gap-3 mt-6 items-center w-full',
     btnPrimary: 'vforms-form-btn vforms-form-btn--primary appearance-none border border-transparent rounded-lg px-4 py-2.5 font-semibold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed text-white',
     btnGhost: 'vforms-form-btn vforms-form-btn--ghost appearance-none border rounded-lg px-4 py-2.5 font-semibold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed',
-    message: 'vforms-form-message mt-3',
-    messageOk: 'vforms-form-message mt-3 text-green-700',
-    messageError: 'vforms-form-message mt-3 text-red-700',
+    message: 'vforms-form-message vforms-form-message--box mt-4',
+    messageOk: 'vforms-form-message vforms-form-message--box mt-4 text-green-800',
+    messageError: 'vforms-form-message vforms-form-message--box mt-4 text-red-800',
+    messageInfo: 'vforms-form-message vforms-form-message--box mt-4 text-blue-800',
+    messageBlocked: 'vforms-form-message vforms-form-message--box mt-4 text-amber-900',
     honeypot: 'vforms-form-honeypot absolute -left-[9999px] h-px w-px overflow-hidden',
-    tabs: 'vforms-form-tabs flex flex-wrap gap-2 m-0 mb-4 w-full',
+    tabs: 'vforms-form-tabs flex flex-wrap gap-2 m-0 mb-5 w-full',
     tab: 'vforms-form-tab appearance-none border border-vp-divider bg-vp-bg-elv rounded-full px-3.5 py-1.5 cursor-pointer text-vp-text-2',
     tabActive: 'vforms-form-tab is-active appearance-none border border-vp-brand-2 bg-vp-brand-2 rounded-full px-3.5 py-1.5 cursor-pointer text-white',
-    steps: 'vforms-form-steps flex flex-wrap gap-3 list-none m-0 mb-4 p-0 w-full',
+    steps: 'vforms-form-steps flex flex-wrap gap-3 list-none m-0 mb-5 p-0 w-full',
     step: 'vforms-form-step flex items-center gap-1.5 text-vp-text-2',
     stepActive: 'vforms-form-step is-active flex items-center gap-1.5 text-vp-brand-2 font-semibold',
-    stepIndex: 'vforms-form-step__index inline-flex size-5 items-center justify-center rounded-full bg-vp-bg-alt text-vp-text-2',
-    stepIndexActive: 'vforms-form-step__index inline-flex size-5 items-center justify-center rounded-full bg-vp-brand-2 text-white',
+    stepIndex: 'vforms-form-step__index inline-flex size-5 items-center justify-center rounded-full',
+    stepIndexActive: 'vforms-form-step__index inline-flex size-5 items-center justify-center rounded-full',
     panel: 'vforms-form-panel block w-full',
-    panelDesc: 'vforms-form-panel__desc m-0 mb-4 text-vp-text-2 col-span-1 md:col-span-6 w-full',
+    panelDesc: 'vforms-form-panel__desc m-0 mb-5 text-vp-text-2 col-span-1 md:col-span-6 w-full',
     verifyRow: 'vforms-form-verify flex gap-2 items-stretch w-full',
-    radios: 'vforms-form-radios flex flex-col gap-1.5 w-full',
+    radios: 'vforms-form-radios flex flex-col gap-2 w-full',
     tags: 'vforms-tags flex flex-col gap-2 w-full',
     tagsChips: 'vforms-tags__chips flex flex-wrap gap-1.5 min-h-0',
     tagsChip: 'vforms-tags__chip inline-flex items-center gap-1.5 px-2 py-1 rounded-md font-medium bg-vp-gray-soft text-vp-brand-1 border border-vp-divider',
@@ -77,7 +79,7 @@
     comparisonResultPass: 'vforms-comparison-result vforms-comparison-result--pass font-medium text-green-800',
     comparisonResultFail: 'vforms-comparison-result vforms-comparison-result--fail font-medium text-red-800',
     comparisonResultBypass: 'vforms-comparison-result vforms-comparison-result--bypass font-medium text-amber-800',
-    comparisonEmpty: 'vforms-comparison-empty m-0 px-1 py-2 text-vp-text-2',
+    comparisonEmpty: 'vforms-comparison-empty vforms-form-message--box m-0 text-blue-800',
     comparisonListRowPass: 'vforms-comparison-row vforms-comparison-row--pass flex gap-3 items-start rounded-lg border border-green-200 bg-green-50 px-3 py-2.5 text-green-900',
     comparisonListRowFail: 'vforms-comparison-row vforms-comparison-row--fail flex gap-3 items-start rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-red-900',
     comparisonListRowBypass: 'vforms-comparison-row vforms-comparison-row--bypass flex gap-3 items-start rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-amber-900',
@@ -135,6 +137,30 @@
     }
     return cur;
   }
+
+  /**
+   * Named controls for a real <form> or nestable div[role=form] (Builder preview).
+   * HTMLFormElement.elements is missing on nestable shells — query by name instead.
+   */
+  function namedControls(root, name) {
+    if (!root || !name) return null;
+    if (root.tagName === 'FORM' && root.elements) {
+      var fromForm = typeof root.elements.namedItem === 'function'
+        ? root.elements.namedItem(name)
+        : root.elements[name];
+      if (fromForm) return fromForm;
+    }
+    var safe = String(name).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+    var list = root.querySelectorAll('[name="' + safe + '"]');
+    if (!list.length) return null;
+    return list.length === 1 ? list[0] : list;
+  }
+
+    function asControlList(els) {
+      if (!els) return [];
+      if (els.length && !els.type) return Array.prototype.slice.call(els);
+      return [els];
+    }
 
   function resolveToken(template, context) {
     if (template == null) return '';
@@ -578,7 +604,9 @@
     });
   }
 
-  function buildFormFromSchema(schema, endpoints) {
+  function buildFormFromSchema(schema, endpoints, options) {
+    options = options || {};
+    var nestable = !!options.nestable;
     var settings = schema.settings || {};
     var labels = uiLabels(schema);
     var navigation = settings.navigation || 'none';
@@ -587,13 +615,21 @@
     var fields = Array.isArray(schema.fields) ? schema.fields : [];
     var useNav = (navigation === 'steps' || navigation === 'tabs') && steps.length > 0;
 
-    var form = document.createElement('form');
+    var form = document.createElement(nestable ? 'div' : 'form');
     form.className = TW.form;
-    form.method = 'post';
-    form.action = endpoints.submit || '#';
-    form.noValidate = true;
     form.setAttribute('data-vforms-form-id', String((schema && schema.id) || ''));
     form.setAttribute('data-vforms-form-nav', useNav ? navigation : 'none');
+    if (nestable) {
+      form.setAttribute('role', 'form');
+      form.setAttribute('data-vforms-nestable', '1');
+      if (endpoints.submit) {
+        form.setAttribute('data-vforms-form-action', endpoints.submit);
+      }
+    } else {
+      form.method = 'post';
+      form.action = endpoints.submit || '#';
+      form.noValidate = true;
+    }
 
     if (settings.intro_text) {
       var intro = document.createElement('div');
@@ -620,20 +656,31 @@
         });
         form.appendChild(tablist);
       } else {
+        var stepsStyle = settings.steps_style || 'progress';
+        if (stepsStyle !== 'progress' && stepsStyle !== 'circles' && stepsStyle !== 'simple') {
+          stepsStyle = 'progress';
+        }
+        form.setAttribute('data-vforms-steps-style', stepsStyle);
         var ol = document.createElement('ol');
-        ol.className = TW.steps;
+        ol.className = TW.steps + ' vforms-form-steps--' + stepsStyle;
+        ol.setAttribute('data-vforms-form-steps', '');
+        ol.setAttribute('data-vforms-steps-style', stepsStyle);
         steps.forEach(function (step, i) {
           if (!step || !step.id) return;
           var li = document.createElement('li');
-          li.className = i === 0 ? TW.stepActive : TW.step;
+          li.className = 'vforms-form-step' + (i === 0 ? ' is-active' : '');
           li.setAttribute('data-vforms-form-step-label', step.id);
           li.setAttribute('data-vforms-step-active', i === 0 ? '1' : '0');
+          li.setAttribute('data-vforms-step-state', i === 0 ? 'active' : 'upcoming');
           var idx = document.createElement('span');
-          idx.className = i === 0 ? TW.stepIndexActive : TW.stepIndex;
+          idx.className = 'vforms-form-step__index';
           idx.setAttribute('data-vforms-step-index', '');
           idx.textContent = String(i + 1);
           li.appendChild(idx);
-          li.appendChild(document.createTextNode(' ' + (step.label || step.id)));
+          var lab = document.createElement('span');
+          lab.className = 'vforms-form-step__label';
+          lab.textContent = step.label || step.id;
+          li.appendChild(lab);
           ol.appendChild(li);
         });
         form.appendChild(ol);
@@ -705,6 +752,7 @@
     });
 
     var multiStep = useNav && navigation === 'steps' && steps.length > 1;
+    var multiTab = useNav && navigation === 'tabs' && steps.length > 1;
     if (multiStep) {
       var prev = document.createElement('button');
       prev.type = 'button';
@@ -723,10 +771,10 @@
     }
 
     var btn = document.createElement('button');
-    btn.type = 'submit';
+    btn.type = nestable ? 'button' : 'submit';
     btn.className = TW.btnPrimary;
     btn.setAttribute('data-vforms-form-submit', '');
-    if (multiStep) btn.hidden = true;
+    if (multiStep || multiTab) btn.hidden = true;
     btn.textContent = labels.submit;
     actionsWrap.appendChild(btn);
     form.appendChild(actionsWrap);
@@ -736,6 +784,12 @@
       outro.className = TW.outro;
       outro.textContent = settings.outro_text;
       form.appendChild(outro);
+    }
+
+    if (nestable) {
+      form.querySelectorAll('[required]').forEach(function (el) {
+        el.removeAttribute('required');
+      });
     }
 
     return form;
@@ -815,7 +869,7 @@
     // Drop previous forms only — keep theme chrome <style data-vforms-css>.
     Array.prototype.slice.call(host.children).forEach(function (child) {
       var tag = String(child.tagName || '').toLowerCase();
-      if (tag === 'form' || child.hasAttribute('data-vforms-form-id')) {
+      if (tag === 'form' || child.hasAttribute('data-vforms-form-id') || child.getAttribute('data-vforms-nestable') === '1') {
         child.remove();
       }
     });
@@ -829,7 +883,7 @@
     var root = host.closest('[data-vforms-managed-form], [data-voodbuilder-managed-form]') || host;
     if (root.querySelector && root.querySelector('style[data-vforms-css]')) return;
     // Fallback: mark form so public theme.css (.vforms-form) still applies.
-    var form = host.querySelector ? host.querySelector('form.vforms-form, form[data-vforms-form-id]') : null;
+    var form = host.querySelector ? host.querySelector('form.vforms-form, form[data-vforms-form-id], [data-vforms-form-id][data-vforms-nestable="1"]') : null;
     if (form && !form.classList.contains('vforms-form')) {
       form.classList.add('vforms-form');
     }
@@ -842,10 +896,33 @@
 
     var resolved = {};
     var msg = form.querySelector('[data-vforms-form-message]') || form.querySelector('.vforms-form-message');
-    var btn = form.querySelector('button[type="submit"]');
+    var btn = form.querySelector('[data-vforms-form-submit]') || form.querySelector('button[type="submit"]');
     lookupMeta = lookupMeta || {};
     var defaultMinQuery = typeof lookupMeta.min_query_length === 'number' ? lookupMeta.min_query_length : 2;
     var defaultMaxLimit = typeof lookupMeta.max_limit === 'number' ? lookupMeta.max_limit : 25;
+
+    // Nestable preview is inside Filament's <form>: detach controls so they cannot
+    // participate in admin Save, strip HTML required (blocks Filament submit), and
+    // keep the submit control as type=button.
+    var isNestable = form.getAttribute('data-vforms-nestable') === '1';
+    if (isNestable) {
+      var detachFormId = '_vforms_detached_' + (form.getAttribute('data-vforms-form-id') || 'preview');
+      form.querySelectorAll('input, select, textarea, button').forEach(function (el) {
+        if (!el) return;
+        el.removeAttribute('required');
+        if (!el.getAttribute('form')) {
+          el.setAttribute('form', detachFormId);
+        }
+      });
+      if (btn) btn.type = 'button';
+      form.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') return;
+        var t = e.target;
+        if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT')) {
+          e.preventDefault();
+        }
+      });
+    }
 
     var trackingRoot = form.closest('[data-vforms-managed-form], [data-voodbuilder-managed-form], [data-vforms-form-mount], [data-voodbuilder-form-mount]') || form;
     var sessionId = analyticsSessionId();
@@ -896,7 +973,7 @@
           function (el) { return el.value; }
         );
       }
-      var els = form.elements[name];
+      var els = namedControls(form, name);
       if (!els) return '';
       if (els.length && els[0] && els[0].type === 'radio') {
         for (var i = 0; i < els.length; i++) {
@@ -908,7 +985,103 @@
       return els.value;
     }
 
+    function resolveFillMap(field, fieldName) {
+      var fillMap = field && field.fill_map && typeof field.fill_map === 'object' ? field.fill_map : null;
+      if (Array.isArray(fillMap)) {
+        var fromList = {};
+        fillMap.forEach(function (row) {
+          if (!row || row.key == null || row.key === '') return;
+          fromList[String(row.key)] = row.value;
+        });
+        fillMap = fromList;
+      }
+      if (fillMap && Object.keys(fillMap).length) {
+        return fillMap;
+      }
+      var name = fieldName || (field && field.name) || '';
+      if (!name) return null;
+      var wrap = form.querySelector('[data-vforms-field="' + name + '"]');
+      var raw = wrap ? wrap.getAttribute('data-vforms-fill-map') : null;
+      if (!raw) return null;
+      try {
+        var parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          var obj = {};
+          parsed.forEach(function (row) {
+            if (!row || row.key == null || row.key === '') return;
+            obj[String(row.key)] = row.value;
+          });
+          parsed = obj;
+        }
+        if (parsed && typeof parsed === 'object' && Object.keys(parsed).length) {
+          return parsed;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function applyFillMapToTargets(fillMap, meta, sourceFieldName) {
+      if (!meta || typeof meta !== 'object') return;
+      (schema.fields || []).forEach(function (target) {
+        if (!target || !target.name || target.name === sourceFieldName) return;
+        var metaKey = fillMap ? fillMap[target.name] : null;
+        if (metaKey == null && Object.prototype.hasOwnProperty.call(meta, target.name)) {
+          metaKey = target.name;
+        }
+        if (metaKey == null || metaKey === '') return;
+        if (!Object.prototype.hasOwnProperty.call(meta, metaKey)) return;
+        var el = namedControls(form, target.name);
+        if (!el || el.tagName === 'BUTTON') return;
+        if (el.length && !el.type) el = el[0];
+        if (!el || el.tagName === 'BUTTON') return;
+        var next = meta[metaKey];
+        if (next == null) next = '';
+        if (el.type === 'checkbox') {
+          el.checked = !!next && next !== '0' && next !== 'false';
+        } else if (typeof next === 'boolean') {
+          el.value = next ? '1' : '0';
+        } else {
+          el.value = String(next);
+        }
+      });
+    }
+
     function setProgressionBlocked(blocked) {
+      form.dataset.vformsCheckBlocked = blocked ? '1' : '0';
+      refreshProgressionGate();
+    }
+
+    function requiredVerifyFieldsForScope() {
+      var nav = form.getAttribute('data-vforms-form-nav') || 'none';
+      var scope = currentStepScope();
+      return (schema.fields || []).filter(function (f) {
+        if (!f || f.type !== 'verify' || !f.name || !f.required) return false;
+        if ((nav === 'steps' || nav === 'tabs') && scope.fields && scope.fields.indexOf(f.name) === -1) {
+          return false;
+        }
+        return true;
+      });
+    }
+
+    function stepMissingRequiredVerify() {
+      var nav = form.getAttribute('data-vforms-form-nav') || 'none';
+      if (nav !== 'steps') return false;
+      return requiredVerifyFieldsForScope().some(function (f) {
+        var row = resolved[f.name];
+        if (!row) return true;
+        if (row.value == null || row.value === '') return true;
+        return false;
+      });
+    }
+
+    /**
+     * Steps: Continue stays disabled until required verify on this step has a
+     * successful lookup (resolved value) and on_change checks are not blocking.
+     */
+    function refreshProgressionGate() {
+      var missingVerify = stepMissingRequiredVerify();
+      var checksBlocked = form.dataset.vformsCheckBlocked === '1';
+      var blocked = missingVerify || checksBlocked;
       form.dataset.vformsBlocked = blocked ? '1' : '0';
       var nextBtn = form.querySelector('[data-vforms-form-next]');
       if (nextBtn) nextBtn.disabled = !!blocked;
@@ -968,8 +1141,17 @@
       }
       msg.hidden = false;
       msg.textContent = text;
-      msg.dataset.state = state || 'error';
-      msg.className = state === 'ok' ? TW.messageOk : TW.messageError;
+      var kind = state || 'error';
+      msg.dataset.state = kind;
+      if (kind === 'ok') {
+        msg.className = TW.messageOk;
+      } else if (kind === 'info') {
+        msg.className = TW.messageInfo;
+      } else if (kind === 'blocked') {
+        msg.className = TW.messageBlocked;
+      } else {
+        msg.className = TW.messageError;
+      }
     }
 
     function applyErrorPayload(data, options) {
@@ -1117,12 +1299,23 @@
           return;
         }
 
+        var extraColumns = Array.isArray(cfg.extra_columns) ? cfg.extra_columns.filter(function (col) {
+          return col && typeof col === 'object'
+            && String(col.label || '').trim() !== ''
+            && String(col.value || '').trim() !== '';
+        }) : [];
+
         var table = document.createElement('table');
         table.className = TW.comparisonTable;
         var thead = document.createElement('thead');
         thead.className = TW.comparisonThead;
         var hr = document.createElement('tr');
-        [cfg.column_item || 'Locale', cfg.column_meta || 'Livello richiesto', cfg.column_result || 'Esito'].forEach(function (title) {
+        var headers = [cfg.column_item || 'Locale', cfg.column_meta || 'Livello richiesto'];
+        extraColumns.forEach(function (col) {
+          headers.push(String(col.label).trim());
+        });
+        headers.push(cfg.column_result || 'Esito');
+        headers.forEach(function (title) {
           var th = document.createElement('th');
           th.className = TW.comparisonTh;
           th.scope = 'col';
@@ -1157,6 +1350,17 @@
           tdMeta.className = TW.comparisonTd;
           tdMeta.textContent = right == null ? '' : String(right);
 
+          tr.appendChild(tdLabel);
+          tr.appendChild(tdMeta);
+
+          extraColumns.forEach(function (col) {
+            var tdExtra = document.createElement('td');
+            tdExtra.className = TW.comparisonTd;
+            var extraVal = resolveToken(String(col.value).trim(), rowCtx);
+            tdExtra.textContent = extraVal == null ? '' : String(extraVal);
+            tr.appendChild(tdExtra);
+          });
+
           var tdResult = document.createElement('td');
           tdResult.className = TW.comparisonTd;
           var resultSpan = document.createElement('span');
@@ -1166,8 +1370,6 @@
           resultSpan.textContent = resultText;
           tdResult.appendChild(resultSpan);
 
-          tr.appendChild(tdLabel);
-          tr.appendChild(tdMeta);
           tr.appendChild(tdResult);
           tbody.appendChild(tr);
         });
@@ -1202,23 +1404,131 @@
       return payload[key];
     }
 
+    function toVisibilityList(value) {
+      if (Array.isArray(value)) return value.slice();
+      if (value == null || value === '') return [];
+      if (typeof value === 'string') {
+        return value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+      }
+      return [value];
+    }
+
+    function compareAllVisibility(left, right, predicate) {
+      var items = toVisibilityList(right);
+      if (items.length === 0) return true;
+      for (var i = 0; i < items.length; i++) {
+        if (!predicate(left, items[i])) return false;
+      }
+      return true;
+    }
+
+    function resolveVisibilityExpected(value, payload) {
+      if (value == null) return value;
+      if (typeof value !== 'string') return value;
+      var trimmed = value.trim();
+      if (trimmed.indexOf('{{') === -1) return value;
+      var context = { payload: payload, fields: payload, resolved: resolved };
+      var only = trimmed.match(/^\{\{\s*([^}]+?)\s*\}\}$/);
+      if (only) {
+        var resolvedValue = pathGet(context, only[1].trim());
+        return resolvedValue === undefined ? null : resolvedValue;
+      }
+      return resolveToken(trimmed, context);
+    }
+
     function evalVisibilityRule(rule, payload) {
       if (!rule || !rule.field) return true;
       var actual = resolveVisibilityActual(rule.field, payload);
-      var expected = rule.value;
+      var expected = resolveVisibilityExpected(rule.value, payload);
       var op = String(rule.operator || 'eq').toLowerCase();
       if (op === 'is_null') return actual == null;
       if (op === 'is_not_null') return actual != null;
-      if (op === 'is_empty') return !actual && actual !== 0;
-      if (op === 'is_not_empty') return !!(actual || actual === 0);
+      if (op === 'is_empty') {
+        if (Array.isArray(actual)) return actual.length === 0;
+        return !actual && actual !== 0;
+      }
+      if (op === 'is_not_empty') {
+        if (Array.isArray(actual)) return actual.length > 0;
+        return !!(actual || actual === 0);
+      }
       if (op === 'is_true') return isTruthy(actual);
       if (op === 'is_false') return !isTruthy(actual);
-      var left = String(actual == null ? '' : actual);
-      var right = String(expected == null ? '' : expected);
-      if (op === 'eq' || op === '=' || op === 'equals') return left === right;
-      if (op === 'neq' || op === '!=') return left !== right;
-      if (op === 'contains') return left.toLowerCase().indexOf(right.toLowerCase()) !== -1;
-      return left === right;
+      if (op === 'gte_all') return compareAllVisibility(actual, expected, function (l, r) { return toFloat(l) >= toFloat(r); });
+      if (op === 'not_gte_all') return !compareAllVisibility(actual, expected, function (l, r) { return toFloat(l) >= toFloat(r); });
+      if (op === 'lte_all') return compareAllVisibility(actual, expected, function (l, r) { return toFloat(l) <= toFloat(r); });
+      if (op === 'gt_all') return compareAllVisibility(actual, expected, function (l, r) { return toFloat(l) > toFloat(r); });
+      if (op === 'lt_all') return compareAllVisibility(actual, expected, function (l, r) { return toFloat(l) < toFloat(r); });
+      if (op === 'eq_all') return compareAllVisibility(actual, expected, function (l, r) { return String(l) === String(r); });
+      if (op === 'gte' || op === '>=') return toFloat(actual) >= toFloat(expected);
+      if (op === 'gt' || op === '>') return toFloat(actual) > toFloat(expected);
+      if (op === 'lte' || op === '<=') return toFloat(actual) <= toFloat(expected);
+      if (op === 'lt' || op === '<') return toFloat(actual) < toFloat(expected);
+      if (op === 'eq' || op === '=' || op === 'equals') return String(actual) === String(expected);
+      if (op === 'neq' || op === '!=') return String(actual) !== String(expected);
+      if (op === 'contains') {
+        return String(actual == null ? '' : actual).toLowerCase()
+          .indexOf(String(expected == null ? '' : expected).toLowerCase()) !== -1;
+      }
+      if (op === 'date_before' || op === 'date_after' || op === 'date_on_or_before' || op === 'date_on_or_after'
+        || op === 'within_days' || op === 'within_weeks' || op === 'within_months'
+        || op === 'not_within_days' || op === 'not_within_weeks' || op === 'not_within_months') {
+        return evaluateDateVisibility(actual, op, expected);
+      }
+      return String(actual) === String(expected);
+    }
+
+    function parseVisibilityDate(value) {
+      if (value == null || value === '') return null;
+      if (typeof value === 'string') {
+        var t = value.trim().toLowerCase();
+        if (t === 'today' || t === 'now' || t === 'oggi') {
+          var d = new Date();
+          d.setHours(0, 0, 0, 0);
+          return d;
+        }
+      }
+      var parsed = new Date(value);
+      if (isNaN(parsed.getTime())) return null;
+      parsed.setHours(0, 0, 0, 0);
+      return parsed;
+    }
+
+    function evaluateDateVisibility(left, op, right) {
+      var a = parseVisibilityDate(left);
+      if (!a) {
+        if (op === 'not_within_days' || op === 'not_within_weeks' || op === 'not_within_months') {
+          return true;
+        }
+        return false;
+      }
+      if (op === 'within_days' || op === 'within_weeks' || op === 'within_months'
+        || op === 'not_within_days' || op === 'not_within_weeks' || op === 'not_within_months') {
+        var n = Math.max(0, Math.floor(toFloat(right)));
+        var today = new Date();
+        today.setHours(0, 0, 0, 0);
+        var within = false;
+        if (a >= today) {
+          var horizon = new Date(today.getTime());
+          if (op === 'within_weeks' || op === 'not_within_weeks') horizon.setDate(horizon.getDate() + (n * 7));
+          else if (op === 'within_months' || op === 'not_within_months') horizon.setMonth(horizon.getMonth() + n);
+          else horizon.setDate(horizon.getDate() + n);
+          within = a <= horizon;
+        }
+        if (op === 'not_within_days' || op === 'not_within_weeks' || op === 'not_within_months') {
+          return !within;
+        }
+        return within;
+      }
+      var b = parseVisibilityDate(right) || (function () {
+        var d = new Date();
+        d.setHours(0, 0, 0, 0);
+        return d;
+      })();
+      if (op === 'date_before') return a < b;
+      if (op === 'date_after') return a > b;
+      if (op === 'date_on_or_before') return a <= b;
+      if (op === 'date_on_or_after') return a >= b;
+      return false;
     }
 
     function setFieldVisibility(wrap, visible) {
@@ -1273,10 +1583,9 @@
           if (valuesEl) valuesEl.innerHTML = '';
           return;
         }
-        var els = form.elements[field.name];
+        var els = namedControls(form, field.name);
         if (!els) return;
-        var list = els.length && !els.type ? Array.prototype.slice.call(els) : [els];
-        list.forEach(function (el) {
+        asControlList(els).forEach(function (el) {
           if (!el || el.disabled || el.type === 'button' || el.type === 'submit' || el.type === 'file') return;
           if (el.type === 'checkbox' || el.type === 'radio') {
             el.checked = false;
@@ -1315,6 +1624,8 @@
         if (el.hasAttribute('readonly') || el.readOnly) return;
         el.disabled = false;
       });
+      // Blanket enable re-opens Continue; re-apply verify gate for step 1.
+      refreshProgressionGate();
       setFormMessage(successText || '', 'ok');
     }
 
@@ -1322,7 +1633,8 @@
       (schema.fields || []).forEach(function (field) {
         if (!field || !field.name) return;
         // Permanent schema-hidden / display-only wraps keep their chrome classes.
-        if (field.type === 'hidden' || field.type === 'heading' || field.type === 'html' || field.type === 'comparison_list') {
+        // comparison_list participates in visibility (e.g. show after labs selected).
+        if (field.type === 'hidden' || field.type === 'heading' || field.type === 'html') {
           return;
         }
         var wrap = form.querySelector('[data-vforms-field="' + field.name + '"]');
@@ -1484,6 +1796,12 @@
       if (msg && !msg.hidden && prevText && String(msg.textContent || '') === prevText) {
         setFormMessage('', '');
       }
+      var schemaField = (schema.fields || []).find(function (f) { return f && f.name === t.name; });
+      if (schemaField && schemaField.type === 'verify') {
+        delete resolved[t.name];
+        setFormMessage('', '');
+        refreshProgressionGate();
+      }
     });
 
     // Tags (multi-select chips) — searchable combobox + chip remove.
@@ -1581,6 +1899,7 @@
         };
 
         renderComparisonLists();
+        collectPayload().then(applyVisibility);
         picker.value = '';
         if (field.required) {
           picker.required = selected.length === 0;
@@ -1691,26 +2010,25 @@
           renderOptions(filterCached(typed));
           return;
         }
-        // search mode: never hit the API (or show empty) below min length
-        if (typed.trim().length < minQueryLength) {
+        // search mode: empty = browse; short typed query waits for min length
+        var trimmed = typed.trim();
+        if (trimmed.length > 0 && trimmed.length < minQueryLength) {
           closeList();
           return;
         }
-        var options = await fetchOptions(typed.trim());
+        var options = await fetchOptions(trimmed);
         if (options === null) return;
         renderOptions(options);
       }
 
-      if (field.data_source && mode === 'options') {
+      if (field.data_source && (mode === 'options' || mode === 'search')) {
         fetchOptions('').then(function (options) {
           if (options) cachedOptions = options;
         });
       }
 
       picker.addEventListener('focus', function () {
-        if (mode === 'options' || String(picker.value || '').trim().length >= minQueryLength) {
-          refreshSuggestions(picker.value);
-        }
+        refreshSuggestions(picker.value);
       });
       picker.addEventListener('input', function () {
         clearTimeout(debounce);
@@ -1759,7 +2077,7 @@
       var queryInput = typeaheadRoot ? typeaheadRoot.querySelector('[data-vforms-typeahead-query]') : null;
       var valueInput = typeaheadRoot ? typeaheadRoot.querySelector('[data-vforms-typeahead-value]') : null;
       var listEl = typeaheadRoot ? typeaheadRoot.querySelector('[role="listbox"]') : null;
-      var input = queryInput || form.elements[field.name];
+      var input = queryInput || namedControls(form, field.name);
       if (!input || input.tagName === 'BUTTON') return;
 
       var activeIndex = -1;
@@ -1873,27 +2191,7 @@
 
       function applyMetaFill(meta) {
         if (!meta || typeof meta !== 'object') return;
-        var fillMap = field.fill_map && typeof field.fill_map === 'object' ? field.fill_map : null;
-        (schema.fields || []).forEach(function (target) {
-          if (!target || !target.name || target.name === field.name) return;
-          var metaKey = fillMap ? fillMap[target.name] : null;
-          if (metaKey == null && Object.prototype.hasOwnProperty.call(meta, target.name)) {
-            metaKey = target.name;
-          }
-          if (metaKey == null || metaKey === '') return;
-          if (!Object.prototype.hasOwnProperty.call(meta, metaKey)) return;
-          var el = form.elements[target.name];
-          if (!el || el.tagName === 'BUTTON') return;
-          var next = meta[metaKey];
-          if (next == null) next = '';
-          if (el.type === 'checkbox') {
-            el.checked = !!next && next !== '0' && next !== 'false';
-          } else if (typeof next === 'boolean') {
-            el.value = next ? '1' : '0';
-          } else {
-            el.value = String(next);
-          }
-        });
+        applyFillMapToTargets(resolveFillMap(field, field.name), meta, field.name);
       }
 
       if (mode === 'options') {
@@ -1990,27 +2288,7 @@
         if (result.data.resolved) mergeResolved(result.data.resolved);
         var resolvedRow = result.data.resolved && result.data.resolved[fieldName];
         if (resolvedRow && resolvedRow.meta && sourceField && sourceField.type !== 'tags') {
-          var fillMap = sourceField.fill_map && typeof sourceField.fill_map === 'object' ? sourceField.fill_map : null;
-          (schema.fields || []).forEach(function (target) {
-            if (!target || !target.name || target.name === fieldName) return;
-            var metaKey = fillMap ? fillMap[target.name] : null;
-            if (metaKey == null && Object.prototype.hasOwnProperty.call(resolvedRow.meta, target.name)) {
-              metaKey = target.name;
-            }
-            if (metaKey == null || metaKey === '') return;
-            if (!Object.prototype.hasOwnProperty.call(resolvedRow.meta, metaKey)) return;
-            var el = form.elements[target.name];
-            if (!el || el.tagName === 'BUTTON') return;
-            var next = resolvedRow.meta[metaKey];
-            if (next == null) next = '';
-            if (el.type === 'checkbox') {
-              el.checked = !!next && next !== '0' && next !== 'false';
-            } else if (typeof next === 'boolean') {
-              el.value = next ? '1' : '0';
-            } else {
-              el.value = String(next);
-            }
-          });
+          applyFillMapToTargets(resolveFillMap(sourceField, fieldName), resolvedRow.meta, fieldName);
         }
 
         // Always re-evaluate visibility after meta fill — even when verify returns
@@ -2067,8 +2345,8 @@
       });
     });
 
-    form.addEventListener('submit', async function (e) {
-      e.preventDefault();
+    async function handleSubmit(e) {
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
       if (form.dataset.vformsLocked === '1') return;
       if (form.dataset.vformsBlocked === '1') {
         setFormMessage((schema.settings && schema.settings.blocked_message) || 'Blocked', 'blocked');
@@ -2097,9 +2375,15 @@
         if (result.data.blocked) setProgressionBlocked(true);
         if (!result.data.blocked && btn) btn.disabled = false;
       }
-    });
+    }
 
-    form.querySelectorAll('[data-vforms-form-action]').forEach(function (actionBtn) {
+    form.addEventListener('submit', handleSubmit);
+    // Nestable preview uses <div role="form"> — no native submit event.
+    if (form.tagName !== 'FORM' && btn) {
+      btn.addEventListener('click', handleSubmit);
+    }
+
+    form.querySelectorAll('button[data-vforms-form-action]').forEach(function (actionBtn) {
       actionBtn.addEventListener('click', async function (e) {
         if (e && typeof e.preventDefault === 'function') e.preventDefault();
         if (!endpoints.action) return;
@@ -2130,6 +2414,8 @@
 
     form._vformsEvaluateProgression = evaluateProgression;
     form._vformsSetProgressionBlocked = setProgressionBlocked;
+    form._vformsRefreshProgressionGate = refreshProgressionGate;
+    refreshProgressionGate();
   }
 
   function attr(el, name, legacy) {
@@ -2146,6 +2432,60 @@
     }
 
     var root = mount.closest('[data-vforms-managed-form], [data-voodbuilder-managed-form]') || mount;
+    var isBuilderPreview = mount.getAttribute('data-vforms-builder-preview') === '1'
+      || !!mount.closest('[data-vforms-builder-preview]');
+
+    // Builder preview: wire the live HTML (current Filament state). Do not rebuild
+    // from the saved API schema — that would discard unsaved Builder edits.
+    if (isBuilderPreview) {
+      var previewForm = mount.querySelector('[data-vforms-form-id][data-vforms-nestable="1"], [data-vforms-form-id][role="form"], form[data-vforms-form-id]');
+      if (!previewForm || !formHasRenderableFields(previewForm)) {
+        return;
+      }
+      var payloadEl = mount.querySelector('[data-vforms-preview-payload]');
+      var previewEnvelope = null;
+      if (payloadEl && payloadEl.textContent) {
+        try { previewEnvelope = JSON.parse(payloadEl.textContent); } catch (err) { previewEnvelope = null; }
+      }
+      var previewSchema = (previewEnvelope && previewEnvelope.schema) ? previewEnvelope.schema : {};
+      if (previewEnvelope && previewEnvelope.id && !previewSchema.id) {
+        previewSchema.id = previewEnvelope.id;
+      }
+      var previewEndpoints = (previewEnvelope && previewEnvelope.endpoints) ? previewEnvelope.endpoints : {};
+      if (!previewEndpoints.submit) {
+        var submitUrl = attr(root, 'data-vforms-form-action', 'data-voodbuilder-form-action')
+          || previewForm.getAttribute('data-vforms-form-action')
+          || '';
+        var baseUrl = String(submitUrl).replace(/\/submit$/, '');
+        previewEndpoints = {
+          submit: submitUrl || (baseUrl + '/submit'),
+          lookup: baseUrl + '/lookup',
+          check: baseUrl + '/check',
+          verify: baseUrl + '/verify',
+          action: baseUrl + '/action',
+          upload: baseUrl + '/upload',
+          track: baseUrl + '/track',
+        };
+      }
+      var previewRoot = mount.closest('[data-vforms-preview-steps-style]');
+      var previewStepsStyle = (previewSchema.settings && previewSchema.settings.steps_style)
+        || (previewRoot && previewRoot.getAttribute('data-vforms-preview-steps-style'))
+        || 'progress';
+      if (previewStepsStyle !== 'progress' && previewStepsStyle !== 'circles' && previewStepsStyle !== 'simple') {
+        previewStepsStyle = 'progress';
+      }
+      previewForm.setAttribute('data-vforms-steps-style', previewStepsStyle);
+      var previewStepsOl = previewForm.querySelector('[data-vforms-form-steps]');
+      if (previewStepsOl) {
+        previewStepsOl.classList.remove('vforms-form-steps--progress', 'vforms-form-steps--circles', 'vforms-form-steps--simple');
+        previewStepsOl.classList.add('vforms-form-steps--' + previewStepsStyle);
+        previewStepsOl.setAttribute('data-vforms-steps-style', previewStepsStyle);
+      }
+      wireForm(previewForm, previewSchema, previewEndpoints, (previewEnvelope && previewEnvelope.meta) || {});
+      wireNavigation(previewForm);
+      return;
+    }
+
     var schemaUrl = (attr(root, 'data-vforms-form-action', 'data-voodbuilder-form-action') || '').replace(/\/submit$/, '') ||
       ('/forms/' + formId);
 
@@ -2159,6 +2499,7 @@
     }
     var envelope = await schemaRes.json();
     var schema = envelope.schema || {};
+    if (envelope.id && !schema.id) schema.id = envelope.id;
     var endpoints = envelope.endpoints || {};
     var lookupMeta = envelope.meta || {};
     if (!endpoints.action && endpoints.submit) {
@@ -2174,13 +2515,19 @@
       endpoints.track = String(endpoints.submit).replace(/\/submit$/, '/track');
     }
 
-    var form = mount.querySelector('form[data-vforms-form-id], form[data-vforms-form-nav]');
+    var form = mount.querySelector('form[data-vforms-form-id], form[data-vforms-form-nav], [data-vforms-form-id][data-vforms-nestable="1"], [data-vforms-form-id][role="form"]');
+    var nestable = !!mount.closest('[data-vforms-builder-preview]')
+      || mount.getAttribute('data-vforms-builder-preview') === '1'
+      || !!(form && form.getAttribute('data-vforms-nestable') === '1');
     if (shouldRebuildForm(form, schema)) {
-      var nextForm = buildFormFromSchema(schema, endpoints);
+      var nextForm = buildFormFromSchema(schema, endpoints, { nestable: nestable });
       replaceMountForm(mount, form, nextForm);
       form = nextForm;
     } else if (form && schemaWantsNavigation(schema)) {
       form.setAttribute('data-vforms-form-nav', (schema.settings && schema.settings.navigation) || 'steps');
+      if (schema.settings && schema.settings.steps_style) {
+        form.setAttribute('data-vforms-steps-style', schema.settings.steps_style);
+      }
     }
 
     if (envelope.availability && envelope.availability.ok === false) {
@@ -2193,6 +2540,7 @@
           msgEl.hidden = false;
           msgEl.textContent = closedMsg;
           msgEl.dataset.state = 'blocked';
+          msgEl.className = TW.messageBlocked;
         }
         form.querySelectorAll('input, select, textarea, button').forEach(function (el) {
           if (!el || el.getAttribute('data-vforms-honeypot') != null) return;
@@ -2210,22 +2558,37 @@
 
   function wireNavigation(form) {
     var nav = form.getAttribute('data-vforms-form-nav') || 'none';
+    var submit = form.querySelector('[data-vforms-form-submit]');
+
     if (nav === 'tabs') {
       var tabs = form.querySelectorAll('[data-vforms-form-tab]');
+      var tabPanels = Array.prototype.slice.call(form.querySelectorAll('[data-vforms-form-panel]'))
+        .filter(function (p) { return p.getAttribute('data-vforms-form-panel') !== '__default__'; });
+      function showTab(id) {
+        var idx = -1;
+        tabs.forEach(function (t, n) {
+          var on = t.getAttribute('data-vforms-form-tab') === id;
+          if (on) idx = n;
+          t.className = on ? TW.tabActive : TW.tab;
+          t.setAttribute('data-vforms-tab-active', on ? '1' : '0');
+        });
+        tabPanels.forEach(function (panel) {
+          panel.hidden = panel.getAttribute('data-vforms-form-panel') !== id;
+        });
+        if (submit && tabPanels.length > 1) {
+          submit.hidden = idx < tabPanels.length - 1;
+        }
+      }
       tabs.forEach(function (tab) {
         tab.addEventListener('click', function (e) {
           if (e && typeof e.preventDefault === 'function') e.preventDefault();
-          var id = tab.getAttribute('data-vforms-form-tab');
-          tabs.forEach(function (t) {
-            var on = t === tab;
-            t.className = on ? TW.tabActive : TW.tab;
-            t.setAttribute('data-vforms-tab-active', on ? '1' : '0');
-          });
-          form.querySelectorAll('[data-vforms-form-panel]').forEach(function (panel) {
-            panel.hidden = panel.getAttribute('data-vforms-form-panel') !== id;
-          });
+          showTab(tab.getAttribute('data-vforms-form-tab'));
         });
       });
+      if (tabs.length) {
+        showTab(tabs[0].getAttribute('data-vforms-form-tab'));
+      }
+      form._vformsShowTab = showTab;
       return;
     }
 
@@ -2238,22 +2601,42 @@
     var idx = 0;
     var prev = form.querySelector('[data-vforms-form-prev]');
     var next = form.querySelector('[data-vforms-form-next]');
-    var submit = form.querySelector('[data-vforms-form-submit]');
     var labels = form.querySelectorAll('[data-vforms-form-step-label]');
+    var stepsStyle = form.getAttribute('data-vforms-steps-style') || 'progress';
+    var stepsOl = form.querySelector('[data-vforms-form-steps]');
+    if (stepsOl) {
+      stepsOl.classList.remove('vforms-form-steps--progress', 'vforms-form-steps--circles', 'vforms-form-steps--simple');
+      stepsOl.classList.add('vforms-form-steps--' + stepsStyle);
+      stepsOl.setAttribute('data-vforms-steps-style', stepsStyle);
+    }
 
     function show(i) {
       idx = i;
       panels.forEach(function (panel, n) { panel.hidden = n !== idx; });
       labels.forEach(function (label, n) {
         var on = n === idx;
-        label.className = on ? TW.stepActive : TW.step;
+        var state = n < idx ? 'complete' : (on ? 'active' : 'upcoming');
+        // Keep semantic hooks only — chrome CSS variants own the look (progress/circles/simple).
+        label.classList.add('vforms-form-step');
+        label.classList.toggle('is-active', on);
         label.setAttribute('data-vforms-step-active', on ? '1' : '0');
+        label.setAttribute('data-vforms-step-state', state);
         var indexEl = label.querySelector('[data-vforms-step-index]');
-        if (indexEl) indexEl.className = on ? TW.stepIndexActive : TW.stepIndex;
+        if (indexEl) {
+          indexEl.className = 'vforms-form-step__index';
+          if (stepsStyle === 'progress' && state === 'complete') {
+            indexEl.textContent = '✓';
+          } else {
+            indexEl.textContent = String(n + 1);
+          }
+        }
       });
       if (prev) prev.hidden = idx === 0;
       if (next) next.hidden = idx >= panels.length - 1;
       if (submit) submit.hidden = idx < panels.length - 1;
+      if (typeof form._vformsRefreshProgressionGate === 'function') {
+        form._vformsRefreshProgressionGate();
+      }
     }
 
     if (prev) prev.addEventListener('click', function (e) {
@@ -2291,20 +2674,52 @@
     show(0);
   }
 
-  function boot() {
+  function boot(force) {
     document.querySelectorAll('[data-vforms-form-mount], [data-voodbuilder-form-mount]').forEach(function (mount) {
       if (!attr(mount, 'data-vforms-form-mount', 'data-voodbuilder-form-mount')) return;
+      if (!force && mount.dataset.vformsBooted === '1') {
+        var wired = mount.querySelector('[data-vforms-form-id][data-vforms-wired="1"], form[data-vforms-wired="1"]');
+        if (wired) return;
+      }
+      mount.dataset.vformsBooted = '1';
       hydrateMount(mount).catch(function (err) {
         console.error('[vforms]', err);
       });
     });
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', boot);
-  } else {
-    boot();
+  function rebootMountsIn(root) {
+    if (!root || !root.querySelectorAll) return;
+    root.querySelectorAll('[data-vforms-form-mount], [data-voodbuilder-form-mount]').forEach(function (mount) {
+      delete mount.dataset.vformsBooted;
+      mount.querySelectorAll('[data-vforms-form-id]').forEach(function (formEl) {
+        delete formEl.dataset.vformsWired;
+      });
+    });
+    boot(true);
   }
 
-  window.VformsRuntime = { boot: boot };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { boot(false); });
+  } else {
+    boot(false);
+  }
+
+  document.addEventListener('livewire:navigated', function () { boot(true); });
+  document.addEventListener('livewire:init', function () {
+    if (!window.Livewire || typeof window.Livewire.hook !== 'function') return;
+    window.Livewire.hook('morph.updated', function (_context) {
+      var el = _context && _context.el;
+      if (!el) return;
+      if (el.matches && (el.matches('[data-vforms-form-mount]') || el.matches('[data-vforms-builder-preview-root]'))) {
+        rebootMountsIn(el);
+        return;
+      }
+      if (el.querySelector && el.querySelector('[data-vforms-form-mount], [data-vforms-builder-preview-root]')) {
+        rebootMountsIn(el);
+      }
+    });
+  });
+
+  window.VformsRuntime = { boot: boot, rebootMountsIn: rebootMountsIn };
 })(window, document);

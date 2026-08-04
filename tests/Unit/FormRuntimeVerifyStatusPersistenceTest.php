@@ -76,9 +76,56 @@ final class FormRuntimeVerifyStatusPersistenceTest extends TestCase
             'Found-but-blocked verify must re-run client checks and keep the error message.',
         );
         $this->assertStringContainsString(
+            'function namedControls',
+            $source,
+            'Builder preview nestable div[role=form] must resolve fields without HTMLFormElement.elements.',
+        );
+        $this->assertStringContainsString(
+            'namedControls(form, name)',
+            $source,
+            'fieldValue must use namedControls for nestable preview shells.',
+        );
+        $this->assertStringContainsString(
+            'function resolveFillMap',
+            $source,
+            'Verify fill must resolve fill_map from schema or data-vforms-fill-map (empty {} is not a map).',
+        );
+        $this->assertStringContainsString(
+            'applyFillMapToTargets',
+            $source,
+        );
+        $this->assertStringContainsString(
             'panel && panel.hidden',
             $source,
             'Clear-on-hide must not wipe values when the step panel is inactive.',
+        );
+        $this->assertStringContainsString(
+            'function refreshProgressionGate',
+            $source,
+            'Steps Continue must stay disabled until required verify on the step has resolved.',
+        );
+        $this->assertStringContainsString(
+            'stepMissingRequiredVerify',
+            $source,
+        );
+        $this->assertStringContainsString(
+            'vformsCheckBlocked',
+            $source,
+            'Check blockers must be tracked separately from missing verify.',
+        );
+        $this->assertStringContainsString(
+            '_vformsRefreshProgressionGate',
+            $source,
+            'Step navigation must re-apply the verify/check gate after show().',
+        );
+        $this->assertStringContainsString(
+            "getAttribute('data-vforms-nestable') === '1'",
+            $source,
+            'Nestable preview must detach controls from the parent Filament form.',
+        );
+        $this->assertStringContainsString(
+            "'_vforms_detached_'",
+            $source,
         );
     }
 }

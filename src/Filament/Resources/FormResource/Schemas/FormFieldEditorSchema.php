@@ -6,6 +6,7 @@ namespace Voodflow\Vforms\Filament\Resources\FormResource\Schemas;
 
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -14,6 +15,7 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Support\HtmlString;
 use Voodflow\Vforms\Models\FormDataSource;
 use Voodflow\Vforms\Support\Comparison;
@@ -22,24 +24,25 @@ use Voodflow\Vforms\Support\FormComposableArchitecture;
 use Voodflow\Vforms\Support\FormsLang;
 
 /**
- * Nested field editor (Base / Data / Visibility / Design) for the Fields repeater.
+ * Nested field editor (General / Validation / Data / Visibility / Design) for Builder fields.
  */
 final class FormFieldEditorSchema
 {
     /**
      * @return array<int, Tabs>
      */
-    public static function components(): array
+    public static function components(bool $nestedInSection = false): array
     {
         return [
             Tabs::make('field_editor')
                 ->contained(false)
                 ->columnSpanFull()
                 ->tabs([
-                    self::baseTab(),
+                    self::generalTab(),
+                    self::validationTab(),
                     self::dataTab(),
                     self::visibilityTab(),
-                    self::designTab(),
+                    self::designTab($nestedInSection),
                 ]),
         ];
     }
@@ -86,9 +89,9 @@ final class FormFieldEditorSchema
             );
     }
 
-    private static function baseTab(): Tab
+    private static function generalTab(): Tab
     {
-        return Tab::make(FormsLang::get('field_tabs.base', 'Base'))
+        return Tab::make(FormsLang::get('field_tabs.general', 'General'))
             ->icon('heroicon-o-information-circle')
             ->schema([
                 Grid::make(12)->schema([
@@ -136,11 +139,21 @@ final class FormFieldEditorSchema
                             }
                         })
                         ->columnSpan(4),
+                ]),
+            ]);
+    }
+
+    private static function validationTab(): Tab
+    {
+        return Tab::make(FormsLang::get('field_tabs.validation', 'Validation'))
+            ->icon('heroicon-o-shield-check')
+            ->schema([
+                Grid::make(12)->schema([
                     Toggle::make('required')
                         ->label(FormsLang::get('fields.required', 'Required'))
                         ->helperText(FormsLang::get('fields.required_help', 'Must be filled'))
                         ->inline(false)
-                        ->columnSpan(fn (Get $get): int => self::baseToggleSpan($get))
+                        ->columnSpan(3)
                         ->visible(fn (Get $get): bool => ! in_array((string) $get('type'), ['heading', 'html', 'comparison_list', 'hidden'], true)),
                     Toggle::make('unique')
                         ->label(FormsLang::get('fields.unique', 'Unique values only'))
@@ -148,7 +161,7 @@ final class FormFieldEditorSchema
                         ->inline(false)
                         ->default(false)
                         ->visible(fn (Get $get): bool => self::fieldSupportsUnique($get('type')))
-                        ->columnSpan(fn (Get $get): int => self::baseToggleSpan($get)),
+                        ->columnSpan(3),
                     TextInput::make('min_length')
                         ->label(FormsLang::get('fields.min_length', 'Minimum length'))
                         ->helperText(FormsLang::get('fields.min_length_help', 'Min characters'))
@@ -167,21 +180,6 @@ final class FormFieldEditorSchema
                         ->columnSpan(3),
                 ]),
             ]);
-    }
-
-    private static function baseToggleSpan(Get $get): int
-    {
-        $hasLength = self::fieldSupportsLengthValidation($get('type'));
-        $hasUnique = self::fieldSupportsUnique($get('type'));
-
-        if ($hasLength && $hasUnique) {
-            return 3;
-        }
-        if ($hasUnique) {
-            return 6;
-        }
-
-        return 4;
     }
 
     private static function dataTab(): Tab
@@ -245,6 +243,7 @@ final class FormFieldEditorSchema
                         ->label(FormsLang::get('fields.fill_map', 'Fill other fields'))
                         ->helperText(FormsLang::get('fields.fill_map_help', 'Target field → meta key'))
                         ->visible(fn (callable $get): bool => self::usesDataSourceUi($get) && filled($get('data_source')))
+                        ->dehydrated(true)
                         ->columnSpanFull(),
                     TextInput::make('verify_label')
                         ->label(FormsLang::get('fields.verify_label', 'Verify button label'))
@@ -319,6 +318,32 @@ final class FormFieldEditorSchema
                         ->default('Esito')
                         ->visible(fn (callable $get): bool => $get('type') === 'comparison_list' && ($get('display') ?? 'table') === 'table')
                         ->columnSpan(2),
+                    Repeater::make('extra_columns')
+                        ->label(FormsLang::get('fields.extra_columns', 'Extra columns'))
+                        ->helperText(FormsLang::get(
+                            'fields.extra_columns_help',
+                            'Optional columns between required level and result (e.g. student / teacher level)',
+                        ))
+                        ->default([])
+                        ->compact()
+                        ->schema([
+                            TextInput::make('label')
+                                ->label(FormsLang::get('fields.extra_column_label', 'Header'))
+                                ->required()
+                                ->columnSpan(4),
+                            TextInput::make('value')
+                                ->label(FormsLang::get('fields.extra_column_value', 'Value (token)'))
+                                ->helperText(FormsLang::get(
+                                    'fields.extra_column_value_help',
+                                    '{{resolved…}}, {{left}}, {{item.meta.*}}',
+                                ))
+                                ->required()
+                                ->columnSpan(8),
+                        ])
+                        ->columns(12)
+                        ->addActionLabel(FormsLang::get('actions.add_column', 'Add column'))
+                        ->visible(fn (callable $get): bool => $get('type') === 'comparison_list' && ($get('display') ?? 'table') === 'table')
+                        ->columnSpanFull(),
                     TextInput::make('result_pass')
                         ->label(FormsLang::get('fields.result_pass', 'Result when pass'))
                         ->default('può accedere')
@@ -367,18 +392,19 @@ final class FormFieldEditorSchema
                         ->native(false)
                         ->helperText(FormsLang::get('fields.visibility_mode_help', 'Conditional fields — no Dynamic needed'))
                         ->columnSpan(4),
-                    TextInput::make('visibility.rules_summary')
+                    Textarea::make('visibility.rules_summary')
                         ->label(FormsLang::get('fields.visibility_rules', 'Visibility rules (JSON)'))
                         ->helperText(FormsLang::get('fields.visibility_rules_help', 'JSON rules array — see manual'))
-                        ->formatStateUsing(function (mixed $state, callable $get): string {
+                        ->rows(4)
+                        ->formatStateUsing(function (mixed $state, Get $get): string {
                             $rules = $get('visibility.rules');
                             if (is_array($rules) && $rules !== []) {
-                                return (string) (json_encode($rules, JSON_UNESCAPED_UNICODE) ?: '');
+                                return (string) (json_encode($rules, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) ?: '');
                             }
 
                             return is_string($state) ? $state : '';
                         })
-                        ->dehydrateStateUsing(function (mixed $state, callable $set): mixed {
+                        ->dehydrateStateUsing(function (mixed $state, Set $set): mixed {
                             if (! is_string($state) || trim($state) === '') {
                                 $set('visibility.rules', []);
 
@@ -389,7 +415,13 @@ final class FormFieldEditorSchema
 
                             return null;
                         })
-                        ->visible(fn (callable $get): bool => in_array(
+                        ->visible(fn (Get $get): bool => in_array(
+                            (string) ($get('visibility.mode') ?? 'always'),
+                            ['when', 'unless'],
+                            true,
+                        ))
+                        // Hidden "always" must not dehydrate an empty summary and wipe rules.
+                        ->dehydrated(fn (Get $get): bool => in_array(
                             (string) ($get('visibility.mode') ?? 'always'),
                             ['when', 'unless'],
                             true,
@@ -399,7 +431,7 @@ final class FormFieldEditorSchema
             ]);
     }
 
-    private static function designTab(): Tab
+    private static function designTab(bool $nestedInSection = false): Tab
     {
         return Tab::make(FormsLang::get('field_tabs.design', 'Design'))
             ->icon('heroicon-o-paint-brush')
@@ -425,7 +457,7 @@ final class FormFieldEditorSchema
                         ->native(false)
                         ->helperText(FormsLang::get('fields.width_help', 'Combine halves/thirds side by side'))
                         ->visible(fn (Get $get): bool => ! in_array((string) $get('type'), ['hidden'], true))
-                        ->columnSpan(6),
+                        ->columnSpan($nestedInSection ? 12 : 6),
                     Select::make('step')
                         ->label(FormsLang::get('fields.step', 'Step / tab'))
                         ->options(function (Get $get): array {
@@ -449,11 +481,11 @@ final class FormFieldEditorSchema
                         ->nullable()
                         ->native(false)
                         ->helperText(FormsLang::get('fields.step_help', 'From Steps / tabs'))
-                        ->visible(fn (Get $get): bool => in_array(
+                        ->visible(fn (Get $get): bool => ! $nestedInSection && (in_array(
                             (string) $get('../../settings.navigation'),
                             [FormComposableArchitecture::NAV_STEPS, FormComposableArchitecture::NAV_TABS],
                             true,
-                        ) || filled($get('../../steps')))
+                        ) || filled($get('../../steps'))))
                         ->columnSpan(6),
                 ]),
             ]);

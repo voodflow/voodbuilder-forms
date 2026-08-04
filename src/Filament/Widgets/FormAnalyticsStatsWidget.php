@@ -32,6 +32,13 @@ class FormAnalyticsStatsWidget extends StatsOverviewWidget
 
     protected function getColumns(): int
     {
+        if ($this->record instanceof Form && $this->record->exists) {
+            $honeypot = (bool) ($this->record->settings()['honeypot'] ?? true);
+            if ($honeypot) {
+                return 6;
+            }
+        }
+
         return 5;
     }
 
@@ -59,7 +66,7 @@ class FormAnalyticsStatsWidget extends StatsOverviewWidget
             default => 'danger',
         };
 
-        return [
+        $stats = [
             Stat::make(FormsLang::get('overview.views', 'Views'), (string) $summary['views'])
                 ->description(FormsLang::get('overview.stat_views_help', 'Form mounts / page opens'))
                 ->icon('heroicon-o-eye')
@@ -84,5 +91,15 @@ class FormAnalyticsStatsWidget extends StatsOverviewWidget
                 ->icon('heroicon-o-clock')
                 ->color('warning'),
         ];
+
+        if ($summary['honeypot_enabled']) {
+            $spamColor = $summary['spam'] > 0 ? 'danger' : 'gray';
+            $stats[] = Stat::make(FormsLang::get('overview.spam', 'Spam attempts'), (string) $summary['spam'])
+                ->description(FormsLang::get('overview.stat_spam_help', 'Honeypot traps (fake success, not stored)'))
+                ->icon('heroicon-o-shield-exclamation')
+                ->color($spamColor);
+        }
+
+        return $stats;
     }
 }

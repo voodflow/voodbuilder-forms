@@ -49,6 +49,14 @@ final class FormSubmissionService
         $honeypot = (string) ($settings['honeypot_field'] ?? '_gotcha');
 
         if (($settings['honeypot'] ?? true) && filled($input[$honeypot] ?? null)) {
+            $this->analytics->track(
+                $form,
+                'submit_spam',
+                null,
+                $this->analyticsPayload($meta, ['reason' => 'honeypot']),
+                $meta,
+            );
+
             return [
                 'ok' => true,
                 'blocked' => false,
