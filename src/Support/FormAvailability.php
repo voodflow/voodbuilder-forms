@@ -159,7 +159,7 @@ final class FormAvailability
             // Re-check under lock to reduce races with concurrent submits.
             $ok = DB::transaction(function () use ($form, $availability): bool {
                 $count = FormSubmission::query()
-                    ->where('form_id', $form->getKey())
+                    ->whereIn('form_id', $form->translationGroupFormIds())
                     ->where('status', SubmissionStatus::Passed->value)
                     ->lockForUpdate()
                     ->count();
@@ -184,7 +184,7 @@ final class FormAvailability
     public static function passedSubmissionCount(Form $form): int
     {
         return FormSubmission::query()
-            ->where('form_id', $form->getKey())
+            ->whereIn('form_id', $form->translationGroupFormIds())
             ->where('status', SubmissionStatus::Passed->value)
             ->count();
     }
@@ -197,7 +197,7 @@ final class FormAvailability
         }
 
         return FormSubmission::query()
-            ->where('form_id', $form->getKey())
+            ->whereIn('form_id', $form->translationGroupFormIds())
             ->where('user_id', $id)
             ->where('status', SubmissionStatus::Passed->value)
             ->exists();

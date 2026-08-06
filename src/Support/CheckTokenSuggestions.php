@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Voodflow\Vforms\Support;
 
+use Illuminate\Support\Str;
+
 /**
  * Builds autocomplete token strings for Checks / gates Left & Right operands.
  *
@@ -53,7 +55,7 @@ final class CheckTokenSuggestions
             $label = trim((string) ($field['label'] ?? ''));
             $fieldTitle = $label !== '' ? $label : $name;
 
-            // Plain field value: show only the field label (e.g. "Continua comunque").
+            // Plain field value: show only the field label.
             $options['{{fields.'.$name.'}}'] = $fieldTitle;
 
             $sourceKey = trim((string) ($field['data_source'] ?? ''));
@@ -156,15 +158,10 @@ final class CheckTokenSuggestions
 
     public static function metaLabel(string $metaKey): string
     {
+        // Host apps may override via lang key checks.meta.{key}; no domain defaults in the plugin.
         return FormsLang::get(
             'checks.meta.'.$metaKey,
-            match ($metaKey) {
-                'training_level' => 'Training level',
-                'training_valid' => 'Training valid',
-                'training_expires_at' => 'Training expiry',
-                'required_level' => 'Required level',
-                default => $metaKey,
-            },
+            Str::headline($metaKey),
         );
     }
 }

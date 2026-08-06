@@ -7,7 +7,9 @@ namespace Voodflow\Vforms\Livewire;
 use Livewire\Component;
 use Voodflow\Vforms\Models\Form;
 use Voodflow\Vforms\Support\FormAccess;
+use Voodflow\Vforms\Support\FormPublicLocale;
 use Voodflow\Vforms\Support\FormRenderer;
+use Voodflow\Vforms\Support\FormResolver;
 
 /**
  * Standalone public form embed — works without VoodBuilder.
@@ -44,12 +46,10 @@ final class PublicForm extends Component
 
     private function resolveForm(): ?Form
     {
-        $query = Form::query()->where('enabled', true);
-
         if (filled($this->formId)) {
-            $form = $query->whereKey($this->formId)->first();
+            $form = Form::query()->where('enabled', true)->whereKey($this->formId)->first();
         } elseif (filled($this->slug)) {
-            $form = $query->where('slug', $this->slug)->first();
+            $form = FormResolver::resolveEnabledBySlug((string) $this->slug, FormPublicLocale::default());
         } else {
             return null;
         }

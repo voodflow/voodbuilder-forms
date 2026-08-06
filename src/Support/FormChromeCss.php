@@ -28,7 +28,10 @@ final class FormChromeCss
 {
     public static function styleTag(): string
     {
-        return <<<'CSS'
+        $css = str_replace(
+            '/*__VFORMS_STEPS_CSS__*/',
+            self::stepsCss(),
+            <<<'CSS'
 <style data-vforms-css>
 .vforms-form{
   --vforms-brand:var(--color-vp-brand-2,var(--color-vp-brand-1,#3a5ccc));
@@ -50,7 +53,6 @@ final class FormChromeCss
 }
 .vforms-form *,.vforms-form *::before,.vforms-form *::after{box-sizing:border-box}
 .vforms-form [hidden]{display:none!important}
-.vforms-form .hidden,.vforms-form-field.is-hidden,.vforms-form-field--hidden{display:none!important}
 .vforms-form-grid,.vforms-form .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:1.25rem;margin:0;width:100%}
 .vforms-form .grid-cols-1{grid-template-columns:minmax(0,1fr)}
 .vforms-form .gap-0{gap:0}
@@ -68,6 +70,13 @@ final class FormChromeCss
   .vforms-form .md\:col-span-6{grid-column:span 6 / span 6}
 }
 .vforms-form-field{min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:.5rem;width:100%}
+/* After display:flex — keep visibility hides winning (Filament utilities can load later). */
+.vforms-form .hidden,
+.vforms-form .vforms-form-field.hidden,
+.vforms-form .vforms-form-field.is-hidden,
+.vforms-form .vforms-form-field--hidden,
+.vforms-form-field.is-hidden,
+.vforms-form-field--hidden{display:none!important}
 .vforms-form-field--full{grid-column:1 / -1}
 .vforms-form-field--half{grid-column:span 1 / span 1}
 .vforms-form-field--third{grid-column:span 1 / span 1}
@@ -79,11 +88,26 @@ final class FormChromeCss
 }
 .vforms-form-label{display:block;width:100%;margin:0;font:inherit;font-weight:600;color:var(--vforms-text);line-height:1.35}
 .vforms-form-req{color:#ef4444}
-.vforms-form-control{display:block;width:100%;min-height:2.75em;border:1px solid var(--vforms-divider)!important;border-radius:.5rem;background-color:var(--vforms-bg)!important;padding:.55em .75em;font:inherit;color:var(--vforms-text)!important}
+.vforms-form-control{display:block;width:100%;min-height:2.75em;border:1px solid var(--vforms-divider)!important;border-radius:.5rem!important;background-color:var(--vforms-bg)!important;padding:.55em .75em;font:inherit;color:var(--vforms-text)!important}
 .vforms-form-control:focus{outline:2px solid color-mix(in srgb,var(--vforms-brand) 55%,transparent);outline-offset:1px;border-color:var(--vforms-brand)!important}
 .vforms-form-control[readonly],.vforms-form-control:disabled{border-color:var(--vforms-tint-border)!important;background-color:var(--vforms-tint)!important;color:var(--vforms-text)!important;font-weight:500;cursor:default}
-.vforms-form-control--info{border-color:var(--vforms-tint-border-strong)!important;background-color:var(--vforms-tint-strong)!important;color:var(--vforms-brand-strong)!important;font-weight:600;resize:none;cursor:default}
+.vforms-form-control--info{border-color:var(--vforms-tint-border-strong)!important;background-color:var(--vforms-tint-strong)!important;color:var(--vforms-brand-strong)!important;font-weight:600;resize:none;cursor:default;overflow:hidden;field-sizing:content;min-height:2.75em;height:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 .vforms-form-control--info:focus,.vforms-form-control[readonly]:focus{outline:none;border-color:var(--vforms-tint-border-strong)!important}
+textarea.vforms-form-control--info{line-height:1.45}
+/* Native <select>: background-color alone hides UA chevrons — paint an explicit indicator (light + dark). */
+.vforms-form select.vforms-form-control,.vforms-form-control:is(select){
+  -webkit-appearance:none!important;appearance:none!important;
+  padding-right:2.35em!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='M6 8l4 4 4-4' stroke='%2367676c' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important;background-position:right .75em center!important;background-size:1.05em 1.05em!important;
+  cursor:pointer;white-space:nowrap;text-overflow:ellipsis;overflow:hidden
+}
+.dark .vforms-form select.vforms-form-control,.dark .vforms-form-control:is(select),
+[data-theme="dark"] .vforms-form select.vforms-form-control,[data-theme="dark"] .vforms-form-control:is(select),
+html.dark .vforms-form select.vforms-form-control,html.dark .vforms-form-control:is(select){
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='M6 8l4 4 4-4' stroke='%23c0c0c4' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important
+}
+.vforms-form select.vforms-form-control:disabled,.vforms-form-control:is(select):disabled{cursor:default;opacity:.7}
 .vforms-form-btn--primary{background-color:var(--vforms-brand)!important;border-color:var(--vforms-brand)!important;color:#fff!important}
 .vforms-form-btn--primary:hover:not(:disabled){background-color:var(--vforms-brand-strong)!important;border-color:var(--vforms-brand-strong)!important}
 .vforms-form-btn--ghost{background-color:var(--vforms-bg-muted)!important;border-color:var(--vforms-divider)!important;color:var(--vforms-text)!important}
@@ -106,53 +130,17 @@ final class FormChromeCss
 .vforms-form-tabs{display:flex;flex-wrap:wrap;gap:.5em;margin:0 0 1.25em;width:100%}
 .vforms-form-tab{appearance:none;border:1px solid var(--vforms-divider);background:var(--vforms-bg);border-radius:999px;padding:.4em .9em;cursor:pointer;font:inherit;font-size:.95em;color:var(--vforms-text-muted)}
 .vforms-form-tab.is-active,.vforms-form-tab[data-vforms-tab-active="1"]{background:var(--vforms-brand);border-color:var(--vforms-brand);color:#fff}
-.vforms-form-steps{display:flex;flex-wrap:wrap;gap:.75em;list-style:none;margin:0 0 1.5em;padding:0;width:100%}
-.vforms-form-step{display:flex;align-items:center;gap:.4em;color:var(--vforms-text-muted);font-size:.9em}
-.vforms-form-step.is-active,.vforms-form-step[data-vforms-step-active="1"]{color:var(--vforms-brand);font-weight:600}
-.vforms-form-step__index{display:inline-flex;width:1.4em;height:1.4em;align-items:center;justify-content:center;border-radius:999px;background:var(--vforms-bg-muted);font-size:.85em;color:var(--vforms-text-muted);flex-shrink:0;box-sizing:border-box}
-.vforms-form-step.is-active .vforms-form-step__index,.vforms-form-step[data-vforms-step-active="1"] .vforms-form-step__index{background:var(--vforms-brand);color:#fff}
-.vforms-form-step__label{display:inline}
-/* Progress: solid track + filled active + checkmarks on complete */
-.vforms-form-steps--progress{display:flex;flex-wrap:nowrap;align-items:flex-start;justify-content:space-between;gap:0;width:100%;overflow-x:auto}
-.vforms-form-steps--progress .vforms-form-step{position:relative;flex:1 1 0;min-width:4.5rem;flex-direction:column;align-items:center;text-align:center;gap:.45em;padding:0 .35em;font-size:.8em;font-weight:500}
-.vforms-form-steps--progress .vforms-form-step:not(:last-child)::after{content:"";position:absolute;top:.85em;left:calc(50% + 1.1em);right:calc(-50% + 1.1em);height:3px;background:var(--vforms-divider);z-index:0;border-radius:999px}
-.vforms-form-steps--progress .vforms-form-step[data-vforms-step-state="complete"]:not(:last-child)::after{background:var(--vforms-brand)}
-.vforms-form-steps--progress .vforms-form-step__index{position:relative;z-index:1;width:1.75em;height:1.75em;border:2px solid var(--vforms-divider);background:var(--vforms-bg)!important;color:var(--vforms-text-muted)!important;font-weight:700;box-shadow:none!important}
-.vforms-form-steps--progress .vforms-form-step[data-vforms-step-state="active"] .vforms-form-step__index{background:var(--vforms-brand)!important;border-color:var(--vforms-brand);color:#fff!important}
-.vforms-form-steps--progress .vforms-form-step[data-vforms-step-state="complete"] .vforms-form-step__index{background:var(--vforms-brand)!important;border-color:var(--vforms-brand);color:#fff!important}
-.vforms-form-steps--progress .vforms-form-step[data-vforms-step-state="active"],.vforms-form-steps--progress .vforms-form-step[data-vforms-step-state="complete"]{color:var(--vforms-brand);font-weight:700}
-.vforms-form-steps--progress .vforms-form-step__label{display:block;max-width:8rem;line-height:1.25}
-/* Circles: hollow rings + numbers always (no checkmarks) */
-.vforms-form-steps--circles{display:flex;flex-wrap:nowrap;align-items:flex-start;justify-content:space-between;gap:0;width:100%;overflow-x:auto}
-.vforms-form-steps--circles .vforms-form-step{position:relative;flex:1 1 0;min-width:4.5rem;flex-direction:column;align-items:center;text-align:center;gap:.45em;padding:0 .35em;font-size:.8em;font-weight:500}
-.vforms-form-steps--circles .vforms-form-step:not(:last-child)::after{content:"";position:absolute;top:.85em;left:calc(50% + 1.1em);right:calc(-50% + 1.1em);height:2px;background:var(--vforms-divider);z-index:0}
-.vforms-form-steps--circles .vforms-form-step[data-vforms-step-state="complete"]:not(:last-child)::after{background:var(--vforms-brand)}
-.vforms-form-steps--circles .vforms-form-step__index{position:relative;z-index:1;width:1.85em;height:1.85em;border:2.5px solid var(--vforms-divider);background:transparent!important;color:var(--vforms-text-muted)!important;font-weight:700;box-shadow:none!important}
-.vforms-form-steps--circles .vforms-form-step[data-vforms-step-state="active"] .vforms-form-step__index{border-color:var(--vforms-brand);color:var(--vforms-brand)!important;box-shadow:0 0 0 .28em color-mix(in srgb,var(--vforms-brand) 18%,transparent)!important}
-.vforms-form-steps--circles .vforms-form-step[data-vforms-step-state="complete"] .vforms-form-step__index{border-color:var(--vforms-brand);color:var(--vforms-brand)!important}
-.vforms-form-steps--circles .vforms-form-step[data-vforms-step-state="active"]{color:var(--vforms-brand);font-weight:700}
-.vforms-form-steps--circles .vforms-form-step[data-vforms-step-state="complete"]{color:var(--vforms-brand-strong);font-weight:600}
-.vforms-form-steps--circles .vforms-form-step__label{display:block;max-width:8rem;line-height:1.25}
-/* Simple: compact inline pills, no connector track */
-.vforms-form-steps--simple{display:flex;flex-wrap:wrap;align-items:center;gap:.5em .75em;width:100%}
-.vforms-form-steps--simple .vforms-form-step{flex-direction:row;align-items:center;gap:.4em;padding:.2em .55em .2em .25em;border-radius:999px;background:var(--vforms-bg-muted);font-size:.85em;font-weight:500}
-.vforms-form-steps--simple .vforms-form-step:not(:last-child)::after{content:none;display:none}
-.vforms-form-steps--simple .vforms-form-step__index{width:1.35em;height:1.35em;border:0;background:var(--vforms-bg)!important;color:var(--vforms-text-muted)!important;font-weight:700;box-shadow:none!important}
-.vforms-form-steps--simple .vforms-form-step[data-vforms-step-state="active"]{background:color-mix(in srgb,var(--vforms-brand) 16%,var(--vforms-bg));color:var(--vforms-brand);font-weight:700}
-.vforms-form-steps--simple .vforms-form-step[data-vforms-step-state="active"] .vforms-form-step__index{background:var(--vforms-brand)!important;color:#fff!important}
-.vforms-form-steps--simple .vforms-form-step[data-vforms-step-state="complete"]{background:color-mix(in srgb,var(--vforms-brand) 10%,var(--vforms-bg));color:var(--vforms-brand-strong)}
-.vforms-form-steps--simple .vforms-form-step[data-vforms-step-state="complete"] .vforms-form-step__index{background:var(--vforms-brand)!important;color:#fff!important}
-.vforms-form-steps--simple .vforms-form-step__label{display:inline;max-width:none;line-height:1.2}
+/*__VFORMS_STEPS_CSS__*/
 .vforms-form-panel{display:block;width:100%}
 .vforms-form-panel.vforms-form-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:1.25rem;margin:0;width:100%}
 @media (min-width:768px){
   .vforms-form-panel.vforms-form-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
 }
 .vforms-form-panel__desc{margin:0 0 0;padding-bottom:.15em;line-height:1.5}
-.vforms-form-radios{display:flex;flex-direction:column;gap:.5rem;width:100%}
-.vforms-form-verify{display:flex;gap:.5rem;align-items:stretch;width:100%}
-.vforms-form-verify .vforms-form-control{flex:1;min-width:0}
-.vforms-form-verify .vforms-form-btn{flex-shrink:0;white-space:nowrap}
+.vforms-form-verify{display:flex;flex-wrap:nowrap;gap:.5rem;align-items:stretch;width:100%;min-width:0}
+.vforms-form-verify .vforms-form-control{flex:1 1 auto;min-width:0}
+.vforms-form-verify .vforms-form-btn{flex:0 0 auto;white-space:nowrap;max-width:40%}
+.vforms-form-radios{display:flex;flex-direction:row;flex-wrap:nowrap;gap:.75rem 1.25rem;width:100%;overflow-x:auto;align-items:flex-start}
 .vforms-check-row{position:relative;display:flex;column-gap:.75rem;row-gap:.25rem;align-items:flex-start;width:100%;max-width:100%}
 .vforms-check-control{display:flex;height:1.5rem;flex-shrink:0;align-items:center}
 .vforms-check-control input[type="checkbox"],.vforms-check-control input[type="radio"],.vforms-checkbox-input,.vforms-radio-input{
@@ -205,6 +193,65 @@ final class FormChromeCss
 .vforms-comparison-result--bypass{font-weight:600;color:#92400e}
 .vforms-comparison-empty{margin:0;padding:.85em 1em;border-radius:.5rem;border:1px solid #bfdbfe;background:#eff6ff;color:#1e40af;font:inherit;line-height:1.45}
 </style>
-CSS;
+CSS
+        );
+
+        return $css;
+    }
+
+    /**
+     * Shared stepper layout (progress/circles/simple) — also imported by VoodBuilder theme.
+     */
+    public static function stepsCss(): string
+    {
+        $path = dirname(__DIR__, 2).'/resources/css/form-steps.css';
+        if (! is_file($path)) {
+            return '';
+        }
+
+        $css = (string) file_get_contents($path);
+
+        // Drop file header comments for compact inline chrome.
+        return trim(preg_replace('#/\*.*?\*/#s', '', $css, 1) ?? $css);
+    }
+
+    /**
+     * Blocking stepper CSS for public layouts (Vite/dev can paint before theme CSS).
+     */
+    public static function stepsStyleTag(): string
+    {
+        $css = self::stepsCss();
+        if ($css === '') {
+            return '';
+        }
+
+        return '<style data-vforms-steps-css>'.$css.'</style>';
+    }
+
+
+    /**
+     * Per-form CSS authored in Settings (after chrome). Strips style/script breakouts.
+     */
+    public static function sanitizeCustomCss(string $css): string
+    {
+        $css = trim($css);
+        if ($css === '') {
+            return '';
+        }
+
+        $css = preg_replace('/<\/style/i', '', $css) ?? '';
+        $css = preg_replace('/<script/i', '', $css) ?? '';
+
+        return trim($css);
+    }
+
+    public static function customStyleTag(string $css): string
+    {
+        $safe = self::sanitizeCustomCss($css);
+        if ($safe === '') {
+            return '';
+        }
+
+        return '<style data-vforms-custom-css>'.$safe.'</style>';
     }
 }

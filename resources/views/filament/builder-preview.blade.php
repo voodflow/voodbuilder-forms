@@ -78,6 +78,19 @@
             border-color: var(--vforms-preview-info-border) !important;
             background-color: var(--vforms-preview-info-bg) !important;
             color: var(--vforms-preview-info-text) !important;
+            overflow: hidden !important;
+            height: auto !important;
+            min-height: 2.75em;
+            field-sizing: content;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+        .vforms-builder-preview .vforms-form-verify {
+            flex-wrap: nowrap !important;
+        }
+        .vforms-builder-preview .vforms-form-verify .vforms-form-btn {
+            white-space: nowrap !important;
+            flex-shrink: 0 !important;
         }
         .vforms-builder-preview .vforms-form-btn--primary {
             background-color: var(--vforms-preview-brand) !important;

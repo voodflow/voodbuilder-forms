@@ -11,10 +11,11 @@ use Illuminate\Support\Arr;
  *
  * Field schema (Filament-configurable):
  *   source_field  — tags/multi field whose resolved.*.items to iterate
- *   compare_left  — token, e.g. {{resolved.student_matricola.meta.training_level}}
- *   compare_meta  — meta key on each item (default required_level)
+ *   compare_left  — token, e.g. {{resolved.user.meta.access_level}}
+ *   compare_meta  — meta key on each item (required for meaningful comparisons)
  *   operator      — Comparison op per item (default gte)
- *   bypass_fields — payload keys (e.g. continue_anyway); when truthy and level fails → bypass status
+ *   bypass_fields — payload keys for *this* comparison (e.g. continue_anyway).
+ *                   When truthy and the comparison fails → bypass status.
  *   row_pass / row_fail / row_bypass — templates with {{item.label}}, {{item.meta.*}}, {{left}}, {{right}}
  *   empty_text    — shown when there are no items
  */
@@ -38,10 +39,7 @@ final class ComparisonListEngine
             return [];
         }
 
-        $metaKey = trim((string) ($field['compare_meta'] ?? 'required_level'));
-        if ($metaKey === '') {
-            $metaKey = 'required_level';
-        }
+        $metaKey = trim((string) ($field['compare_meta'] ?? ''));
 
         $operator = (string) ($field['operator'] ?? 'gte');
         $passTpl = (string) ($field['row_pass'] ?? '{{item.label}} — OK');

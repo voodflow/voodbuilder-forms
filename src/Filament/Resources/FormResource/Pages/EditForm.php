@@ -6,7 +6,11 @@ namespace Voodflow\Vforms\Filament\Resources\FormResource\Pages;
 
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Contracts\Support\Htmlable;
+use Voodflow\Vforms\Filament\Actions\CreateFormTranslationAction;
+use Voodflow\Vforms\Filament\Actions\DeleteFormTranslationsAction;
 use Voodflow\Vforms\Filament\Resources\FormResource;
+use Voodflow\Vforms\Support\FormsLang;
 
 class EditForm extends EditRecord
 {
@@ -15,9 +19,20 @@ class EditForm extends EditRecord
 
     protected static string $resource = FormResource::class;
 
+    public function getTitle(): string|Htmlable
+    {
+        $name = trim((string) ($this->getRecordTitle() ?: ''));
+
+        return $name !== ''
+            ? $name
+            : FormsLang::get('pages.edit.title', 'Edit form');
+    }
+
     protected function getHeaderActions(): array
     {
         return [
+            CreateFormTranslationAction::make(),
+            DeleteFormTranslationsAction::make(),
             DeleteAction::make(),
         ];
     }

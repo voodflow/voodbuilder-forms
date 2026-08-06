@@ -66,6 +66,60 @@ final class FieldTypeAndVisibilityTest extends TestCase
         $this->assertFalse($engine->isVisible($field, ['kind' => 'other']));
     }
 
+    public function test_visibility_when_without_rules_is_hidden(): void
+    {
+        $engine = new VisibilityEngine;
+        $field = [
+            'name' => 'note',
+            'visibility' => [
+                'mode' => 'when',
+                'logic' => 'or',
+                'rules' => [],
+            ],
+        ];
+
+        $this->assertFalse($engine->isVisible($field, ['nome' => 'Sara']));
+    }
+
+    public function test_visibility_contains_empty_name_hides_when_mode(): void
+    {
+        $engine = new VisibilityEngine;
+        $field = [
+            'name' => 'student_training_summary',
+            'visibility' => [
+                'mode' => 'when',
+                'logic' => 'or',
+                'rules' => [
+                    ['field' => 'student_first_name', 'operator' => 'contains', 'value' => 'Sara'],
+                ],
+            ],
+        ];
+
+        $this->assertFalse($engine->isVisible($field, ['student_first_name' => '']));
+        $this->assertFalse($engine->isVisible($field, []));
+        $this->assertTrue($engine->isVisible($field, ['student_first_name' => 'Sara Rossi']));
+    }
+
+    public function test_visibility_editor_uses_rules_repeater_not_json(): void
+    {
+        $source = (string) file_get_contents(
+            dirname(__DIR__, 2).'/src/Filament/Resources/FormResource/Schemas/FormFieldEditorSchema.php',
+        );
+
+        $this->assertStringContainsString("->statePath('visibility')", $source);
+        $this->assertStringContainsString("Repeater::make('rules')", $source);
+        $this->assertStringContainsString('shouldBubbleToParents: false', $source);
+        $this->assertStringContainsString('dehydratedWhenHidden()', $source);
+        $this->assertStringContainsString('partiallyRender()', $source);
+        $this->assertStringContainsString("Select::make('mode')", $source);
+        $this->assertStringContainsString("Select::make('field')", $source);
+        $this->assertStringContainsString("TextInput::make('value')", $source);
+        $this->assertStringNotContainsString('visibility.rules_summary', $source);
+        $this->assertStringNotContainsString("Repeater::make('visibility.rules')", $source);
+        $this->assertStringNotContainsString('partiallyRenderAfterActionsCalled(false)', $source);
+        $this->assertStringNotContainsString('visibleJs($whenUnlessJs)', $source);
+    }
+
     public function test_visibility_resolved_training_valid_bypass_pattern(): void
     {
         $engine = new VisibilityEngine;

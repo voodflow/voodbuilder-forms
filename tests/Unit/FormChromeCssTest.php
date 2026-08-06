@@ -30,17 +30,44 @@ final class FormChromeCssTest extends TestCase
         $this->assertStringContainsString('border:1px solid var(--vforms-divider)!important', $css);
         $this->assertStringContainsString('.vforms-form-btn--primary', $css);
         $this->assertStringContainsString('.vforms-form-verify', $css);
+        $this->assertStringContainsString('flex-wrap:nowrap', $css);
+        $this->assertStringContainsString('field-sizing:content', $css);
         $this->assertStringContainsString('.vforms-check-row', $css);
         $this->assertStringContainsString('column-gap:.75rem', $css);
         $this->assertStringContainsString('appearance:none', $css);
         $this->assertStringContainsString('.vforms-checkbox-input:checked', $css);
         $this->assertStringContainsString('color-scheme:light', $css);
+        $this->assertStringContainsString('select.vforms-form-control', $css);
+        $this->assertStringContainsString('background-image:url("data:image/svg+xml', $css);
+        $this->assertStringContainsString('padding-right:2.35em', $css);
         $this->assertStringContainsString('.vforms-comparison-row--bypass', $css);
         $this->assertStringContainsString('.vforms-comparison-result--bypass', $css);
         $this->assertStringContainsString('.vforms-comparison-table', $css);
         $this->assertStringContainsString('.vforms-comparison-result--pass', $css);
         $this->assertStringContainsString('.vforms-tags__chip', $css);
         $this->assertStringContainsString('--color-vp-gray-soft', $css);
+        $this->assertStringContainsString('.vforms-form-verify-status[data-state="ok"],.vforms-form-field-error[data-state="ok"]{color:#15803d}', $css);
+        $this->assertStringContainsString('.vforms-form-verify-status[data-state="error"]', $css);
+    }
+
+    public function test_voodbuilder_theme_overrides_muted_verify_status_colors(): void
+    {
+        // Published site skips FormChromeCss; vforms-theme.css must color data-state
+        // itself (muted rule uses !important and beats purged text-green-* utilities).
+        $theme = dirname(__DIR__, 3).'/voodbuilder/resources/css/editor/vforms-theme.css';
+        $this->assertFileExists($theme);
+        $css = (string) file_get_contents($theme);
+
+        $this->assertStringContainsString(
+            ".vforms-form-verify-status[data-state='ok']",
+            $css,
+        );
+        $this->assertStringContainsString('color: #15803d !important', $css);
+        $this->assertStringContainsString(
+            ".vforms-form-verify-status[data-state='error']",
+            $css,
+        );
+        $this->assertStringContainsString('color: #b91c1c !important', $css);
     }
 
     public function test_style_tag_hides_html_hidden_despite_display_rules(): void
@@ -65,6 +92,12 @@ final class FormChromeCssTest extends TestCase
         $this->assertStringContainsString('.vforms-form-steps--progress', $css);
         $this->assertStringContainsString('.vforms-form-steps--circles', $css);
         $this->assertStringContainsString('.vforms-form-steps--simple', $css);
+        $this->assertStringContainsString('.vforms-form .vforms-form-steps--progress', $css);
+        $this->assertStringContainsString('visibility: hidden', $css);
+        $this->assertStringContainsString('visibility: visible !important', $css);
+        $this->assertStringContainsString('data-vforms-steps-css', FormChromeCss::stepsStyleTag());
+        $this->assertStringContainsString('--vforms-steps-brand', FormChromeCss::stepsCss());
+        $this->assertStringContainsString('border-radius:.5rem!important', $css);
         $this->assertStringContainsString('vforms-form-message--box', FormTailwind::MESSAGE_OK);
         $this->assertStringContainsString('vforms-form-message--box', FormTailwind::COMPARISON_EMPTY);
         $this->assertStringContainsString('.vforms-form .hidden', $css);
@@ -101,6 +134,9 @@ final class FormChromeCssTest extends TestCase
         $this->assertStringContainsString('vforms-check-control', FormTailwind::CHECK_CONTROL);
         $this->assertStringContainsString('vforms-form-verify', FormTailwind::VERIFY_ROW);
         $this->assertStringContainsString('vforms-form', FormTailwind::FORM);
+        $this->assertSame('vforms-form-steps', FormTailwind::STEPS);
+        $this->assertSame('vforms-form-step', FormTailwind::STEP);
+        $this->assertSame('vforms-form-step__index', FormTailwind::STEP_INDEX);
         $this->assertStringContainsString('text-inherit', FormTailwind::FORM);
         $this->assertStringContainsString('leading-relaxed', FormTailwind::FORM);
         $this->assertStringContainsString('border-solid', FormTailwind::CONTROL);
@@ -118,6 +154,10 @@ final class FormChromeCssTest extends TestCase
         $this->assertStringContainsString('setFieldVisibility', $js);
         $this->assertStringContainsString("vforms-form-field--hidden", $js);
         $this->assertStringContainsString('resolveVisibilityActual', $js);
+        $this->assertStringContainsString('visibilityRulesList', $js);
+        $this->assertStringContainsString('results.length === 0 ? false', $js);
+        $this->assertStringContainsString("steps: 'vforms-form-steps'", $js);
+        $this->assertStringContainsString('stepDisplayLabel', $js);
         $this->assertStringContainsString('text-inherit leading-relaxed', $js);
         $this->assertStringContainsString('border-solid border-vp-divider', $js);
         $this->assertStringContainsString('e.preventDefault()', $js);

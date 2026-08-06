@@ -17,8 +17,8 @@ use Illuminate\Support\Arr;
  *   }
  *
  * `field` may be:
- *   - a payload key (`continue_anyway`, `student_training_needs_ack`)
- *   - a dotted path into payload/resolved (`resolved.student.meta.training_valid`)
+ *   - a payload key (`continue_anyway`, `ack_flag`)
+ *   - a dotted path into payload/resolved (`resolved.user.meta.is_valid`)
  *   - a `{{token}}` resolved against the same context as checks
  *
  * Client may hide fields for UX; submit validation re-evaluates visibility with
@@ -45,9 +45,10 @@ final class VisibilityEngine
             return true;
         }
 
-        $rules = is_array($visibility['rules'] ?? null) ? $visibility['rules'] : [];
+        $rules = is_array($visibility['rules'] ?? null) ? array_values($visibility['rules']) : [];
         if ($rules === []) {
-            return true;
+            // Conditional mode with no rules: hide for "when", show for "unless".
+            return $mode !== 'when';
         }
 
         $logic = strtolower((string) ($visibility['logic'] ?? 'and')) === 'or' ? 'or' : 'and';

@@ -33,6 +33,9 @@ final class FormRuntimeBypassAndAfterSubmitTest extends TestCase
         $this->assertStringContainsString('not_gte_all', $source);
         $this->assertStringContainsString('resolveVisibilityExpected', $source);
         $this->assertStringContainsString('extra_columns', $source);
+        $this->assertStringContainsString('resolveExtraColumnCell', $source);
+        $this->assertStringContainsString('value_pass', $source);
+        $this->assertStringContainsString('value_rules', $source);
         $this->assertStringContainsString('extraColumns.forEach', $source);
     }
 

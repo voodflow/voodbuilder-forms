@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Voodflow\Vforms\Http\Controllers;
 
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 use Voodflow\Vforms\Models\Form;
 use Voodflow\Vforms\Support\EmbedFramingHeaders;
@@ -16,6 +15,7 @@ use Voodflow\Vforms\Support\FormAccessControl;
 use Voodflow\Vforms\Support\FormPublicLocale;
 use Voodflow\Vforms\Support\FormPublicTheme;
 use Voodflow\Vforms\Support\FormRenderer;
+use Voodflow\Vforms\Support\FormResolver;
 
 /**
  * Same-origin HTML pages for standalone fill and iframe embed.
@@ -36,7 +36,7 @@ final class FormPublicPageController
 
     private function page(Request $request, string $formKey, FormRenderer $renderer, string $mode): Response
     {
-        $form = $this->resolveForm($formKey);
+        $form = $this->resolveForm($request, $formKey);
         abort_unless($form !== null && FormAccess::allowsPublicRuntime($form), 404);
         abort_unless(FormAccessControl::allowsFill($form, $request->user()), 403);
 
@@ -49,6 +49,7 @@ final class FormPublicPageController
                 $form,
                 $request->query('embed_token'),
             );
+            $embedToken->markUsed();
             $allowed = [EmbedOriginAllowlist::normalize($embedToken->allowed_origin)];
             $allowed = array_values(array_filter($allowed));
             EmbedOriginAllowlist::assertParentAllowed($request, $allowed);
@@ -77,21 +78,8 @@ final class FormPublicPageController
         return EmbedFramingHeaders::apply($response, $form);
     }
 
-    private function resolveForm(string $key): ?Form
+    private function resolveForm(Request $request, string $key): ?Form
     {
-        $key = trim($key);
-        if ($key === '' || mb_strlen($key) > 191) {
-            return null;
-        }
-
-        // Prefer slug for integrator DX; UUID still works (HasUuids).
-        if (Str::isUuid($key)) {
-            $byId = Form::query()->where('enabled', true)->whereKey($key)->first();
-            if ($byId instanceof Form) {
-                return $byId;
-            }
-        }
-
-        return Form::query()->where('enabled', true)->where('slug', $key)->first();
+        return FormResolver::resolveEnabledFromRequest($key, $request);
     }
 }

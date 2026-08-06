@@ -39,6 +39,14 @@ final class AnalyticsTracker
             $payload['embed_origin'] = $meta['embed_origin'];
         }
 
+        $session = isset($payload['session']) && is_string($payload['session'])
+            ? $payload['session']
+            : (isset($meta['session']) && is_string($meta['session']) ? $meta['session'] : null);
+
+        if ($session !== null && $this->isDuplicateSessionEvent($form, $event, $session)) {
+            return;
+        }
+
         FormEvent::query()->create([
             'form_id' => $form->getKey(),
             'submission_id' => $submission?->getKey(),
@@ -49,5 +57,30 @@ final class AnalyticsTracker
                 : (isset($meta['channel']) ? mb_substr((string) $meta['channel'], 0, 16) : null),
             'ip_hash' => isset($meta['ip']) ? hash('sha256', (string) $meta['ip']) : null,
         ]);
+    }
+
+    /**
+     * Remounts / double script loads often re-fire view|start with the same tab session.
+     */
+    private function isDuplicateSessionEvent(Form $form, string $event, string $session): bool
+    {
+        if (! in_array($event, ['view', 'start'], true)) {
+            return false;
+        }
+
+        if (! preg_match('/^[a-zA-Z0-9_-]{8,64}$/', $session)) {
+            return false;
+        }
+
+        $hours = max(1, (int) config('vforms.analytics.session_dedupe_hours', 12));
+
+        return FormEvent::query()
+            ->where('form_id', $form->getKey())
+            ->where('event', $event)
+            ->where('created_at', '>=', now()->subHours($hours))
+            ->where(function ($query) use ($session): void {
+                $query->where('payload->session', $session);
+            })
+            ->exists();
     }
 }

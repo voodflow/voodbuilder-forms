@@ -26,7 +26,7 @@ namespace Voodflow\Vforms\Support;
  *   on_fail: block
  *
  * Optional bypass (logic OR):
- *   {{resolved.email.meta.training_valid}} is_true
+ *   {{resolved.email.meta.access_ok}} is_true
  *   OR {{fields.continue_anyway}} is_true
  *
  * On submit: store submission → FormSubmitted → optional Voodflow workflow
@@ -84,6 +84,12 @@ final class FormSchemaDefaults
              */
             'after_submit' => FormComposableArchitecture::AFTER_SUBMIT_RESET,
             'submit_label' => 'Submit',
+            /**
+             * Optional form icon (Heroicon enum value, e.g. o-clipboard-document-list).
+             *
+             * @see FormIcons
+             */
+            'icon' => FormIcons::DEFAULT_FORM,
             /** Plain-text intro above fields. */
             'intro_text' => '',
             'outro_text' => '',
@@ -99,6 +105,10 @@ final class FormSchemaDefaults
              * @see FormComposableArchitecture::stepsStyleOptions()
              */
             'steps_style' => FormComposableArchitecture::STEPS_STYLE_PROGRESS,
+            /**
+             * Optional CSS injected after FormChromeCss (hooks: .vforms-form-steps--*).
+             */
+            'custom_css' => '',
             /**
              * schema = FormRenderer HTML; canvas = page-editor composition (roadmap).
              */
@@ -185,7 +195,7 @@ final class FormSchemaDefaults
              * DataSource slug or uuid.
              * Modes:
              *   options — load list for select
-             *   lookup  — resolve single record from typed value (email / matricola)
+             *   lookup  — resolve single record from typed value (email / id / code)
              *   search  — typeahead query against the source
              */
             'data_source' => null,
@@ -217,25 +227,34 @@ final class FormSchemaDefaults
              */
             'ui' => null,
             /**
+             * After lookup/verify (and on clear), resolve this {{token}} template into
+             * the field value. Empty tokens → field cleared. Wins over fill_map for
+             * the same target when both are set.
+             */
+            'display_template' => null,
+            /**
              * comparison_list (display-only): iterate resolved[source_field].items
              * and compare compare_left vs item.meta[compare_meta] with operator.
-             * display=table (default) shows Locale | meta | Esito columns.
+             * display=table (default) shows Item | Meta | Result columns.
+             * Labels/templates are free-form — set them per form in the builder.
              */
             'source_field' => null,
             'compare_left' => '',
-            'compare_meta' => 'required_level',
+            'compare_meta' => '',
             'operator' => 'gte',
             'display' => 'table',
-            'column_item' => 'Locale',
-            'column_meta' => 'Livello richiesto',
-            'column_result' => 'Esito',
-            /** @var list<array{label?: string, value?: string}> Extra table columns (token → cell). */
+            'column_item' => 'Item',
+            'column_meta' => 'Meta',
+            'column_result' => 'Result',
+            /** @var list<array{label?: string, value?: string, value_pass?: string, value_fail?: string, value_bypass?: string, value_rules?: list<array<string, mixed>>}> */
             'extra_columns' => [],
-            'result_pass' => 'può accedere',
-            'result_fail' => 'non può accedere',
-            'row_pass' => '{{item.label}} — livello richiesto {{item.meta.required_level}} — può accedere',
-            'row_fail' => '{{item.label}} — livello richiesto {{item.meta.required_level}} — non può accedere',
-            'empty_text' => 'Seleziona almeno un elemento per vedere l’esito.',
+            'result_pass' => 'OK',
+            'result_fail' => 'Fail',
+            'result_bypass' => 'Override',
+            'row_pass' => '{{item.label}} — OK',
+            'row_fail' => '{{item.label}} — Fail',
+            'row_bypass' => '{{item.label}} — Override',
+            'empty_text' => 'Select at least one item to see results.',
         ];
 
         // Verify button: required for type=verify; optional on tags (set verify_label to show).

@@ -69,6 +69,7 @@ class EmbedTokensRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn ($query) => $query->withCount('submissions'))
             ->columns([
                 TextColumn::make('name')
                     ->label(FormsLang::get('embed_tokens.fields.name', 'Label'))
@@ -86,6 +87,16 @@ class EmbedTokensRelationManager extends RelationManager
                 IconColumn::make('enabled')
                     ->label(FormsLang::get('embed_tokens.fields.enabled', 'Enabled'))
                     ->boolean(),
+                TextColumn::make('uses_count')
+                    ->label(FormsLang::get('embed_tokens.fields.uses_count', 'Uses'))
+                    ->numeric()
+                    ->sortable()
+                    ->alignEnd(),
+                TextColumn::make('submissions_count')
+                    ->label(FormsLang::get('embed_tokens.fields.submissions_count', 'Submissions'))
+                    ->numeric()
+                    ->sortable()
+                    ->alignEnd(),
                 TextColumn::make('last_used_at')
                     ->label(FormsLang::get('embed_tokens.fields.last_used_at', 'Last used'))
                     ->dateTime()

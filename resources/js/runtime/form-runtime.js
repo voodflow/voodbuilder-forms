@@ -48,15 +48,15 @@
     tabs: 'vforms-form-tabs flex flex-wrap gap-2 m-0 mb-5 w-full',
     tab: 'vforms-form-tab appearance-none border border-vp-divider bg-vp-bg-elv rounded-full px-3.5 py-1.5 cursor-pointer text-vp-text-2',
     tabActive: 'vforms-form-tab is-active appearance-none border border-vp-brand-2 bg-vp-brand-2 rounded-full px-3.5 py-1.5 cursor-pointer text-white',
-    steps: 'vforms-form-steps flex flex-wrap gap-3 list-none m-0 mb-5 p-0 w-full',
-    step: 'vforms-form-step flex items-center gap-1.5 text-vp-text-2',
-    stepActive: 'vforms-form-step is-active flex items-center gap-1.5 text-vp-brand-2 font-semibold',
-    stepIndex: 'vforms-form-step__index inline-flex size-5 items-center justify-center rounded-full',
-    stepIndexActive: 'vforms-form-step__index inline-flex size-5 items-center justify-center rounded-full',
+    steps: 'vforms-form-steps',
+    step: 'vforms-form-step',
+    stepActive: 'vforms-form-step is-active',
+    stepIndex: 'vforms-form-step__index',
+    stepIndexActive: 'vforms-form-step__index',
     panel: 'vforms-form-panel block w-full',
     panelDesc: 'vforms-form-panel__desc m-0 mb-5 text-vp-text-2 col-span-1 md:col-span-6 w-full',
-    verifyRow: 'vforms-form-verify flex gap-2 items-stretch w-full',
-    radios: 'vforms-form-radios flex flex-col gap-2 w-full',
+    verifyRow: 'vforms-form-verify flex flex-nowrap gap-2 items-stretch w-full min-w-0',
+    radios: 'vforms-form-radios flex flex-row flex-nowrap gap-3 w-full overflow-x-auto',
     tags: 'vforms-tags flex flex-col gap-2 w-full',
     tagsChips: 'vforms-tags__chips flex flex-wrap gap-1.5 min-h-0',
     tagsChip: 'vforms-tags__chip inline-flex items-center gap-1.5 px-2 py-1 rounded-md font-medium bg-vp-gray-soft text-vp-brand-1 border border-vp-divider',
@@ -164,20 +164,193 @@
 
   function resolveToken(template, context) {
     if (template == null) return '';
-    var raw = String(template);
+    var raw = resolveConditionals(String(template), context);
     var only = raw.match(/^\{\{\s*([^}]+?)\s*\}\}$/);
     if (only) {
-      var v = pathGet(context, only[1].trim());
+      var innerOnly = only[1].trim();
+      if (innerOnly.charAt(0) === '#' || innerOnly === 'else' || innerOnly.charAt(0) === '/') {
+        return '';
+      }
+      var v = pathGet(context, innerOnly);
       return v == null ? '' : v;
     }
     return raw.replace(/\{\{\s*([^}]+?)\s*\}\}/g, function (_, path) {
-      var val = pathGet(context, String(path).trim());
+      var inner = String(path).trim();
+      if (inner.charAt(0) === '#' || inner === 'else' || inner.charAt(0) === '/') {
+        return '';
+      }
+      var val = pathGet(context, inner);
       if (val == null) return '';
       if (typeof val === 'object') {
         try { return JSON.stringify(val); } catch (e) { return ''; }
       }
       return String(val);
     });
+  }
+
+  /**
+   * Mirror TokenResolver::resolveConditionals — {{#if left op right}}…{{else}}…{{/if}}
+   */
+  function resolveConditionals(value, context) {
+    var raw = String(value == null ? '' : value);
+    var previous = null;
+    var guard = 0;
+    while (previous !== raw && guard < 20) {
+      previous = raw;
+      guard += 1;
+      // Fresh regex each pass — avoid /g lastIndex sticking across iterations.
+      var blockRe = /\{\{\s*#if\s+([^}]+?)\s*\}\}([\s\S]*?)\{\{\s*\/if\s*\}\}/;
+      raw = raw.replace(blockRe, function (_, cond, body) {
+        var parts = String(body).split(/\{\{\s*else\s*\}\}/);
+        var thenPart = parts[0] == null ? '' : parts[0];
+        var elsePart = parts[1] == null ? '' : parts.slice(1).join('{{else}}');
+        return evaluateTemplateCondition(String(cond).trim(), context) ? thenPart : elsePart;
+      });
+    }
+    return raw;
+  }
+
+  function resolveConditionOperand(raw, context) {
+    if (raw == null) return null;
+    var s = String(raw).trim().replace(/^["']|["']$/g, '');
+    if (s === '') return null;
+    if (s === 'today' || /^(fields|resolved|form|payload|meta|item)\./.test(s)) {
+      return pathGet(context, s);
+    }
+    var wrapped = s.match(/^\{\{\s*([^}]+?)\s*\}\}$/);
+    if (wrapped) return pathGet(context, wrapped[1].trim());
+    if (/^-?\d+(\.\d+)?$/.test(s)) return s.indexOf('.') >= 0 ? parseFloat(s) : parseInt(s, 10);
+    var lower = s.toLowerCase();
+    if (lower === 'true') return true;
+    if (lower === 'false') return false;
+    if (lower === 'null') return null;
+    return s;
+  }
+
+  function evaluateTemplateCondition(condition, context) {
+    var m = String(condition || '').trim().match(/^(\S+)(?:\s+(\S+)(?:\s+(.+))?)?$/);
+    if (!m) return false;
+    var leftPath = String(m[1] || '').replace(/^[{}\s]+|[{}\s]+$/g, '');
+    var op = m[2] ? String(m[2]).toLowerCase() : 'is_true';
+    var rightRaw = m[3] != null ? String(m[3]).trim() : null;
+    var left = pathGet(context, leftPath);
+    var unary = ['is_null', 'is_not_null', 'is_empty', 'is_not_empty', 'is_true', 'is_false'];
+    if (!m[2]) op = 'is_true';
+    if (op === '==') op = 'eq';
+    if (op === '!=') op = 'neq';
+    var right = null;
+    if (unary.indexOf(op) === -1) {
+      right = resolveConditionOperand(rightRaw, context);
+    }
+    if (op === 'is_true') {
+      return !!(left === true || left === 1
+        || String(left == null ? '' : left).toLowerCase() === '1'
+        || String(left == null ? '' : left).toLowerCase() === 'true'
+        || String(left == null ? '' : left).toLowerCase() === 'yes'
+        || String(left == null ? '' : left).toLowerCase() === 'on');
+    }
+    if (op === 'is_false') {
+      return !(left === true || left === 1
+        || String(left == null ? '' : left).toLowerCase() === '1'
+        || String(left == null ? '' : left).toLowerCase() === 'true'
+        || String(left == null ? '' : left).toLowerCase() === 'yes'
+        || String(left == null ? '' : left).toLowerCase() === 'on');
+    }
+    if (op === 'is_null') return left == null;
+    if (op === 'is_not_null') return left != null;
+    if (op === 'is_empty') {
+      if (Array.isArray(left)) return left.length === 0;
+      return !left && left !== 0;
+    }
+    if (op === 'is_not_empty') {
+      if (Array.isArray(left)) return left.length > 0;
+      return !!(left || left === 0);
+    }
+    return evaluateComparison(left, op, right);
+  }
+
+  /** Mirror FormStepLabels::forStepper — drop "1. " / "1Studente" so the badge is not duplicated. */
+  function stepDisplayLabel(label) {
+    var trimmed = String(label == null ? '' : label).trim();
+    if (!trimmed) return '';
+    var stripped = trimmed.replace(/^\d+(?:\s*[\.\)\:\-\u2013\u2014]\s*|\s+|(?=[A-Za-z\u00C0-\u024F]))/, '');
+    return stripped !== '' ? stripped : trimmed;
+  }
+
+  function stringifyExtraCell(value) {
+    if (value == null) return '';
+    if (typeof value === 'object') {
+      try { return JSON.stringify(value); } catch (e) { return ''; }
+    }
+    return String(value).trim();
+  }
+
+  function evaluateExtraColumnRule(rule, rowCtx) {
+    if (!rule) return false;
+    var left = resolveToken(rule.left == null ? '' : String(rule.left), rowCtx);
+    var right = (rule.right == null || rule.right === '')
+      ? null
+      : resolveToken(String(rule.right), rowCtx);
+    var op = String(rule.operator || 'eq').toLowerCase();
+    var truthy = (left === true || left === 1
+      || String(left == null ? '' : left).toLowerCase() === '1'
+      || String(left == null ? '' : left).toLowerCase() === 'true'
+      || String(left == null ? '' : left).toLowerCase() === 'yes'
+      || String(left == null ? '' : left).toLowerCase() === 'on');
+    if (op === 'is_true') return truthy;
+    if (op === 'is_false') return !truthy;
+    if (op === 'is_null') return left == null || left === '';
+    if (op === 'is_not_null') return !(left == null || left === '');
+    if (op === 'is_empty') {
+      if (Array.isArray(left)) return left.length === 0;
+      return !left && left !== 0;
+    }
+    if (op === 'is_not_empty') {
+      if (Array.isArray(left)) return left.length > 0;
+      return !!(left || left === 0);
+    }
+    return evaluateComparison(left, op, right);
+  }
+
+  function ruleAppliesToStatus(rule, status) {
+    var when = String((rule && rule.when_status) || '').trim().toLowerCase();
+    if (!when) return true;
+    return when.split(',').map(function (s) { return s.trim(); }).filter(Boolean).indexOf(status) !== -1;
+  }
+
+  /**
+   * comparison_list extra columns: value_pass/fail/bypass + optional value_rules.
+   * Mirrors ComparisonExtraColumnResolver (PHP).
+   */
+  function resolveExtraColumnCell(col, status, rowCtx) {
+    if (!col || typeof col !== 'object') return '';
+    var statusKey = status === 'pass' || status === 'bypass' || status === 'fail'
+      ? ('value_' + status)
+      : 'value_fail';
+    var baseTpl = String(col[statusKey] || '').trim();
+    if (!baseTpl) baseTpl = String(col.value || '').trim();
+    var base = stringifyExtraCell(resolveToken(baseTpl, rowCtx));
+    var parts = [];
+    var rules = Array.isArray(col.value_rules) ? col.value_rules : [];
+    rules.forEach(function (rule) {
+      if (!rule || typeof rule !== 'object') return;
+      if (!ruleAppliesToStatus(rule, status)) return;
+      if (!evaluateExtraColumnRule(rule, rowCtx)) return;
+      var text = stringifyExtraCell(resolveToken(String(rule.value || ''), rowCtx));
+      if (!text) return;
+      if (String(rule.mode || 'append').toLowerCase() === 'replace') {
+        base = text;
+        parts = [];
+        return;
+      }
+      parts.push(text);
+    });
+    var out = [];
+    if (base) out.push(base);
+    parts.forEach(function (part) {
+      if (part && out.indexOf(part) === -1) out.push(part);
+    });
+    return out.join('; ');
   }
 
   function toFloat(v) {
@@ -217,6 +390,48 @@
     } catch (e) {
       return String(Date.now()) + 'x';
     }
+  }
+
+  /**
+   * Track only real fill contexts: public/site/embed/voodbuilder pages, and
+   * Filament “Fill forms”. Skip Builder preview / Edit form mounts.
+   */
+  function analyticsAllowed(trackingRoot, form) {
+    if (!trackingRoot && !form) return false;
+    var root = trackingRoot || form;
+    if (root.getAttribute('data-vforms-track') === '0') return false;
+    if (root.getAttribute('data-vforms-builder-preview') === '1') return false;
+    if (root.closest && root.closest('[data-vforms-builder-preview]')) return false;
+    if (form && form.getAttribute('data-vforms-nestable') === '1') return false;
+    if (root.closest && root.closest('.gjs-frame, .gjs-cv-canvas, [data-voodbuilder-editor], [data-vforms-editor]')) {
+      return false;
+    }
+    var channel = root.getAttribute('data-vforms-forms-channel') || '';
+    if (channel === 'admin') {
+      return root.getAttribute('data-vforms-track') === '1'
+        || root.getAttribute('data-vforms-analytics-context') === 'fill';
+    }
+    return true;
+  }
+
+  /** Deduplicate view/start across remounts / double script loads in one tab session. */
+  function analyticsEventAlreadySent(eventName, formId, sessionId) {
+    if (eventName !== 'view' && eventName !== 'start') return false;
+    var mem = window.__vformsAnalyticsSent || (window.__vformsAnalyticsSent = {});
+    var key = eventName + ':' + String(formId || '') + ':' + String(sessionId || '');
+    if (mem[key]) return true;
+    try {
+      var storageKey = 'vforms_analytics_' + key;
+      if (sessionStorage.getItem(storageKey) === '1') {
+        mem[key] = 1;
+        return true;
+      }
+      sessionStorage.setItem(storageKey, '1');
+    } catch (e) {
+      // sessionStorage unavailable — still dedupe in-memory for this page life.
+    }
+    mem[key] = 1;
+    return false;
   }
 
   async function api(url, body) {
@@ -327,7 +542,7 @@
     var isInfo = field.ui === 'info';
     if (type === 'textarea') {
       el = document.createElement('textarea');
-      el.rows = Number((field.attrs && field.attrs.rows) || (isInfo ? 2 : 4));
+      el.rows = Number((field.attrs && field.attrs.rows) || (isInfo ? 1 : 4));
     } else if (type === 'select') {
       el = document.createElement('select');
       var empty = document.createElement('option');
@@ -404,6 +619,12 @@
         wrap.classList.add('hidden');
         wrap.classList.add('vforms-form-field--hidden');
       }
+    }
+    if (field.display_template) {
+      wrap.setAttribute('data-vforms-display-template', String(field.display_template));
+      try {
+        wrap.setAttribute('data-vforms-display-template-b64', btoa(unescape(encodeURIComponent(String(field.display_template)))));
+      } catch (e) {}
     }
 
     if (type === 'hidden') {
@@ -665,6 +886,7 @@
         ol.className = TW.steps + ' vforms-form-steps--' + stepsStyle;
         ol.setAttribute('data-vforms-form-steps', '');
         ol.setAttribute('data-vforms-steps-style', stepsStyle);
+        ol.style.visibility = 'hidden';
         steps.forEach(function (step, i) {
           if (!step || !step.id) return;
           var li = document.createElement('li');
@@ -679,7 +901,7 @@
           li.appendChild(idx);
           var lab = document.createElement('span');
           lab.className = 'vforms-form-step__label';
-          lab.textContent = step.label || step.id;
+          lab.textContent = stepDisplayLabel(step.label || step.id);
           li.appendChild(lab);
           ol.appendChild(li);
         });
@@ -927,15 +1149,22 @@
     var trackingRoot = form.closest('[data-vforms-managed-form], [data-voodbuilder-managed-form], [data-vforms-form-mount], [data-voodbuilder-form-mount]') || form;
     var sessionId = analyticsSessionId();
     var startedTracked = false;
+    var formIdForAnalytics = form.getAttribute('data-vforms-form-id')
+      || attr(trackingRoot, 'data-vforms-form-mount', 'data-voodbuilder-form-mount')
+      || '';
+    var canTrackAnalytics = analyticsAllowed(trackingRoot, form);
 
     function runtimeTrackingMeta() {
       var source = trackingRoot.getAttribute('data-vforms-source')
         || trackingRoot.getAttribute('data-voodbuilder-source')
         || 'voodbuilder';
+      var context = trackingRoot.getAttribute('data-vforms-analytics-context')
+        || (trackingRoot.getAttribute('data-vforms-forms-channel') === 'admin' ? 'admin' : 'public');
       var meta = {
         _page_path: window.location.pathname,
         _source: source,
         _session: sessionId,
+        _context: context,
       };
       if (source === 'embed') {
         var token = trackingRoot.getAttribute('data-vforms-embed-token') || '';
@@ -954,7 +1183,8 @@
     }
 
     function trackAnalytics(eventName) {
-      if (!endpoints.track) return;
+      if (!canTrackAnalytics || !endpoints.track) return;
+      if (analyticsEventAlreadySent(eventName, formIdForAnalytics, sessionId)) return;
       api(endpoints.track, Object.assign({ event: eventName, session: sessionId }, runtimeTrackingMeta())).catch(function () {});
     }
 
@@ -1021,27 +1251,172 @@
     }
 
     function applyFillMapToTargets(fillMap, meta, sourceFieldName) {
-      if (!meta || typeof meta !== 'object') return;
-      (schema.fields || []).forEach(function (target) {
-        if (!target || !target.name || target.name === sourceFieldName) return;
-        var metaKey = fillMap ? fillMap[target.name] : null;
-        if (metaKey == null && Object.prototype.hasOwnProperty.call(meta, target.name)) {
-          metaKey = target.name;
+      if (meta && typeof meta === 'object') {
+        (schema.fields || []).forEach(function (target) {
+          if (!target || !target.name || target.name === sourceFieldName) return;
+          // display_template owns the value — skip raw meta fill for this target.
+          if (resolveDisplayTemplate(target)) return;
+          var metaKey = fillMap ? fillMap[target.name] : null;
+          if (metaKey == null && Object.prototype.hasOwnProperty.call(meta, target.name)) {
+            metaKey = target.name;
+          }
+          if (metaKey == null || metaKey === '') return;
+          if (!Object.prototype.hasOwnProperty.call(meta, metaKey)) return;
+          var el = namedControls(form, target.name);
+          if (!el || el.tagName === 'BUTTON') return;
+          if (el.length && !el.type) el = el[0];
+          if (!el || el.tagName === 'BUTTON') return;
+          var next = meta[metaKey];
+          if (next == null) next = '';
+          if (el.type === 'checkbox') {
+            el.checked = !!next && next !== '0' && next !== 'false';
+          } else if (typeof next === 'boolean') {
+            el.value = next ? '1' : '0';
+          } else {
+            el.value = String(next);
+          }
+        });
+      }
+      applyDisplayTemplates();
+    }
+
+    /**
+     * Wipe fields previously filled by verify fill_map (student/teacher not found,
+     * or lookup key edited after a successful lookup).
+     */
+    function clearFillMapTargets(fillMap, sourceFieldName) {
+      var targetNames = {};
+      if (fillMap && typeof fillMap === 'object') {
+        Object.keys(fillMap).forEach(function (name) {
+          if (name && name !== sourceFieldName) targetNames[name] = true;
+        });
+      }
+      Object.keys(targetNames).forEach(function (name) {
+        clearNamedFieldValue(name);
+      });
+      applyDisplayTemplates();
+    }
+
+    function resolveDisplayTemplate(field) {
+      if (!field) return '';
+      var tpl = field.display_template;
+      if (tpl != null && String(tpl).trim() !== '') {
+        return String(tpl);
+      }
+      var name = field.name || '';
+      if (!name) return '';
+      var wrap = form.querySelector('[data-vforms-field="' + name + '"]');
+      if (!wrap) return '';
+      var b64 = wrap.getAttribute('data-vforms-display-template-b64');
+      if (b64) {
+        try {
+          return decodeURIComponent(escape(atob(b64)));
+        } catch (e1) {
+          try { return atob(b64); } catch (e2) {}
         }
-        if (metaKey == null || metaKey === '') return;
-        if (!Object.prototype.hasOwnProperty.call(meta, metaKey)) return;
-        var el = namedControls(form, target.name);
+      }
+      var attr = wrap.getAttribute('data-vforms-display-template');
+      return attr && String(attr).trim() !== '' ? String(attr) : '';
+    }
+
+    function buildFormTokenContext() {
+      var context = {
+        fields: {},
+        payload: {},
+        resolved: resolved,
+        form: {
+          id: form.getAttribute('data-vforms-form-id') || (schema && schema.id) || '',
+          slug: (schema && schema.slug) || '',
+          name: (schema && schema.name) || '',
+        },
+        today: new Date().toISOString().slice(0, 10),
+      };
+      (schema.fields || []).forEach(function (field) {
+        if (!field || !field.name) return;
+        if (field.type === 'heading' || field.type === 'html' || field.type === 'comparison_list') return;
+        context.fields[field.name] = fieldValue(field.name);
+        context.payload[field.name] = context.fields[field.name];
+      });
+      return context;
+    }
+
+    /**
+     * Grow info / display-template textareas so the full message is visible (no inner scroll).
+     */
+    function autosizeTextarea(el) {
+      if (!el || el.tagName !== 'TEXTAREA') return;
+      el.style.overflow = 'hidden';
+      el.style.height = 'auto';
+      var next = Math.max(el.scrollHeight, 44);
+      el.style.height = next + 'px';
+    }
+
+    function autosizeInfoTextareas() {
+      form.querySelectorAll('textarea.vforms-form-control--info, textarea[data-vforms-ui="info"], [data-vforms-ui="info"] textarea').forEach(autosizeTextarea);
+    }
+
+    /**
+     * Resolve field.display_template into the control value after lookup/verify.
+     * If every {{token}} is empty, clear the field (avoid leftover punctuation).
+     */
+    function applyDisplayTemplates() {
+      var context = buildFormTokenContext();
+      (schema.fields || []).forEach(function (field) {
+        if (!field || !field.name) return;
+        var tpl = resolveDisplayTemplate(field);
+        if (!tpl) return;
+        var el = namedControls(form, field.name);
         if (!el || el.tagName === 'BUTTON') return;
         if (el.length && !el.type) el = el[0];
         if (!el || el.tagName === 'BUTTON') return;
-        var next = meta[metaKey];
-        if (next == null) next = '';
-        if (el.type === 'checkbox') {
-          el.checked = !!next && next !== '0' && next !== 'false';
-        } else if (typeof next === 'boolean') {
-          el.value = next ? '1' : '0';
+        if (el.type === 'checkbox' || el.type === 'radio' || el.type === 'file' || el.type === 'button' || el.type === 'submit') {
+          return;
+        }
+
+        var anyFilled = false;
+        String(tpl).replace(/\{\{\s*([^}]+?)\s*\}\}/g, function (_, path) {
+          var p = String(path).trim();
+          if (p.charAt(0) === '#' || p === 'else' || p.charAt(0) === '/') return '';
+          var val = pathGet(context, p);
+          if (val != null && val !== '') anyFilled = true;
+          return '';
+        });
+
+        var text = anyFilled ? resolveToken(tpl, context) : '';
+        if (text == null) text = '';
+        if (typeof text === 'object') {
+          try { text = JSON.stringify(text); } catch (e) { text = ''; }
+        }
+        // Display templates may be authored with line breaks around {{#if}};
+        // collapse whitespace so the info box reads as one sentence.
+        el.value = String(text).replace(/\s+/g, ' ').trim();
+        autosizeTextarea(el);
+      });
+      autosizeInfoTextareas();
+    }
+
+    function clearNamedFieldValue(name) {
+      if (!name) return;
+      var tagsRoot = form.querySelector('[data-vforms-tags="' + name + '"]');
+      if (tagsRoot) {
+        var chipsEl = tagsRoot.querySelector('[data-vforms-tags-chips]');
+        var valuesEl = tagsRoot.querySelector('[data-vforms-tags-values]');
+        if (chipsEl) chipsEl.innerHTML = '';
+        if (valuesEl) valuesEl.innerHTML = '';
+        return;
+      }
+      var els = namedControls(form, name);
+      if (!els) return;
+      asControlList(els).forEach(function (el) {
+        if (!el || el.disabled || el.type === 'button' || el.type === 'submit' || el.type === 'file') {
+          return;
+        }
+        if (el.type === 'checkbox' || el.type === 'radio') {
+          el.checked = false;
+        } else if (el.type === 'hidden' && el.hasAttribute('data-vforms-typeahead-value')) {
+          el.value = '';
         } else {
-          el.value = String(next);
+          el.value = '';
         }
       });
     }
@@ -1237,13 +1612,7 @@
     }
 
     function renderComparisonLists() {
-      var contextBase = { fields: {}, payload: {}, resolved: resolved };
-      (schema.fields || []).forEach(function (field) {
-        if (!field || !field.name) return;
-        if (field.type === 'heading' || field.type === 'html' || field.type === 'comparison_list') return;
-        contextBase.fields[field.name] = fieldValue(field.name);
-        contextBase.payload[field.name] = contextBase.fields[field.name];
-      });
+      var contextBase = buildFormTokenContext();
 
       (schema.fields || []).forEach(function (field) {
         if (!field || field.type !== 'comparison_list' || !field.name) return;
@@ -1259,7 +1628,7 @@
         var source = cfg.source_field || '';
         var items = (resolved[source] && Array.isArray(resolved[source].items)) ? resolved[source].items : [];
         var display = (cfg.display || 'table') === 'list' ? 'list' : 'table';
-        var metaKey = cfg.compare_meta || 'required_level';
+        var metaKey = cfg.compare_meta || '';
         var op = cfg.operator || 'gte';
         var left = resolveToken(cfg.compare_left || '', contextBase);
 
@@ -1285,8 +1654,8 @@
             var status = comparisonStatus(passed, !passed && bypassOn);
             var rowCtx = Object.assign({}, contextBase, { item: item, left: left, right: right });
             var textTpl = status === 'pass'
-              ? (cfg.row_pass || cfg.result_pass || '')
-              : (status === 'bypass' ? (cfg.row_bypass || cfg.result_bypass || 'garantito manualmente') : (cfg.row_fail || cfg.result_fail || ''));
+              ? (cfg.row_pass || cfg.result_pass || 'OK')
+              : (status === 'bypass' ? (cfg.row_bypass || cfg.result_bypass || 'Override') : (cfg.row_fail || cfg.result_fail || 'Fail'));
             var text = resolveToken(textTpl, rowCtx);
             var li = document.createElement('li');
             li.className = status === 'pass'
@@ -1300,9 +1669,7 @@
         }
 
         var extraColumns = Array.isArray(cfg.extra_columns) ? cfg.extra_columns.filter(function (col) {
-          return col && typeof col === 'object'
-            && String(col.label || '').trim() !== ''
-            && String(col.value || '').trim() !== '';
+          return col && typeof col === 'object' && String(col.label || '').trim() !== '';
         }) : [];
 
         var table = document.createElement('table');
@@ -1310,11 +1677,11 @@
         var thead = document.createElement('thead');
         thead.className = TW.comparisonThead;
         var hr = document.createElement('tr');
-        var headers = [cfg.column_item || 'Locale', cfg.column_meta || 'Livello richiesto'];
+        var headers = [cfg.column_item || 'Item', cfg.column_meta || 'Meta'];
         extraColumns.forEach(function (col) {
           headers.push(String(col.label).trim());
         });
-        headers.push(cfg.column_result || 'Esito');
+        headers.push(cfg.column_result || 'Result');
         headers.forEach(function (title) {
           var th = document.createElement('th');
           th.className = TW.comparisonTh;
@@ -1335,7 +1702,7 @@
           var rowCtx = Object.assign({}, contextBase, { item: item, left: left, right: right });
           var resultTpl = status === 'pass'
             ? (cfg.result_pass || 'OK')
-            : (status === 'bypass' ? (cfg.result_bypass || 'garantito manualmente') : (cfg.result_fail || 'KO'));
+            : (status === 'bypass' ? (cfg.result_bypass || 'Override') : (cfg.result_fail || 'Fail'));
           var resultText = resolveToken(resultTpl, rowCtx);
           var tr = document.createElement('tr');
           tr.className = status === 'pass'
@@ -1356,8 +1723,7 @@
           extraColumns.forEach(function (col) {
             var tdExtra = document.createElement('td');
             tdExtra.className = TW.comparisonTd;
-            var extraVal = resolveToken(String(col.value).trim(), rowCtx);
-            tdExtra.textContent = extraVal == null ? '' : String(extraVal);
+            tdExtra.textContent = resolveExtraColumnCell(col, status, rowCtx);
             tr.appendChild(tdExtra);
           });
 
@@ -1466,8 +1832,11 @@
       if (op === 'eq' || op === '=' || op === 'equals') return String(actual) === String(expected);
       if (op === 'neq' || op === '!=') return String(actual) !== String(expected);
       if (op === 'contains') {
-        return String(actual == null ? '' : actual).toLowerCase()
-          .indexOf(String(expected == null ? '' : expected).toLowerCase()) !== -1;
+        var hay = String(actual == null ? '' : actual).toLowerCase();
+        var needle = String(expected == null ? '' : expected).toLowerCase().trim();
+        // Empty needle must not match (''.indexOf('') === 0 in JS).
+        if (!needle) return false;
+        return hay.indexOf(needle) !== -1;
       }
       if (op === 'date_before' || op === 'date_after' || op === 'date_on_or_before' || op === 'date_on_or_after'
         || op === 'within_days' || op === 'within_weeks' || op === 'within_months'
@@ -1645,23 +2014,40 @@
           setFieldVisibility(wrap, true);
           return;
         }
-        var rules = Array.isArray(vis.rules) ? vis.rules : [];
+        var rules = visibilityRulesList(vis.rules);
         if (!rules.length) {
           try {
             var raw = wrap.getAttribute('data-vforms-visibility');
             var parsed = raw ? JSON.parse(raw) : null;
-            if (parsed && Array.isArray(parsed.rules)) rules = parsed.rules;
-            if (parsed && parsed.logic) vis.logic = parsed.logic;
+            if (parsed) {
+              rules = visibilityRulesList(parsed.rules);
+              if (parsed.logic) vis.logic = parsed.logic;
+              if (parsed.mode) mode = parsed.mode;
+            }
           } catch (e) {}
         }
         var logic = (vis.logic || 'and') === 'or' ? 'or' : 'and';
         var results = rules.map(function (r) { return evalVisibilityRule(r, payload); });
-        var matched = results.length === 0 ? true : (logic === 'or'
+        // No rules under when/unless: treat as not matched (hide for when, show for unless).
+        var matched = results.length === 0 ? false : (logic === 'or'
           ? results.some(Boolean)
           : results.every(Boolean));
         var visible = mode === 'when' ? matched : (mode === 'unless' ? !matched : true);
         setFieldVisibility(wrap, visible);
       });
+    }
+
+    function visibilityRulesList(rules) {
+      if (Array.isArray(rules)) {
+        return rules.filter(function (r) { return r && r.field; });
+      }
+      // Filament repeater state / JSON object keyed by UUID.
+      if (rules && typeof rules === 'object') {
+        return Object.keys(rules).map(function (k) { return rules[k]; }).filter(function (r) {
+          return r && r.field;
+        });
+      }
+      return [];
     }
 
     function currentStepScope() {
@@ -1728,7 +2114,7 @@
         setProgressionBlocked(true);
       } else {
         // Checks passed (including OR bypass): drop stale blocking field errors
-        // so “Continua comunque” unlocks Continue and clears the expired-training copy.
+        // so a bypass checkbox can unlock Continue and clear previous fail copy.
         // Keep verify success (data-state=ok) until the value changes or verify re-runs.
         clearStaleCheckErrors();
         if (changedField && !options.keepFieldStatus) {
@@ -1799,6 +2185,11 @@
       var schemaField = (schema.fields || []).find(function (f) { return f && f.name === t.name; });
       if (schemaField && schemaField.type === 'verify') {
         delete resolved[t.name];
+        clearFillMapTargets(resolveFillMap(schemaField, t.name), t.name);
+        collectPayload().then(function (payload) {
+          applyVisibility(payload);
+          renderComparisonLists();
+        });
         setFormMessage('', '');
         refreshProgressionGate();
       }
@@ -2287,19 +2678,24 @@
         }, runtimeTrackingMeta()));
         if (result.data.resolved) mergeResolved(result.data.resolved);
         var resolvedRow = result.data.resolved && result.data.resolved[fieldName];
-        if (resolvedRow && resolvedRow.meta && sourceField && sourceField.type !== 'tags') {
-          applyFillMapToTargets(resolveFillMap(sourceField, fieldName), resolvedRow.meta, fieldName);
+        var fillMap = resolveFillMap(sourceField, fieldName);
+        if (result.data.found && resolvedRow && resolvedRow.meta && sourceField && sourceField.type !== 'tags') {
+          applyFillMapToTargets(fillMap, resolvedRow.meta, fieldName);
+        } else if (!result.data.found) {
+          // Not found: drop lookup meta and clear previously auto-filled siblings.
+          delete resolved[fieldName];
+          clearFillMapTargets(fillMap, fieldName);
         }
 
         // Always re-evaluate visibility after meta fill — even when verify returns
-        // 422 because on_change checks blocked (e.g. show “Continua comunque”).
+        // 422 because on_change checks blocked (e.g. show a bypass checkbox).
         var payloadAfterFill = await collectPayload();
         applyVisibility(payloadAfterFill);
         renderComparisonLists();
 
         // Field-adjacent status only; never mirror verify field errors into the form summary.
         // Never runChecks(null): a global on_change sweep would evaluate later-step gates
-        // (e.g. teacher) while still on the student step. /verify already scoped when enabled.
+        // while still on an earlier step. /verify already scoped when enabled.
         // Keep verify ok/error visible until the input changes or verify runs again.
         var runClientChecks = vbtn.getAttribute('data-vforms-verify-run-checks') !== '0';
         if (result.ok) {
@@ -2315,7 +2711,7 @@
           }
         } else {
           // Always surface the verify/check message on the field immediately
-          // (do not wait for Continua comunque toggle).
+          // (do not wait for a bypass checkbox toggle).
           applyErrorPayload(Object.assign({}, result.data, { ok: false }), { preserveOtherFieldErrors: true });
           var errText = result.data.message || '';
           if (result.data.field_errors && result.data.field_errors[fieldName]) {
@@ -2416,6 +2812,11 @@
     form._vformsSetProgressionBlocked = setProgressionBlocked;
     form._vformsRefreshProgressionGate = refreshProgressionGate;
     refreshProgressionGate();
+    autosizeInfoTextareas();
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(autosizeInfoTextareas);
+    }
+    window.addEventListener('resize', autosizeInfoTextareas);
   }
 
   function attr(el, name, legacy) {
@@ -2477,8 +2878,11 @@
       previewForm.setAttribute('data-vforms-steps-style', previewStepsStyle);
       var previewStepsOl = previewForm.querySelector('[data-vforms-form-steps]');
       if (previewStepsOl) {
-        previewStepsOl.classList.remove('vforms-form-steps--progress', 'vforms-form-steps--circles', 'vforms-form-steps--simple');
-        previewStepsOl.classList.add('vforms-form-steps--' + previewStepsStyle);
+        var previewVariant = 'vforms-form-steps--' + previewStepsStyle;
+        if (!previewStepsOl.classList.contains(previewVariant)) {
+          previewStepsOl.classList.remove('vforms-form-steps--progress', 'vforms-form-steps--circles', 'vforms-form-steps--simple');
+          previewStepsOl.classList.add(previewVariant);
+        }
         previewStepsOl.setAttribute('data-vforms-steps-style', previewStepsStyle);
       }
       wireForm(previewForm, previewSchema, previewEndpoints, (previewEnvelope && previewEnvelope.meta) || {});
@@ -2605,8 +3009,11 @@
     var stepsStyle = form.getAttribute('data-vforms-steps-style') || 'progress';
     var stepsOl = form.querySelector('[data-vforms-form-steps]');
     if (stepsOl) {
-      stepsOl.classList.remove('vforms-form-steps--progress', 'vforms-form-steps--circles', 'vforms-form-steps--simple');
-      stepsOl.classList.add('vforms-form-steps--' + stepsStyle);
+      var variant = 'vforms-form-steps--' + stepsStyle;
+      if (!stepsOl.classList.contains(variant)) {
+        stepsOl.classList.remove('vforms-form-steps--progress', 'vforms-form-steps--circles', 'vforms-form-steps--simple');
+        stepsOl.classList.add(variant);
+      }
       stepsOl.setAttribute('data-vforms-steps-style', stepsStyle);
     }
 
@@ -2677,13 +3084,17 @@
   function boot(force) {
     document.querySelectorAll('[data-vforms-form-mount], [data-voodbuilder-form-mount]').forEach(function (mount) {
       if (!attr(mount, 'data-vforms-form-mount', 'data-voodbuilder-form-mount')) return;
+      if (mount.dataset.vformsHydrating === '1') return;
       if (!force && mount.dataset.vformsBooted === '1') {
         var wired = mount.querySelector('[data-vforms-form-id][data-vforms-wired="1"], form[data-vforms-wired="1"]');
         if (wired) return;
       }
       mount.dataset.vformsBooted = '1';
+      mount.dataset.vformsHydrating = '1';
       hydrateMount(mount).catch(function (err) {
         console.error('[vforms]', err);
+      }).finally(function () {
+        delete mount.dataset.vformsHydrating;
       });
     });
   }

@@ -13,7 +13,13 @@ text, email, number, textarea, select, **tags** (multi-select chips), search, ch
 
 **Tags** lets the user pick multiple options as chips via a **searchable combobox** (not a plain `<select>`). Bind a data source with mode `options` (load list, filter locally) or `search` (query the source as you type). Posted value is an array; resolved meta keys are lists usable with `gte_all` (see [Checks and tokens](./checks-and-tokens)). Optional: set **Verify button label** on a tags field only if you need an explicit re-check button; leave it empty so checks run on each add/remove (recommended).
 
-**Comparison list** is display-only: it iterates `resolved[source_field].items` and compares a left token to each item’s meta key. Default **table** display shows three columns (item / meta / result). Configure headers and pass/fail result text in Filament. Use checks (`gte_all`) as the gate; the list/table is the per-row UX.
+**Comparison list** is display-only: it iterates `resolved[source_field].items` and compares a left token to each item’s meta key. Default **table** display shows item / meta / optional extra columns / result. Configure headers and pass/fail result text in Filament. **Extra columns** support:
+
+- `value` — default / fallback token or literal
+- `value_pass` / `value_fail` / `value_bypass` — status-specific cell text
+- `value_rules[]` — reusable conditions (`left` + `operator` + optional `right` / `when_status` / `mode=append|replace`) that append or replace the status text (e.g. “scadenza formazione” when `training_valid` is false)
+
+Use checks (`gte_all`) as the gate; the list/table is the per-row UX.
 
 **Managed form in the page editor** is schema HTML, not Grapes layout children. Toggling Layers visibility on inner “Layout” nodes does nothing useful — edit fields in Forms admin. Re-drop the form block after schema/UI changes to refresh canvas markup.
 
@@ -25,15 +31,31 @@ Each field has `width`: `full` (default), `half`, `third`, or `two_thirds`. The 
 
 Standalone **/view** and **/embed** pages do **not** load the host Tailwind build. `FormChromeCss` (injected with every render) implements the layout utilities the markup needs — grid, gaps, half/full spans, checkbox spacing, panels — and keeps `[hidden]{display:none!important}` so inactive steps stay collapsed. Prefer this scoped CSS over a remote Tailwind CDN.
 
+In the **VoodBuilder** editor / published site, `FormChromeCss` is **not** inlined (Grapes expands `var()!important`). Stepper variants instead come from shared `vforms/resources/css/form-steps.css`, imported by the site theme. After changing step chrome, rebuild the theme (`npm run build`) and hard-refresh.
+
+## Steps style
+
+When navigation is **Steps**, pick a chrome variant under Builder:
+
+| Style | Look |
+|-------|------|
+| **Progress** | Filled discs, thick connector, checkmarks on completed steps |
+| **Circles** | Larger hollow rings, dashed connector, numbers always |
+| **Simple** | Compact row with small badges and › separators |
+
+Section labels should be names only (`Studente`); the badge already shows `1`/`2`/`3` (leading `1.` prefixes are stripped). To customize further, set **Settings → Custom CSS** targeting `.vforms-form-steps--progress|circles|simple` and `.vforms-form-step__index`.
+
 ## Visibility
 
-Per field: `always`, `when`, or `unless` with AND/OR rules. Rule `field` may be:
+Per field in the Builder → Visibility tab: choose `always`, `when`, or `unless`, then pick **Logic** (AND/OR) and add rules with the same value / operator / compare-to selects used in **Checks / gates** (no JSON editing).
+
+Rule `field` may be:
 
 - a payload key (`continue_anyway`)
 - a dotted path into lookup meta (`resolved.student_matricola.meta.training_valid`)
 - a `{{token}}` (same context as checks)
 
-Example — show a bypass checkbox only after verify when training is invalid:
+Stored shape (for seeders / API):
 
 ```json
 {

@@ -49,6 +49,8 @@ class VformsServiceProvider extends PackageServiceProvider
                 '2026_08_03_100000_create_vforms_model_integrations_table',
                 '2026_08_03_145446_add_source_and_embed_tokens_to_vforms',
                 '2026_08_03_180000_add_user_id_and_soft_deletes_to_vforms',
+                '2026_08_06_120000_add_uses_count_to_vforms_embed_tokens',
+                '2026_08_06_160000_add_locale_and_translation_group_to_vforms',
             ])
             ->runsMigrations();
     }

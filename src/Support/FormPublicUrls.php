@@ -19,7 +19,7 @@ final class FormPublicUrls
     {
         return self::appendLocaleQuery(
             self::appendAppearanceQuery(self::url($form, 'view'), $appearance),
-            $appearance,
+            self::appearanceWithFormLocale($form, $appearance),
         );
     }
 
@@ -35,7 +35,7 @@ final class FormPublicUrls
 
         return self::appendLocaleQuery(
             self::appendAppearanceQuery($url, $appearance),
-            $appearance,
+            self::appearanceWithFormLocale($form, $appearance),
         );
     }
 
@@ -100,5 +100,22 @@ final class FormPublicUrls
         $prefix = trim((string) config('vforms.runtime.route_prefix', 'forms'), '/');
 
         return url($prefix.'/'.$key.'/'.$suffix);
+    }
+
+    /**
+     * @param  array{theme?: string, brand?: string, brand2?: string, lang?: string, locale?: string}  $appearance
+     * @return array{theme?: string, brand?: string, brand2?: string, lang?: string, locale?: string}
+     */
+    private static function appearanceWithFormLocale(Form $form, array $appearance): array
+    {
+        if (isset($appearance['lang']) || isset($appearance['locale'])) {
+            return $appearance;
+        }
+
+        if (filled($form->locale)) {
+            $appearance['lang'] = (string) $form->locale;
+        }
+
+        return $appearance;
     }
 }

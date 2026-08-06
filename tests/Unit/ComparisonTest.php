@@ -21,6 +21,8 @@ final class ComparisonTest extends TestCase
     {
         $this->assertTrue(Comparison::evaluate('a@b.c', 'eq', 'a@b.c'));
         $this->assertTrue(Comparison::evaluate('Hello World', 'contains', 'world'));
+        $this->assertFalse(Comparison::evaluate('Hello World', 'contains', ''));
+        $this->assertFalse(Comparison::evaluate('', 'contains', 'Sara'));
         $this->assertTrue(Comparison::evaluate('x', 'in', 'a,x,b'));
     }
 

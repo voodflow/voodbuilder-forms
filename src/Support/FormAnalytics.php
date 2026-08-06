@@ -12,7 +12,9 @@ use Voodflow\Vforms\Models\FormEvent;
 use Voodflow\Vforms\Models\FormSubmission;
 
 /**
- * Aggregate form analytics for Filament Overview (totals + per-source).
+ * Aggregate form analytics for Filament Overview (totals + per-source + per-locale).
+ *
+ * Counts span the whole translation group so EN/IT versions share one funnel.
  */
 final class FormAnalytics
 {
@@ -37,13 +39,24 @@ final class FormAnalytics
      *         submissions: int,
      *         spam: int,
      *         completion_rate: ?float
+     *     }>,
+     *     by_locale: array<string, array{
+     *         locale: string,
+     *         label: string,
+     *         views: int,
+     *         starts: int,
+     *         submissions: int,
+     *         spam: int,
+     *         completion_rate: ?float
      *     }>
      * }
      */
     public static function summary(Form $form): array
     {
-        $eventTotals = self::eventCountsBySource($form);
-        $submissionTotals = self::submissionCountsBySource($form);
+        $formIds = $form->translationGroupFormIds();
+        $eventTotals = self::eventCountsBySource($formIds);
+        $submissionTotals = self::submissionCountsBySource($formIds);
+        $byLocale = self::breakdownByLocale($form);
 
         $views = array_sum($eventTotals['view']);
         $starts = array_sum($eventTotals['start']);
@@ -60,13 +73,14 @@ final class FormAnalytics
             'spam' => $spam,
             'honeypot_enabled' => (bool) ($settings['honeypot'] ?? true),
             'completion_rate' => self::completionRate($views, $starts, $submissions),
-            'avg_seconds' => self::averageCompletionSeconds($form),
+            'avg_seconds' => self::averageCompletionSeconds($formIds),
             'active' => (bool) $form->enabled,
             'starts_at' => $availability['starts_at'],
             'ends_at' => $availability['ends_at'],
             'max_submissions' => $availability['max_submissions'],
             'submission_count' => $submissions,
             'by_source' => self::buildBreakdown($eventTotals, $submissionTotals),
+            'by_locale' => $byLocale,
         ];
     }
 
@@ -99,6 +113,26 @@ final class FormAnalytics
         }
 
         return null;
+    }
+
+    /**
+     * Compact "EN 3 · IT 1" style hint for Overview descriptions.
+     *
+     * @param  array<string, array{locale: string, label: string, views: int, starts: int, submissions: int, spam: int, completion_rate: ?float}>  $byLocale
+     */
+    public static function localeBreakdownHint(array $byLocale, string $metric): ?string
+    {
+        if (count($byLocale) <= 1) {
+            return null;
+        }
+
+        $parts = [];
+        foreach ($byLocale as $row) {
+            $value = (int) ($row[$metric] ?? 0);
+            $parts[] = strtoupper($row['locale']).' '.$value;
+        }
+
+        return implode(' · ', $parts);
     }
 
     /**
@@ -171,9 +205,46 @@ final class FormAnalytics
     }
 
     /**
+     * @return array<string, array{locale: string, label: string, views: int, starts: int, submissions: int, spam: int, completion_rate: ?float}>
+     */
+    public static function breakdownByLocale(Form $form): array
+    {
+        $members = FormTranslationGroupDeletion::groupMembers($form);
+        if ($members->count() <= 1) {
+            return [];
+        }
+
+        $out = [];
+
+        foreach ($members->sortBy('locale') as $member) {
+            $ids = [(string) $member->getKey()];
+            $events = self::eventCountsBySource($ids);
+            $subsBySource = self::submissionCountsBySource($ids);
+            $views = array_sum($events['view']);
+            $starts = array_sum($events['start']);
+            $spam = array_sum($events['submit_spam']);
+            $subs = array_sum($subsBySource);
+            $locale = (string) $member->locale;
+
+            $out[$locale] = [
+                'locale' => $locale,
+                'label' => FormPublicLocale::options()[$locale] ?? strtoupper($locale),
+                'views' => $views,
+                'starts' => $starts,
+                'submissions' => $subs,
+                'spam' => $spam,
+                'completion_rate' => self::completionRate($views, $starts, $subs),
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  list<string>  $formIds
      * @return array{view: array<string, int>, start: array<string, int>, submit_spam: array<string, int>}
      */
-    private static function eventCountsBySource(Form $form): array
+    private static function eventCountsBySource(array $formIds): array
     {
         $out = [
             'view' => [],
@@ -182,7 +253,7 @@ final class FormAnalytics
         ];
 
         $rows = FormEvent::query()
-            ->where('form_id', $form->getKey())
+            ->whereIn('form_id', $formIds)
             ->whereIn('event', ['view', 'start', 'submit_spam'])
             ->get(['event', 'channel', 'payload']);
 
@@ -206,14 +277,15 @@ final class FormAnalytics
     }
 
     /**
+     * @param  list<string>  $formIds
      * @return array<string, int>
      */
-    private static function submissionCountsBySource(Form $form): array
+    private static function submissionCountsBySource(array $formIds): array
     {
         $out = [];
 
         $rows = FormSubmission::query()
-            ->where('form_id', $form->getKey())
+            ->whereIn('form_id', $formIds)
             ->where('status', SubmissionStatus::Passed->value)
             ->get(['source']);
 
@@ -228,10 +300,13 @@ final class FormAnalytics
         return $out;
     }
 
-    private static function averageCompletionSeconds(Form $form): ?int
+    /**
+     * @param  list<string>  $formIds
+     */
+    private static function averageCompletionSeconds(array $formIds): ?int
     {
         $rows = FormEvent::query()
-            ->where('form_id', $form->getKey())
+            ->whereIn('form_id', $formIds)
             ->whereIn('event', ['start', 'submit_ok'])
             ->whereNotNull('payload')
             ->orderBy('created_at')

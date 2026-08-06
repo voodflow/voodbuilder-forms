@@ -7,6 +7,7 @@ namespace Voodflow\Vforms\Support\Editor;
 use Voodflow\Voodbuilder\Voodbuilder;
 use Voodflow\Vforms\Models\Form;
 use Voodflow\Vforms\Support\FormEmbedHtml;
+use Voodflow\Vforms\Support\FormTranslationGroupQuery;
 
 /**
  * Registers page-editor sidebar blocks for managed forms.
@@ -38,8 +39,9 @@ final class FormsEditorBlocks
         );
 
         try {
-            Form::query()
-                ->where('enabled', true)
+            FormTranslationGroupQuery::canonicalOnly(
+                Form::query()->where('enabled', true)
+            )
                 ->orderBy('name')
                 ->limit(50)
                 ->get()

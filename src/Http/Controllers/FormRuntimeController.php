@@ -70,6 +70,13 @@ final class FormRuntimeController
             return response()->json(['ok' => false, 'message' => 'Invalid event.'], 422);
         }
 
+        // Admin runtime is shared by Builder preview and Fill forms — count Fill only.
+        $mode = (string) $request->attributes->get('vforms_mode', 'public');
+        $context = strtolower(trim((string) ($request->input('_context') ?? $request->input('context') ?? '')));
+        if ($mode === 'admin' && $context !== 'fill') {
+            return response()->json(['ok' => true, 'skipped' => 'admin_non_fill']);
+        }
+
         $session = $this->sanitizeSession($request->input('session') ?? $request->input('_session'));
         $payload = [];
         if ($session !== null) {

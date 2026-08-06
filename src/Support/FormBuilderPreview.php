@@ -117,7 +117,38 @@ final class FormBuilderPreview
             array_replace_recursive(FormSchemaDefaults::schema(), $schema),
         );
 
-        return self::restoreFieldConfigFromRecord($schema, $record);
+        $schema = self::restoreFieldConfigFromRecord($schema, $record);
+
+        return self::normalizeVisibilityRules($schema);
+    }
+
+    /**
+     * Filament repeaters hydrate rules as UUID maps — runtime needs a list.
+     *
+     * @param  array<string, mixed>  $schema
+     * @return array<string, mixed>
+     */
+    public static function normalizeVisibilityRules(array $schema): array
+    {
+        $fields = is_array($schema['fields'] ?? null) ? $schema['fields'] : [];
+        foreach ($fields as $i => $field) {
+            if (! is_array($field) || ! is_array($field['visibility'] ?? null)) {
+                continue;
+            }
+            $visibility = $field['visibility'];
+            $rules = is_array($visibility['rules'] ?? null) ? $visibility['rules'] : [];
+            $fields[$i]['visibility'] = [
+                'mode' => (string) ($visibility['mode'] ?? 'always'),
+                'logic' => strtolower((string) ($visibility['logic'] ?? 'and')) === 'or' ? 'or' : 'and',
+                'rules' => array_values(array_filter(
+                    $rules,
+                    static fn (mixed $rule): bool => is_array($rule) && filled($rule['field'] ?? null),
+                )),
+            ];
+        }
+        $schema['fields'] = array_values($fields);
+
+        return $schema;
     }
 
     /**
@@ -146,7 +177,7 @@ final class FormBuilderPreview
             return $schema;
         }
 
-        $keys = ['fill_map', 'meta_paths', 'data_source', 'data_source_mode', 'visibility', 'bypass_fields', 'bypass_field', 'extra_columns'];
+        $keys = ['fill_map', 'meta_paths', 'data_source', 'data_source_mode', 'visibility', 'bypass_fields', 'bypass_field', 'extra_columns', 'display_template'];
         $fields = is_array($schema['fields'] ?? null) ? $schema['fields'] : [];
 
         foreach ($fields as $i => $field) {
@@ -172,9 +203,31 @@ final class FormBuilderPreview
 
                 if ($key === 'visibility') {
                     $liveMode = is_array($live) ? (string) ($live['mode'] ?? 'always') : 'always';
-                    $liveRules = is_array($live) ? ($live['rules'] ?? []) : [];
+                    $liveRules = is_array($live) ? array_values($live['rules'] ?? []) : [];
                     $dbMode = is_array($db) ? (string) ($db['mode'] ?? 'always') : 'always';
-                    if ($liveMode === 'always' && (! is_array($liveRules) || $liveRules === []) && is_array($db) && $dbMode !== 'always') {
+                    $dbRules = is_array($db) ? array_values($db['rules'] ?? []) : [];
+
+                    // Livewire often drops nested repeater rows while mode stays when/unless.
+                    if (
+                        in_array($liveMode, ['when', 'unless'], true)
+                        && $liveRules === []
+                        && is_array($db)
+                        && $dbRules !== []
+                    ) {
+                        $fields[$i][$key] = $db;
+
+                        continue;
+                    }
+
+                    if ($liveMode === 'always' && $liveRules === [] && is_array($db) && $dbMode !== 'always') {
+                        $fields[$i][$key] = $db;
+                    }
+
+                    continue;
+                }
+
+                if ($key === 'display_template') {
+                    if (blank($live) && filled($db)) {
                         $fields[$i][$key] = $db;
                     }
 

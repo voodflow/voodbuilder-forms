@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Voodflow\Vforms\Filament\Resources\FormResource\Schemas;
 
+use Filament\Actions\Action;
+use Filament\Forms\Components\Field;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
@@ -12,15 +14,19 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
-use Filament\Schemas\Components\Utilities\Set;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\HtmlString;
+use Voodflow\Vforms\Filament\Forms\TokenPicker;
+use Voodflow\Vforms\Filament\Resources\FormResource;
 use Voodflow\Vforms\Models\FormDataSource;
 use Voodflow\Vforms\Support\Comparison;
 use Voodflow\Vforms\Support\Fields\FieldTypeRegistry;
 use Voodflow\Vforms\Support\FormComposableArchitecture;
+use Voodflow\Vforms\Support\FormIcons;
 use Voodflow\Vforms\Support\FormsLang;
 
 /**
@@ -77,6 +83,22 @@ final class FormFieldEditorSchema
         ], true);
     }
 
+    public static function fieldSupportsDisplayTemplate(mixed $type): bool
+    {
+        return in_array((string) $type, [
+            'text', 'email', 'textarea', 'password', 'url', 'tel', 'phone',
+            'search', 'number', 'hidden', 'verify',
+        ], true);
+    }
+
+    /**
+     * @param  array<string, string>  $extraOptions
+     */
+    private static function withTokenPicker(Field $field, array $extraOptions = [], string $actionName = 'insert_token'): Field
+    {
+        return TokenPicker::attach($field, extraOptions: $extraOptions, actionName: $actionName);
+    }
+
     private static function usesDataSourceUi(callable $get): bool
     {
         $type = (string) ($get('type') ?? '');
@@ -104,7 +126,9 @@ final class FormFieldEditorSchema
                         ->maxLength(120)
                         ->columnSpan(4),
                     Select::make('type')
-                        ->options(fn (): array => app(FieldTypeRegistry::class)->options())
+                        ->options(fn (): array => FormIcons::fieldTypeSelectOptions())
+                        ->allowHtml()
+                        ->searchable()
                         ->required()
                         ->live()
                         ->native(false)
@@ -261,11 +285,21 @@ final class FormFieldEditorSchema
                         ->columnSpan(4),
                     TextInput::make('verify_success_message')
                         ->label(FormsLang::get('fields.verify_success_message', 'Verify success message'))
+                        ->prefixIcon(Heroicon::OutlinedCheckCircle)
+                        ->prefixIconColor('success')
+                        ->extraInputAttributes([
+                            'class' => 'fi-fo-verify-msg-ok !border-green-500/70 !text-green-700 dark:!text-green-400',
+                        ])
                         ->visible(fn (callable $get): bool => in_array((string) $get('type'), ['verify', 'tags'], true)
                             && ($get('type') !== 'tags' || filled($get('verify_label'))))
                         ->columnSpan(6),
                     TextInput::make('verify_error_message')
                         ->label(FormsLang::get('fields.verify_error_message', 'Verify error message'))
+                        ->prefixIcon(Heroicon::OutlinedXCircle)
+                        ->prefixIconColor('danger')
+                        ->extraInputAttributes([
+                            'class' => 'fi-fo-verify-msg-err !border-red-500/70 !text-red-700 dark:!text-red-400',
+                        ])
                         ->visible(fn (callable $get): bool => in_array((string) $get('type'), ['verify', 'tags'], true)
                             && ($get('type') !== 'tags' || filled($get('verify_label'))))
                         ->columnSpan(6),
@@ -274,15 +308,17 @@ final class FormFieldEditorSchema
                         ->helperText(FormsLang::get('fields.source_field_help', 'Tags/multi field name'))
                         ->visible(fn (callable $get): bool => $get('type') === 'comparison_list')
                         ->columnSpan(4),
-                    TextInput::make('compare_left')
-                        ->label(FormsLang::get('fields.compare_left', 'Left value (token)'))
-                        ->helperText(FormsLang::get('fields.compare_left_help', 'e.g. {{resolved.x.meta.y}}'))
-                        ->visible(fn (callable $get): bool => $get('type') === 'comparison_list')
-                        ->columnSpan(5),
+                    self::withTokenPicker(
+                        TextInput::make('compare_left')
+                            ->label(FormsLang::get('fields.compare_left', 'Left value (token)'))
+                            ->helperText(FormsLang::get('fields.compare_left_help', 'e.g. {{resolved.x.meta.y}}'))
+                            ->visible(fn (callable $get): bool => $get('type') === 'comparison_list')
+                            ->columnSpan(5),
+                        actionName: 'insert_compare_left_token',
+                    ),
                     TextInput::make('compare_meta')
                         ->label(FormsLang::get('fields.compare_meta', 'Item meta key'))
-                        ->default('required_level')
-                        ->helperText(FormsLang::get('fields.compare_meta_help', 'Meta key per item'))
+                        ->helperText(FormsLang::get('fields.compare_meta_help', 'Meta key on each list item (e.g. threshold)'))
                         ->visible(fn (callable $get): bool => $get('type') === 'comparison_list')
                         ->columnSpan(3),
                     Select::make('operator')
@@ -305,40 +341,126 @@ final class FormFieldEditorSchema
                         ->columnSpan(3),
                     TextInput::make('column_item')
                         ->label(FormsLang::get('fields.column_item', 'Column: item'))
-                        ->default('Locale')
+                        ->default('Item')
                         ->visible(fn (callable $get): bool => $get('type') === 'comparison_list' && ($get('display') ?? 'table') === 'table')
                         ->columnSpan(2),
                     TextInput::make('column_meta')
                         ->label(FormsLang::get('fields.column_meta', 'Column: meta'))
-                        ->default('Livello richiesto')
+                        ->default('Meta')
                         ->visible(fn (callable $get): bool => $get('type') === 'comparison_list' && ($get('display') ?? 'table') === 'table')
                         ->columnSpan(2),
                     TextInput::make('column_result')
                         ->label(FormsLang::get('fields.column_result', 'Column: result'))
-                        ->default('Esito')
+                        ->default('Result')
                         ->visible(fn (callable $get): bool => $get('type') === 'comparison_list' && ($get('display') ?? 'table') === 'table')
                         ->columnSpan(2),
                     Repeater::make('extra_columns')
                         ->label(FormsLang::get('fields.extra_columns', 'Extra columns'))
                         ->helperText(FormsLang::get(
                             'fields.extra_columns_help',
-                            'Optional columns between required level and result (e.g. student / teacher level)',
+                            'Optional columns between meta and result. Use value_* for pass/fail/bypass text, or value_rules for extra conditions.',
                         ))
                         ->default([])
                         ->compact()
+                        ->collapsible()
                         ->schema([
                             TextInput::make('label')
                                 ->label(FormsLang::get('fields.extra_column_label', 'Header'))
                                 ->required()
-                                ->columnSpan(4),
-                            TextInput::make('value')
-                                ->label(FormsLang::get('fields.extra_column_value', 'Value (token)'))
+                                ->columnSpan(12),
+                            self::withTokenPicker(
+                                TextInput::make('value')
+                                    ->label(FormsLang::get('fields.extra_column_value', 'Default value (token)'))
+                                    ->helperText(FormsLang::get(
+                                        'fields.extra_column_value_help',
+                                        'Fallback when status-specific text is empty. Tokens: {{resolved…}}, {{left}}, {{item.meta.*}}',
+                                    ))
+                                    ->columnSpan(12),
+                                TokenPicker::comparisonExtras(),
+                                'insert_extra_col_value_token',
+                            ),
+                            self::withTokenPicker(
+                                TextInput::make('value_pass')
+                                    ->label(FormsLang::get('fields.extra_column_value_pass', 'When pass'))
+                                    ->columnSpan(4),
+                                TokenPicker::comparisonExtras(),
+                                'insert_extra_col_pass_token',
+                            ),
+                            self::withTokenPicker(
+                                TextInput::make('value_fail')
+                                    ->label(FormsLang::get('fields.extra_column_value_fail', 'When fail'))
+                                    ->columnSpan(4),
+                                TokenPicker::comparisonExtras(),
+                                'insert_extra_col_fail_token',
+                            ),
+                            self::withTokenPicker(
+                                TextInput::make('value_bypass')
+                                    ->label(FormsLang::get('fields.extra_column_value_bypass', 'When bypass'))
+                                    ->columnSpan(4),
+                                TokenPicker::comparisonExtras(),
+                                'insert_extra_col_bypass_token',
+                            ),
+                            Repeater::make('value_rules')
+                                ->label(FormsLang::get('fields.extra_column_value_rules', 'Conditional texts'))
                                 ->helperText(FormsLang::get(
-                                    'fields.extra_column_value_help',
-                                    '{{resolved…}}, {{left}}, {{item.meta.*}}',
+                                    'fields.extra_column_value_rules_help',
+                                    'Optional. Matching rules append (or replace) the status text — reusable for expiry, flags, etc.',
                                 ))
-                                ->required()
-                                ->columnSpan(8),
+                                ->default([])
+                                ->compact()
+                                ->collapsible()
+                                ->schema([
+                                    self::withTokenPicker(
+                                        TextInput::make('left')
+                                            ->label(FormsLang::get('fields.extra_column_rule_left', 'Left (token)'))
+                                            ->required()
+                                            ->columnSpan(5),
+                                        TokenPicker::comparisonExtras(),
+                                        'insert_extra_rule_left_token',
+                                    ),
+                                    Select::make('operator')
+                                        ->label(FormsLang::get('fields.comparison_operator', 'Operator'))
+                                        ->options(fn (): array => Comparison::selectOptions())
+                                        ->default('is_false')
+                                        ->native(false)
+                                        ->searchable()
+                                        ->columnSpan(3),
+                                    self::withTokenPicker(
+                                        TextInput::make('right')
+                                            ->label(FormsLang::get('fields.extra_column_rule_right', 'Right'))
+                                            ->columnSpan(4),
+                                        TokenPicker::comparisonExtras(),
+                                        'insert_extra_rule_right_token',
+                                    ),
+                                    self::withTokenPicker(
+                                        TextInput::make('value')
+                                            ->label(FormsLang::get('fields.extra_column_rule_value', 'Text if match'))
+                                            ->required()
+                                            ->columnSpan(6),
+                                        TokenPicker::comparisonExtras(),
+                                        'insert_extra_rule_value_token',
+                                    ),
+                                    Select::make('mode')
+                                        ->label(FormsLang::get('fields.extra_column_rule_mode', 'Mode'))
+                                        ->options([
+                                            'append' => FormsLang::get('fields.extra_column_rule_mode_append', 'Append'),
+                                            'replace' => FormsLang::get('fields.extra_column_rule_mode_replace', 'Replace'),
+                                        ])
+                                        ->default('append')
+                                        ->native(false)
+                                        ->columnSpan(3),
+                                    TextInput::make('when_status')
+                                        ->label(FormsLang::get('fields.extra_column_rule_when_status', 'Only when status'))
+                                        ->helperText(FormsLang::get(
+                                            'fields.extra_column_rule_when_status_help',
+                                            'Empty = any. Or pass, fail, bypass (comma-separated).',
+                                        ))
+                                        ->placeholder('fail,bypass')
+                                        ->columnSpan(3),
+                                ])
+                                ->columns(12)
+                                ->addActionLabel(FormsLang::get('actions.add_rule', 'Add rule'))
+                                ->columnSpanFull(),
                         ])
                         ->columns(12)
                         ->addActionLabel(FormsLang::get('actions.add_column', 'Add column'))
@@ -346,26 +468,34 @@ final class FormFieldEditorSchema
                         ->columnSpanFull(),
                     TextInput::make('result_pass')
                         ->label(FormsLang::get('fields.result_pass', 'Result when pass'))
-                        ->default('può accedere')
+                        ->default('OK')
                         ->helperText(FormsLang::get('fields.result_pass_help', 'Tokens allowed'))
                         ->visible(fn (callable $get): bool => $get('type') === 'comparison_list')
                         ->columnSpan(6),
                     TextInput::make('result_fail')
                         ->label(FormsLang::get('fields.result_fail', 'Result when fail'))
-                        ->default('non può accedere')
+                        ->default('Fail')
                         ->visible(fn (callable $get): bool => $get('type') === 'comparison_list')
                         ->columnSpan(6),
-                    Textarea::make('row_pass')
-                        ->label(FormsLang::get('fields.row_pass', 'Full row when pass (list mode)'))
-                        ->rows(2)
-                        ->helperText(FormsLang::get('fields.row_pass_help', 'Tokens: {{item.label}}, {{item.meta.*}}, {{left}}, {{right}}'))
-                        ->visible(fn (callable $get): bool => $get('type') === 'comparison_list' && ($get('display') ?? 'table') === 'list')
-                        ->columnSpan(6),
-                    Textarea::make('row_fail')
-                        ->label(FormsLang::get('fields.row_fail', 'Full row when fail (list mode)'))
-                        ->rows(2)
-                        ->visible(fn (callable $get): bool => $get('type') === 'comparison_list' && ($get('display') ?? 'table') === 'list')
-                        ->columnSpan(6),
+                    self::withTokenPicker(
+                        Textarea::make('row_pass')
+                            ->label(FormsLang::get('fields.row_pass', 'Full row when pass (list mode)'))
+                            ->rows(2)
+                            ->helperText(FormsLang::get('fields.row_pass_help', 'Tokens: {{item.label}}, {{item.meta.*}}, {{left}}, {{right}}'))
+                            ->visible(fn (callable $get): bool => $get('type') === 'comparison_list' && ($get('display') ?? 'table') === 'list')
+                            ->columnSpan(6),
+                        TokenPicker::comparisonExtras(),
+                        'insert_row_pass_token',
+                    ),
+                    self::withTokenPicker(
+                        Textarea::make('row_fail')
+                            ->label(FormsLang::get('fields.row_fail', 'Full row when fail (list mode)'))
+                            ->rows(2)
+                            ->visible(fn (callable $get): bool => $get('type') === 'comparison_list' && ($get('display') ?? 'table') === 'list')
+                            ->columnSpan(6),
+                        TokenPicker::comparisonExtras(),
+                        'insert_row_fail_token',
+                    ),
                     TextInput::make('empty_text')
                         ->label(FormsLang::get('fields.empty_text', 'Empty state text'))
                         ->visible(fn (callable $get): bool => $get('type') === 'comparison_list')
@@ -376,11 +506,17 @@ final class FormFieldEditorSchema
 
     private static function visibilityTab(): Tab
     {
+        // Nested under field.visibility via Group statePath (dotted visibility.rules Repeater breaks Add).
+        // Logic/rules must be siblings of `mode` — a nested Group made `$get('mode')` miss the value
+        // so PHP visible() always hid them. Prefer PHP visible on siblings (not visibleJs on Repeater).
+        // Custom addAction: do not bubble afterStateUpdated to the parent fields Repeater.
+        $isConditional = fn (Get $get): bool => in_array((string) $get('mode'), ['when', 'unless'], true);
+
         return Tab::make(FormsLang::get('field_tabs.visibility', 'Visibility'))
             ->icon('heroicon-o-eye')
             ->schema([
-                Grid::make(12)->schema([
-                    Select::make('visibility.mode')
+                Group::make([
+                    Select::make('mode')
                         ->label(FormsLang::get('fields.visibility_mode', 'Visibility'))
                         ->options([
                             'always' => FormsLang::get('fields.visibility_always', 'Always'),
@@ -390,45 +526,117 @@ final class FormFieldEditorSchema
                         ->default('always')
                         ->live()
                         ->native(false)
-                        ->helperText(FormsLang::get('fields.visibility_mode_help', 'Conditional fields — no Dynamic needed'))
-                        ->columnSpan(4),
-                    Textarea::make('visibility.rules_summary')
-                        ->label(FormsLang::get('fields.visibility_rules', 'Visibility rules (JSON)'))
-                        ->helperText(FormsLang::get('fields.visibility_rules_help', 'JSON rules array — see manual'))
-                        ->rows(4)
-                        ->formatStateUsing(function (mixed $state, Get $get): string {
-                            $rules = $get('visibility.rules');
-                            if (is_array($rules) && $rules !== []) {
-                                return (string) (json_encode($rules, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) ?: '');
-                            }
-
-                            return is_string($state) ? $state : '';
+                        ->afterStateUpdated(function (Select $component): void {
+                            // Re-render this visibility group so sibling visible() logic/rules appear.
+                            $component->getContainer()->getParentComponent()?->partiallyRender();
                         })
-                        ->dehydrateStateUsing(function (mixed $state, Set $set): mixed {
-                            if (! is_string($state) || trim($state) === '') {
-                                $set('visibility.rules', []);
+                        ->helperText(FormsLang::get('fields.visibility_mode_help', 'Conditional fields — no Dynamic needed')),
+                    Select::make('logic')
+                        ->label(FormsLang::get('fields.visibility_logic', 'Logic'))
+                        ->options([
+                            'and' => FormsLang::get('checks.logic_and', 'All rules (AND)'),
+                            'or' => FormsLang::get('checks.logic_or', 'Any rule (OR)'),
+                        ])
+                        ->default('and')
+                        ->native(false)
+                        ->visible($isConditional)
+                        ->dehydratedWhenHidden()
+                        ->helperText(FormsLang::get(
+                            'fields.visibility_logic_help',
+                            'Used when Visibility is When / Unless rules match',
+                        )),
+                    Repeater::make('rules')
+                        ->label(FormsLang::get('fields.visibility_rules', 'Rules'))
+                        ->helperText(FormsLang::get(
+                            'fields.visibility_rules_help',
+                            'Field / operator / value — same idea as Checks. Use a field name or a token path.',
+                        ))
+                        ->default([])
+                        ->defaultItems(0)
+                        ->compact()
+                        ->collapsible()
+                        ->reorderable()
+                        ->visible($isConditional)
+                        ->dehydratedWhenHidden()
+                        ->addActionLabel(FormsLang::get('actions.add_rule', 'Add rule'))
+                        ->addAction(function (Action $action): Action {
+                            return $action->action(function (Repeater $component): void {
+                                $newUuid = $component->generateUuid();
+                                $items = $component->getRawState();
+                                if (! is_array($items)) {
+                                    $items = [];
+                                }
 
-                                return null;
-                            }
-                            $decoded = json_decode($state, true);
-                            $set('visibility.rules', is_array($decoded) ? $decoded : []);
+                                if ($newUuid) {
+                                    $items[$newUuid] = [];
+                                } else {
+                                    $items[] = [];
+                                }
 
-                            return null;
+                                $component->rawState($items);
+                                $component->getChildSchema($newUuid ?? array_key_last($items))->fill();
+                                $component->collapsed(false, shouldMakeComponentCollapsible: false);
+                                // Avoid bubbling to parent fields Repeater (preview / schema cache wipe).
+                                $component->callAfterStateUpdated(shouldBubbleToParents: false);
+                                $component->partiallyRender();
+                            });
                         })
-                        ->visible(fn (Get $get): bool => in_array(
-                            (string) ($get('visibility.mode') ?? 'always'),
-                            ['when', 'unless'],
-                            true,
-                        ))
-                        // Hidden "always" must not dehydrate an empty summary and wipe rules.
-                        ->dehydrated(fn (Get $get): bool => in_array(
-                            (string) ($get('visibility.mode') ?? 'always'),
-                            ['when', 'unless'],
-                            true,
-                        ))
-                        ->columnSpan(8),
-                ]),
+                        ->schema([
+                            Select::make('field')
+                                ->label(FormsLang::get('fields.visibility_rule_field', 'Field'))
+                                ->options(fn (Get $get, mixed $state): array => self::visibilityOperandOptions($get, $state))
+                                ->searchable()
+                                ->required()
+                                ->native(false)
+                                ->columnSpan(5),
+                            Select::make('operator')
+                                ->label(FormsLang::get('fields.check_operator', 'Operator'))
+                                ->options(fn (): array => FormResource::checkOperatorSelectOptions())
+                                ->default('eq')
+                                ->required()
+                                ->native(false)
+                                ->searchable()
+                                ->columnSpan(3),
+                            TextInput::make('value')
+                                ->label(FormsLang::get('fields.visibility_rule_value', 'Value'))
+                                ->helperText(FormsLang::get(
+                                    'fields.visibility_rule_value_help',
+                                    'Leave empty for is true / is false / is null…',
+                                ))
+                                ->columnSpan(4),
+                        ])
+                        ->columns(12),
+                ])
+                    ->statePath('visibility')
+                    ->columnSpanFull(),
             ]);
+    }
+
+    /**
+     * Field names + keep any existing token (resolved.*, {{…}}) so seed rules still edit.
+     *
+     * @return array<string, string>
+     */
+    private static function visibilityOperandOptions(Get $get, mixed $current = null): array
+    {
+        $out = [];
+        foreach (FormResource::schemaFieldsFromGet($get) as $field) {
+            if (! is_array($field)) {
+                continue;
+            }
+            $name = trim((string) ($field['name'] ?? ''));
+            if ($name === '') {
+                continue;
+            }
+            $label = trim((string) ($field['label'] ?? ''));
+            $out[$name] = $label !== '' ? $label : $name;
+        }
+
+        if (is_string($current) && $current !== '' && ! array_key_exists($current, $out)) {
+            $out[$current] = $current;
+        }
+
+        return $out;
     }
 
     private static function designTab(bool $nestedInSection = false): Tab
@@ -445,6 +653,21 @@ final class FormFieldEditorSchema
                         ->helperText(FormsLang::get('fields.help_help', 'Short text under the field'))
                         ->visible(fn (Get $get): bool => ! in_array((string) $get('type'), ['hidden', 'heading', 'html'], true))
                         ->columnSpan(fn (Get $get): int => self::fieldSupportsPlaceholder($get('type')) ? 6 : 12),
+                    Select::make('ui')
+                        ->label(FormsLang::get('fields.ui', 'Presentation'))
+                        ->options([
+                            '' => FormsLang::get('fields.ui_default', 'Default'),
+                            'info' => FormsLang::get('fields.ui_info', 'Info box (read-only look)'),
+                        ])
+                        ->nullable()
+                        ->native(false)
+                        ->helperText(FormsLang::get(
+                            'fields.ui_help',
+                            'Info = muted read-only style (ideal with a display template).',
+                        ))
+                        ->visible(fn (Get $get): bool => self::fieldSupportsDisplayTemplate($get('type'))
+                            && ! in_array((string) $get('type'), ['hidden', 'verify'], true))
+                        ->columnSpan(6),
                     Select::make('width')
                         ->label(FormsLang::get('fields.width', 'Width'))
                         ->options([
@@ -457,7 +680,7 @@ final class FormFieldEditorSchema
                         ->native(false)
                         ->helperText(FormsLang::get('fields.width_help', 'Combine halves/thirds side by side'))
                         ->visible(fn (Get $get): bool => ! in_array((string) $get('type'), ['hidden'], true))
-                        ->columnSpan($nestedInSection ? 12 : 6),
+                        ->columnSpan(6),
                     Select::make('step')
                         ->label(FormsLang::get('fields.step', 'Step / tab'))
                         ->options(function (Get $get): array {
@@ -487,6 +710,19 @@ final class FormFieldEditorSchema
                             true,
                         ) || filled($get('../../steps'))))
                         ->columnSpan(6),
+                    self::withTokenPicker(
+                        Textarea::make('display_template')
+                            ->label(FormsLang::get('fields.display_template', 'Display template'))
+                            ->helperText(FormsLang::get(
+                                'fields.display_template_help',
+                                'Tags + optional conditionals. Line breaks become spaces. Example: {{#if resolved.x.meta.status eq expired}}expired{{else}}ok{{/if}}. Use the tag icon to copy paths.',
+                            ))
+                            ->rows(4)
+                            ->dehydratedWhenHidden()
+                            ->visible(fn (Get $get): bool => self::fieldSupportsDisplayTemplate($get('type')))
+                            ->columnSpanFull(),
+                        actionName: 'insert_display_token',
+                    ),
                 ]),
             ]);
     }

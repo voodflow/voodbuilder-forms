@@ -1,0 +1,342 @@
+/**
+ * Wizard stepper chrome (progress / circles / simple).
+ *
+ * Shared by FormChromeCss (standalone /view|/embed|/admin) and VoodBuilder
+ * vforms-theme.css (editor canvas + published pages — FormChromeCss is skipped
+ * there so Grapes does not expand var()!important).
+ *
+ * Tokens: prefer --vforms-* (set by FormChromeCss), fall back to --color-vp-*.
+ */
+.vforms-form {
+    --vforms-steps-brand: var(--vforms-brand, var(--color-vp-brand-2, var(--color-vp-brand-1, #3a5ccc)));
+    --vforms-steps-brand-strong: var(--vforms-brand-strong, var(--color-vp-brand-1, #3451b2));
+    --vforms-steps-bg: var(--vforms-bg, var(--color-vp-bg-elv, var(--color-vp-bg, #fff)));
+    --vforms-steps-bg-muted: var(--vforms-bg-muted, var(--color-vp-bg-alt, #f6f6f7));
+    --vforms-steps-text-muted: var(--vforms-text-muted, var(--color-vp-text-2, #67676c));
+    --vforms-steps-text-soft: var(--vforms-text-soft, var(--color-vp-text-3, #929295));
+    --vforms-steps-divider: var(--vforms-divider, var(--color-vp-divider, #e2e2e3));
+}
+
+.vforms-form-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75em;
+    list-style: none;
+    margin: 0 0 1.5em;
+    padding: 0;
+    width: 100%;
+    /* Hide until a variant rule applies — avoids FOUC (raw <ol> / base chrome → final style). */
+    visibility: hidden;
+}
+
+.vforms-form-step {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    color: var(--vforms-steps-text-muted);
+    font-size: 0.9em;
+    margin: 0;
+    list-style: none;
+}
+
+.vforms-form-step.is-active,
+.vforms-form-step[data-vforms-step-active='1'] {
+    color: var(--vforms-steps-brand);
+    font-weight: 600;
+}
+
+.vforms-form-step__index {
+    display: inline-flex;
+    width: 1.4em;
+    height: 1.4em;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: var(--vforms-steps-bg-muted);
+    font-size: 0.85em;
+    color: var(--vforms-steps-text-muted);
+    flex-shrink: 0;
+    box-sizing: border-box;
+    line-height: 1;
+}
+
+.vforms-form-step.is-active .vforms-form-step__index,
+.vforms-form-step[data-vforms-step-active='1'] .vforms-form-step__index {
+    background: var(--vforms-steps-brand);
+    color: #fff;
+}
+
+.vforms-form-step__label {
+    display: inline;
+}
+
+/* Progress: filled discs + thick connector + checkmarks (runtime) */
+.vforms-form .vforms-form-steps--progress {
+    visibility: visible !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    gap: 0 !important;
+    width: 100%;
+    overflow-x: auto;
+    padding: 0.35em 0 0.15em;
+}
+
+.vforms-form .vforms-form-steps--progress .vforms-form-step {
+    position: relative;
+    display: flex !important;
+    flex: 1 1 0;
+    min-width: 4.5rem;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-start;
+    text-align: center;
+    gap: 0.5em !important;
+    padding: 0 0.35em;
+    font-size: 0.8em;
+    font-weight: 500;
+    background: transparent !important;
+    border-radius: 0 !important;
+}
+
+.vforms-form .vforms-form-steps--progress .vforms-form-step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 1em;
+    left: calc(50% + 1.15em);
+    right: calc(-50% + 1.15em);
+    height: 4px;
+    background: var(--vforms-steps-divider);
+    z-index: 0;
+    border-radius: 999px;
+}
+
+.vforms-form .vforms-form-steps--progress .vforms-form-step[data-vforms-step-state='complete']:not(:last-child)::after {
+    background: var(--vforms-steps-brand);
+}
+
+.vforms-form .vforms-form-steps--progress .vforms-form-step__index {
+    position: relative;
+    z-index: 1;
+    width: 2em !important;
+    height: 2em !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    background: var(--vforms-steps-bg-muted) !important;
+    color: var(--vforms-steps-text-muted) !important;
+    font-weight: 700;
+    font-size: 0.9em;
+    box-shadow: none !important;
+}
+
+.vforms-form .vforms-form-steps--progress .vforms-form-step[data-vforms-step-state='active'] .vforms-form-step__index {
+    background: var(--vforms-steps-brand) !important;
+    color: #fff !important;
+    transform: scale(1.06);
+}
+
+.vforms-form .vforms-form-steps--progress .vforms-form-step[data-vforms-step-state='complete'] .vforms-form-step__index {
+    background: var(--vforms-steps-brand) !important;
+    color: #fff !important;
+}
+
+.vforms-form .vforms-form-steps--progress .vforms-form-step[data-vforms-step-state='active'],
+.vforms-form .vforms-form-steps--progress .vforms-form-step[data-vforms-step-state='complete'] {
+    color: var(--vforms-steps-brand);
+    font-weight: 700;
+}
+
+.vforms-form .vforms-form-steps--progress .vforms-form-step__label {
+    display: block;
+    max-width: 8.5rem;
+    line-height: 1.25;
+    margin-top: 0.1em;
+}
+
+/* Circles: large hollow rings + dashed connector; numbers always */
+.vforms-form .vforms-form-steps--circles {
+    visibility: visible !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    gap: 0 !important;
+    width: 100%;
+    overflow-x: auto;
+    padding: 0.55em 0 0.2em;
+}
+
+.vforms-form .vforms-form-steps--circles .vforms-form-step {
+    position: relative;
+    display: flex !important;
+    flex: 1 1 0;
+    min-width: 5rem;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-start;
+    text-align: center;
+    gap: 0.55em !important;
+    padding: 0 0.4em;
+    font-size: 0.85em;
+    font-weight: 500;
+    background: transparent !important;
+    border-radius: 0 !important;
+}
+
+.vforms-form .vforms-form-steps--circles .vforms-form-step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 1.35em;
+    left: calc(50% + 1.45em);
+    right: calc(-50% + 1.45em);
+    height: 2px;
+    z-index: 0;
+    background-image: linear-gradient(to right, var(--vforms-steps-divider) 55%, transparent 0);
+    background-size: 10px 2px;
+    background-repeat: repeat-x;
+}
+
+.vforms-form .vforms-form-steps--circles .vforms-form-step[data-vforms-step-state='complete']:not(:last-child)::after {
+    background-image: linear-gradient(to right, var(--vforms-steps-brand) 55%, transparent 0);
+}
+
+.vforms-form .vforms-form-steps--circles .vforms-form-step__index {
+    position: relative;
+    z-index: 1;
+    width: 2.65em !important;
+    height: 2.65em !important;
+    border: 3px solid var(--vforms-steps-divider) !important;
+    border-radius: 999px !important;
+    background: var(--vforms-steps-bg) !important;
+    color: var(--vforms-steps-text-muted) !important;
+    font-weight: 700;
+    font-size: 1em;
+    box-shadow: none !important;
+}
+
+.vforms-form .vforms-form-steps--circles .vforms-form-step[data-vforms-step-state='active'] .vforms-form-step__index,
+.vforms-form .vforms-form-steps--circles .vforms-form-step.is-active .vforms-form-step__index,
+.vforms-form .vforms-form-steps--circles .vforms-form-step[data-vforms-step-active='1'] .vforms-form-step__index {
+    border-color: var(--vforms-steps-brand) !important;
+    color: var(--vforms-steps-brand) !important;
+    background: var(--vforms-steps-bg) !important;
+    box-shadow: 0 0 0 0.35em color-mix(in srgb, var(--vforms-steps-brand) 16%, transparent) !important;
+}
+
+.vforms-form .vforms-form-steps--circles .vforms-form-step[data-vforms-step-state='complete'] .vforms-form-step__index {
+    border-color: var(--vforms-steps-brand) !important;
+    color: var(--vforms-steps-brand) !important;
+    background: color-mix(in srgb, var(--vforms-steps-brand) 8%, var(--vforms-steps-bg)) !important;
+}
+
+.vforms-form .vforms-form-steps--circles .vforms-form-step[data-vforms-step-state='active'],
+.vforms-form .vforms-form-steps--circles .vforms-form-step.is-active {
+    color: var(--vforms-steps-brand);
+    font-weight: 700;
+}
+
+.vforms-form .vforms-form-steps--circles .vforms-form-step[data-vforms-step-state='complete'] {
+    color: var(--vforms-steps-brand-strong);
+    font-weight: 600;
+}
+
+.vforms-form .vforms-form-steps--circles .vforms-form-step__label {
+    display: block;
+    max-width: 9rem;
+    line-height: 1.25;
+    margin-top: 0.15em;
+}
+
+/* Simple: compact row with chevrons */
+.vforms-form .vforms-form-steps--simple {
+    visibility: visible !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 0.15em 0.35em !important;
+    width: 100%;
+    padding: 0.15em 0;
+}
+
+.vforms-form .vforms-form-steps--simple .vforms-form-step {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 0.4em !important;
+    padding: 0.35em 0.7em;
+    border-radius: 0.4rem !important;
+    background: transparent !important;
+    font-size: 0.9em;
+    font-weight: 500;
+    border: 1px solid transparent;
+}
+
+.vforms-form .vforms-form-steps--simple .vforms-form-step:not(:last-child)::after {
+    content: '›';
+    position: static;
+    display: inline;
+    margin-left: 0.35em;
+    color: var(--vforms-steps-text-soft);
+    font-weight: 600;
+    font-size: 1.1em;
+    line-height: 1;
+    background: none;
+    height: auto;
+    width: auto;
+    left: auto;
+    right: auto;
+    top: auto;
+}
+
+.vforms-form .vforms-form-steps--simple .vforms-form-step__index {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 1.55rem;
+    width: 1.55rem !important;
+    height: 1.55rem !important;
+    min-width: 1.55rem;
+    min-height: 1.55rem;
+    padding: 0 !important;
+    margin: 0;
+    border: 0 !important;
+    border-radius: 999px !important;
+    background: var(--vforms-steps-bg-muted) !important;
+    color: var(--vforms-steps-text-muted) !important;
+    font-weight: 700;
+    font-size: 0.72rem !important;
+    line-height: 1 !important;
+    text-align: center;
+    box-sizing: border-box !important;
+    box-shadow: none !important;
+}
+
+.vforms-form .vforms-form-steps--simple .vforms-form-step[data-vforms-step-state='active'],
+.vforms-form .vforms-form-steps--simple .vforms-form-step.is-active {
+    background: color-mix(in srgb, var(--vforms-steps-brand) 12%, var(--vforms-steps-bg)) !important;
+    border-color: color-mix(in srgb, var(--vforms-steps-brand) 35%, var(--vforms-steps-divider));
+    color: var(--vforms-steps-brand);
+    font-weight: 700;
+}
+
+.vforms-form .vforms-form-steps--simple .vforms-form-step[data-vforms-step-state='active'] .vforms-form-step__index,
+.vforms-form .vforms-form-steps--simple .vforms-form-step.is-active .vforms-form-step__index {
+    background: var(--vforms-steps-brand) !important;
+    color: #fff !important;
+}
+
+.vforms-form .vforms-form-steps--simple .vforms-form-step[data-vforms-step-state='complete'] {
+    color: var(--vforms-steps-brand-strong);
+}
+
+.vforms-form .vforms-form-steps--simple .vforms-form-step[data-vforms-step-state='complete'] .vforms-form-step__index {
+    background: color-mix(in srgb, var(--vforms-steps-brand) 55%, var(--vforms-steps-bg-muted)) !important;
+    color: #fff !important;
+}
+
+.vforms-form .vforms-form-steps--simple .vforms-form-step__label {
+    display: inline;
+    max-width: none;
+    line-height: 1.2;
+}

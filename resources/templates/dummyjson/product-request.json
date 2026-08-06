@@ -1,0 +1,345 @@
+{
+  "id": "dummyjson-product-request",
+  "complexity": "medium",
+  "name": "Product request (lookup + fill)",
+  "description": "Look up a DummyJSON product, auto-fill price/brand/stock, show quantity and rush notes only when needed.",
+  "features": [
+    "verify",
+    "fill_map",
+    "visibility",
+    "display_template",
+    "checks"
+  ],
+  "apis": [
+    "https://dummyjson.com/products/{id}",
+    "https://dummyjson.com/products/search",
+    "https://dummyjson.com/products/categories"
+  ],
+  "data_source_slugs": [
+    "dummyjson-product-by-id",
+    "dummyjson-products-search",
+    "dummyjson-product-categories"
+  ],
+  "form": {
+    "slug": "tpl-dummyjson-product-request",
+    "name": "Template — Product request",
+    "description": "Medium sample: product verify + fill_map + quantity/rush visibility.",
+    "settings": {
+      "navigation": "none",
+      "fillable_in_admin": true,
+      "available_in_editor": false,
+      "store_submissions": true,
+      "dispatch_event": true,
+      "submit_label": "Submit request",
+      "intro_text": "Enter a DummyJSON product ID (e.g. 1, 2, 101) and verify. Detail fields appear after lookup.",
+      "success_message": "Product request recorded (demo).",
+      "blocked_message": "Quantity not available in stock (or confirm force override).",
+      "after_submit": "reset",
+      "icon": "o-shopping-cart"
+    },
+    "steps": [],
+    "fields": [
+      {
+        "name": "preferred_category",
+        "type": "select",
+        "label": "Preferred category (informational filter)",
+        "width": "half",
+        "data_source": "dummyjson-product-categories",
+        "data_source_mode": "options",
+        "help": "Optional — from /products/categories"
+      },
+      {
+        "name": "product_id",
+        "type": "verify",
+        "label": "Product ID",
+        "placeholder": "e.g. 1",
+        "help": "Lookup via GET /products/{id}",
+        "required": true,
+        "width": "half",
+        "data_source": "dummyjson-product-by-id",
+        "data_source_mode": "lookup",
+        "meta_paths": {
+          "title": "title",
+          "price": "price",
+          "brand": "brand",
+          "stock": "stock",
+          "category": "category",
+          "rating": "rating",
+          "availabilityStatus": "availabilityStatus",
+          "description": "description"
+        },
+        "fill_map": {
+          "product_title": "title",
+          "product_price": "price",
+          "product_brand": "brand",
+          "product_stock": "stock",
+          "product_category": "category"
+        },
+        "verify_label": "Verify product",
+        "verify_run_checks": true,
+        "verify_success_message": "Product found.",
+        "verify_error_message": "Product not found (try id 1–100)."
+      },
+      {
+        "name": "product_summary",
+        "type": "textarea",
+        "label": "Product card",
+        "width": "full",
+        "ui": "info",
+        "display_template": "{{resolved.product_id.label}} · {{resolved.product_id.meta.brand}} · €{{resolved.product_id.meta.price}} · stock {{resolved.product_id.meta.stock}} ({{resolved.product_id.meta.availabilityStatus}})",
+        "attrs": {
+          "readonly": "readonly",
+          "rows": "2",
+          "tabindex": "-1"
+        },
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            {
+              "field": "product_id",
+              "operator": "is_not_empty",
+              "value": null
+            }
+          ]
+        }
+      },
+      {
+        "name": "product_title",
+        "type": "text",
+        "label": "Title",
+        "width": "half",
+        "attrs": {
+          "readonly": "readonly"
+        },
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            {
+              "field": "product_id",
+              "operator": "is_not_empty",
+              "value": null
+            }
+          ]
+        }
+      },
+      {
+        "name": "product_brand",
+        "type": "text",
+        "label": "Brand",
+        "width": "half",
+        "attrs": {
+          "readonly": "readonly"
+        },
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            {
+              "field": "product_id",
+              "operator": "is_not_empty",
+              "value": null
+            }
+          ]
+        }
+      },
+      {
+        "name": "product_price",
+        "type": "number",
+        "label": "Price",
+        "width": "third",
+        "attrs": {
+          "readonly": "readonly"
+        },
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            {
+              "field": "product_id",
+              "operator": "is_not_empty",
+              "value": null
+            }
+          ]
+        }
+      },
+      {
+        "name": "product_stock",
+        "type": "hidden",
+        "label": "Stock",
+        "default": ""
+      },
+      {
+        "name": "product_category",
+        "type": "text",
+        "label": "Product category",
+        "width": "third",
+        "attrs": {
+          "readonly": "readonly"
+        },
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            {
+              "field": "product_id",
+              "operator": "is_not_empty",
+              "value": null
+            }
+          ]
+        }
+      },
+      {
+        "name": "quantity",
+        "type": "number",
+        "label": "Quantity",
+        "required": true,
+        "width": "third",
+        "default": "1",
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            {
+              "field": "product_id",
+              "operator": "is_not_empty",
+              "value": null
+            }
+          ]
+        }
+      },
+      {
+        "name": "related_products",
+        "type": "tags",
+        "label": "Related products (optional)",
+        "placeholder": "Search title…",
+        "width": "full",
+        "data_source": "dummyjson-products-search",
+        "data_source_mode": "search",
+        "meta_paths": {
+          "price": "price",
+          "brand": "brand",
+          "stock": "stock",
+          "category": "category"
+        },
+        "verify_label": "",
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            {
+              "field": "product_id",
+              "operator": "is_not_empty",
+              "value": null
+            }
+          ]
+        }
+      },
+      {
+        "name": "rush",
+        "type": "checkbox",
+        "label": "Rush request",
+        "width": "full",
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            {
+              "field": "product_id",
+              "operator": "is_not_empty",
+              "value": null
+            }
+          ]
+        }
+      },
+      {
+        "name": "rush_note",
+        "type": "textarea",
+        "label": "Rush reason",
+        "required": true,
+        "width": "full",
+        "attrs": {
+          "rows": "3"
+        },
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            {
+              "field": "rush",
+              "operator": "is_true",
+              "value": null
+            }
+          ]
+        }
+      },
+      {
+        "name": "force_over_stock",
+        "type": "checkbox",
+        "label": "Force anyway (even if quantity > stock)",
+        "width": "full",
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            {
+              "field": "product_id",
+              "operator": "is_not_empty",
+              "value": null
+            }
+          ]
+        }
+      }
+    ],
+    "checks": [
+      {
+        "id": "stock_ok",
+        "label": "Quantity ≤ stock (or force)",
+        "when": "on_change",
+        "trigger_fields": [
+          "product_id",
+          "quantity",
+          "force_over_stock"
+        ],
+        "logic": "or",
+        "on_fail": "block",
+        "message": "Quantity exceeds DummyJSON stock. Lower the quantity or check “Force anyway”.",
+        "rules": [
+          {
+            "left": "{{resolved.product_id.meta.stock}}",
+            "operator": "gte",
+            "right": "{{fields.quantity}}"
+          },
+          {
+            "left": "{{fields.force_over_stock}}",
+            "operator": "is_true",
+            "right": null
+          }
+        ]
+      },
+      {
+        "id": "submit_stock_ok",
+        "label": "Submit — stock",
+        "when": "on_submit",
+        "logic": "or",
+        "on_fail": "block",
+        "message": "Quantity not available in stock.",
+        "rules": [
+          {
+            "left": "{{resolved.product_id.meta.stock}}",
+            "operator": "gte",
+            "right": "{{fields.quantity}}"
+          },
+          {
+            "left": "{{fields.force_over_stock}}",
+            "operator": "is_true",
+            "right": null
+          }
+        ]
+      }
+    ]
+  },
+  "category": "Commerce",
+  "icon": "o-shopping-cart"
+}

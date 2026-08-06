@@ -1,0 +1,469 @@
+{
+  "id": "dummyjson-recipe-planner",
+  "complexity": "complex",
+  "name": "Recipe planner (wizard + checks)",
+  "description": "Full wizard: user verify, recipe search, fields depending on difficulty/guests, checks on Hard recipes, mock HTTP status.",
+  "features": [
+    "steps",
+    "verify",
+    "tags-search",
+    "visibility",
+    "checks",
+    "display_template",
+    "fill_map"
+  ],
+  "apis": [
+    "https://dummyjson.com/users/{id}",
+    "https://dummyjson.com/recipes/search",
+    "https://dummyjson.com/recipes",
+    "https://dummyjson.com/http/200/Menu_OK"
+  ],
+  "data_source_slugs": [
+    "dummyjson-users-by-id",
+    "dummyjson-recipes-search",
+    "dummyjson-recipes",
+    "dummyjson-http-ok"
+  ],
+  "form": {
+    "slug": "tpl-dummyjson-recipe-planner",
+    "name": "Template — Recipe planner",
+    "description": "Complex DummyJSON sample: steps + visibility + checks on recipe difficulty.",
+    "settings": {
+      "navigation": "steps",
+      "steps_style": "circles",
+      "fillable_in_admin": true,
+      "available_in_editor": false,
+      "store_submissions": true,
+      "dispatch_event": true,
+      "submit_label": "Confirm menu",
+      "intro_text": "Planner demo on DummyJSON Recipes. User id e.g. 1; search recipes (pizza, pasta…). Hard recipes require confirmation.",
+      "blocked_message": "One or more Hard recipes require explicit confirmation.",
+      "success_message": "Menu confirmed (demo template).",
+      "after_submit": "reset",
+      "icon": "o-beaker"
+    },
+    "steps": [
+      {
+        "id": "chef",
+        "label": "Chef",
+        "description": "Who organizes the menu (DummyJSON user)."
+      },
+      {
+        "id": "menu",
+        "label": "Menu",
+        "description": "Pick one or more recipes and set the service."
+      },
+      {
+        "id": "service",
+        "label": "Service",
+        "description": "Guest details, catering, and difficulty confirmation."
+      }
+    ],
+    "fields": [
+      {
+        "name": "chef_id",
+        "type": "verify",
+        "label": "Chef ID (user)",
+        "placeholder": "e.g. 1",
+        "step": "chef",
+        "required": true,
+        "width": "full",
+        "data_source": "dummyjson-users-by-id",
+        "data_source_mode": "lookup",
+        "meta_paths": {
+          "firstName": "firstName",
+          "lastName": "lastName",
+          "email": "email",
+          "role": "role",
+          "company_name": "company_name"
+        },
+        "fill_map": {
+          "chef_name": "firstName",
+          "chef_email": "email"
+        },
+        "verify_label": "Verify chef",
+        "verify_run_checks": true,
+        "verify_success_message": "Chef trovato.",
+        "verify_error_message": "User not found."
+      },
+      {
+        "name": "chef_summary",
+        "type": "textarea",
+        "label": "Chef",
+        "step": "chef",
+        "width": "full",
+        "ui": "info",
+        "display_template": "{{resolved.chef_id.meta.firstName}} {{resolved.chef_id.meta.lastName}} · {{resolved.chef_id.meta.email}} · {{resolved.chef_id.meta.company_name}}",
+        "attrs": {
+          "readonly": "readonly",
+          "rows": "2",
+          "tabindex": "-1"
+        }
+      },
+      {
+        "name": "chef_name",
+        "type": "text",
+        "label": "First name",
+        "step": "chef",
+        "width": "half",
+        "attrs": {
+          "readonly": "readonly"
+        }
+      },
+      {
+        "name": "chef_email",
+        "type": "email",
+        "label": "Email",
+        "step": "chef",
+        "width": "half",
+        "attrs": {
+          "readonly": "readonly"
+        }
+      },
+      {
+        "name": "event_date",
+        "type": "date",
+        "label": "Event date",
+        "step": "chef",
+        "required": true,
+        "width": "half"
+      },
+      {
+        "name": "service_mode",
+        "type": "select",
+        "label": "Mode",
+        "step": "chef",
+        "required": true,
+        "width": "half",
+        "options": [
+          {
+            "value": "home",
+            "label": "A casa"
+          },
+          {
+            "value": "catering",
+            "label": "Catering"
+          },
+          {
+            "value": "class",
+            "label": "Corso di cucina"
+          }
+        ]
+      },
+      {
+        "name": "recipes",
+        "type": "tags",
+        "label": "Recipes",
+        "placeholder": "Search (e.g. pizza, pasta)…",
+        "help": "Search via GET /recipes/search?q=",
+        "step": "menu",
+        "required": true,
+        "width": "full",
+        "data_source": "dummyjson-recipes-search",
+        "data_source_mode": "search",
+        "meta_paths": {
+          "difficulty": "difficulty",
+          "cuisine": "cuisine",
+          "prepTimeMinutes": "prepTimeMinutes",
+          "cookTimeMinutes": "cookTimeMinutes",
+          "servings": "servings",
+          "caloriesPerServing": "caloriesPerServing",
+          "rating": "rating"
+        },
+        "verify_label": ""
+      },
+      {
+        "name": "recipes_hint",
+        "type": "textarea",
+        "label": "Hint",
+        "step": "menu",
+        "width": "full",
+        "ui": "info",
+        "default": "Select at least one recipe. Hard difficulty blocks submit until you confirm in the Service step.",
+        "attrs": {
+          "readonly": "readonly",
+          "rows": "2",
+          "tabindex": "-1"
+        }
+      },
+      {
+        "name": "browse_more",
+        "type": "checkbox",
+        "label": "Also add from the full list (without search)",
+        "step": "menu",
+        "width": "full"
+      },
+      {
+        "name": "extra_recipes",
+        "type": "tags",
+        "label": "More recipes (list)",
+        "placeholder": "Browse…",
+        "step": "menu",
+        "width": "full",
+        "data_source": "dummyjson-recipes",
+        "data_source_mode": "search",
+        "meta_paths": {
+          "difficulty": "difficulty",
+          "cuisine": "cuisine",
+          "servings": "servings"
+        },
+        "verify_label": "",
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            {
+              "field": "browse_more",
+              "operator": "is_true",
+              "value": null
+            }
+          ]
+        }
+      },
+      {
+        "name": "guests",
+        "type": "number",
+        "label": "Guest count",
+        "step": "service",
+        "required": true,
+        "width": "third",
+        "default": "4"
+      },
+      {
+        "name": "dietary",
+        "type": "select",
+        "label": "Diet",
+        "step": "service",
+        "width": "third",
+        "options": [
+          {
+            "value": "none",
+            "label": "None"
+          },
+          {
+            "value": "vegetarian",
+            "label": "Vegetarian"
+          },
+          {
+            "value": "vegan",
+            "label": "Vegan"
+          },
+          {
+            "value": "gluten_free",
+            "label": "Senza glutine"
+          }
+        ]
+      },
+      {
+        "name": "budget_per_guest",
+        "type": "number",
+        "label": "Budget per guest (€)",
+        "step": "service",
+        "width": "third"
+      },
+      {
+        "name": "catering_address",
+        "type": "textarea",
+        "label": "Catering address",
+        "step": "service",
+        "required": true,
+        "width": "full",
+        "attrs": {
+          "rows": "2"
+        },
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            {
+              "field": "service_mode",
+              "operator": "eq",
+              "value": "catering"
+            }
+          ]
+        }
+      },
+      {
+        "name": "catering_setup_time",
+        "type": "datetime",
+        "label": "Setup time",
+        "step": "service",
+        "width": "half",
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            {
+              "field": "service_mode",
+              "operator": "eq",
+              "value": "catering"
+            }
+          ]
+        }
+      },
+      {
+        "name": "class_topic",
+        "type": "text",
+        "label": "Class topic",
+        "step": "service",
+        "required": true,
+        "width": "full",
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            {
+              "field": "service_mode",
+              "operator": "eq",
+              "value": "class"
+            }
+          ]
+        }
+      },
+      {
+        "name": "large_party",
+        "type": "checkbox",
+        "label": "More than 12 guests — logistics plan needed",
+        "step": "service",
+        "width": "full",
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            {
+              "field": "guests",
+              "operator": "gte",
+              "value": "13"
+            }
+          ]
+        }
+      },
+      {
+        "name": "logistics_plan",
+        "type": "textarea",
+        "label": "Logistics plan",
+        "step": "service",
+        "required": true,
+        "width": "full",
+        "attrs": {
+          "rows": "3"
+        },
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            {
+              "field": "large_party",
+              "operator": "is_true",
+              "value": null
+            }
+          ]
+        }
+      },
+      {
+        "name": "ack_hard_recipes",
+        "type": "checkbox",
+        "label": "I confirm Hard recipes (adequate time/skill)",
+        "help": "Required if any selected recipe has difficulty=Hard.",
+        "step": "service",
+        "width": "full"
+      },
+      {
+        "name": "ack_hard_note",
+        "type": "textarea",
+        "label": "Notes on Hard recipes",
+        "step": "service",
+        "required": true,
+        "width": "full",
+        "attrs": {
+          "rows": "2"
+        },
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            {
+              "field": "ack_hard_recipes",
+              "operator": "is_true",
+              "value": null
+            }
+          ]
+        }
+      },
+      {
+        "name": "menu_status",
+        "type": "hidden",
+        "label": "Mock HTTP menu status",
+        "step": "service",
+        "default": "Menu_OK"
+      }
+    ],
+    "checks": [
+      {
+        "id": "hard_recipes_ack",
+        "label": "No Hard recipe without confirmation",
+        "when": "on_change",
+        "trigger_fields": [
+          "recipes",
+          "extra_recipes",
+          "ack_hard_recipes"
+        ],
+        "logic": "or",
+        "on_fail": "block",
+        "message": "You selected at least one Hard recipe: check the confirmation in the Service step.",
+        "rules": [
+          {
+            "left": "Hard",
+            "operator": "not_in",
+            "right": "{{resolved.recipes.meta.difficulty}}"
+          },
+          {
+            "left": "{{fields.ack_hard_recipes}}",
+            "operator": "is_true",
+            "right": null
+          }
+        ]
+      },
+      {
+        "id": "submit_hard_ack",
+        "label": "Submit — Hard ack",
+        "when": "on_submit",
+        "logic": "or",
+        "on_fail": "block",
+        "message": "Confirmation required for Hard recipes.",
+        "rules": [
+          {
+            "left": "Hard",
+            "operator": "not_in",
+            "right": "{{resolved.recipes.meta.difficulty}}"
+          },
+          {
+            "left": "{{fields.ack_hard_recipes}}",
+            "operator": "is_true",
+            "right": null
+          }
+        ]
+      },
+      {
+        "id": "guests_warn",
+        "label": "Many guests warning",
+        "when": "on_change",
+        "trigger_fields": [
+          "guests"
+        ],
+        "logic": "and",
+        "on_fail": "warn",
+        "message": "With more than 12 guests, consider catering or a logistics plan.",
+        "rules": [
+          {
+            "left": "{{fields.guests}}",
+            "operator": "lte",
+            "right": 12
+          }
+        ]
+      }
+    ]
+  },
+  "category": "Workflow",
+  "icon": "o-beaker"
+}

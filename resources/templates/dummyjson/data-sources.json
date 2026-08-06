@@ -1,0 +1,290 @@
+[
+  {
+    "slug": "dummyjson-http-ok",
+    "name": "DummyJSON — HTTP 200 (mock)",
+    "description": "Mock HTTP response: GET https://dummyjson.com/http/200/{message}. Useful as a smoke-test / status check.",
+    "driver": "http",
+    "enabled": true,
+    "config": {
+      "url": "https://dummyjson.com/http/200/Ready",
+      "method": "GET",
+      "response_path": "",
+      "value_path": "status",
+      "label_path": "message",
+      "meta_paths": {
+        "status": "status",
+        "message": "message"
+      },
+      "local_filter": false,
+      "min_query_length": 0
+    }
+  },
+  {
+    "slug": "dummyjson-product-categories",
+    "name": "DummyJSON — Product categories",
+    "description": "GET /products/categories",
+    "driver": "http",
+    "enabled": true,
+    "config": {
+      "url": "https://dummyjson.com/products/categories",
+      "method": "GET",
+      "response_path": "",
+      "value_path": "slug",
+      "label_path": "name",
+      "meta_paths": {
+        "url": "url"
+      },
+      "local_filter": true,
+      "min_query_length": 0
+    }
+  },
+  {
+    "slug": "dummyjson-products",
+    "name": "DummyJSON — Products (list)",
+    "description": "GET /products?limit=50 — browse + local filter",
+    "driver": "http",
+    "enabled": true,
+    "config": {
+      "url": "https://dummyjson.com/products",
+      "method": "GET",
+      "query": {
+        "limit": 50
+      },
+      "response_path": "products",
+      "value_path": "id",
+      "label_path": "title",
+      "meta_paths": {
+        "title": "title",
+        "price": "price",
+        "brand": "brand",
+        "stock": "stock",
+        "category": "category",
+        "rating": "rating",
+        "availabilityStatus": "availabilityStatus",
+        "thumbnail": "thumbnail",
+        "description": "description"
+      },
+      "local_filter": true,
+      "min_query_length": 0
+    }
+  },
+  {
+    "slug": "dummyjson-products-search",
+    "name": "DummyJSON — Products (search)",
+    "description": "GET /products/search?q=",
+    "driver": "http",
+    "enabled": true,
+    "config": {
+      "url": "https://dummyjson.com/products/search",
+      "method": "GET",
+      "query_param": "q",
+      "query": {
+        "limit": 25
+      },
+      "response_path": "products",
+      "value_path": "id",
+      "label_path": "title",
+      "meta_paths": {
+        "title": "title",
+        "price": "price",
+        "brand": "brand",
+        "stock": "stock",
+        "category": "category",
+        "rating": "rating",
+        "availabilityStatus": "availabilityStatus",
+        "thumbnail": "thumbnail",
+        "description": "description"
+      },
+      "local_filter": true,
+      "min_query_length": 2
+    }
+  },
+  {
+    "slug": "dummyjson-product-by-id",
+    "name": "DummyJSON — Product by ID",
+    "description": "GET /products/{id} — exact verify / lookup",
+    "driver": "http",
+    "enabled": true,
+    "config": {
+      "url": "https://dummyjson.com/products/{{value}}",
+      "method": "GET",
+      "response_path": "",
+      "value_path": "id",
+      "label_path": "title",
+      "meta_paths": {
+        "title": "title",
+        "price": "price",
+        "brand": "brand",
+        "stock": "stock",
+        "category": "category",
+        "rating": "rating",
+        "availabilityStatus": "availabilityStatus",
+        "description": "description"
+      },
+      "local_filter": false,
+      "min_query_length": 0
+    }
+  },
+  {
+    "slug": "dummyjson-users-by-id",
+    "name": "DummyJSON — User by ID",
+    "description": "GET /users/{id} — verify lookup (e.g. id 1…30)",
+    "driver": "http",
+    "enabled": true,
+    "config": {
+      "url": "https://dummyjson.com/users/{{value}}",
+      "method": "GET",
+      "response_path": "",
+      "value_path": "id",
+      "label_path": "email",
+      "meta_paths": {
+        "firstName": "firstName",
+        "lastName": "lastName",
+        "email": "email",
+        "phone": "phone",
+        "age": "age",
+        "gender": "gender",
+        "role": "role",
+        "company_name": "company.name",
+        "company_title": "company.title",
+        "city": "address.city",
+        "image": "image"
+      },
+      "local_filter": false,
+      "min_query_length": 0
+    }
+  },
+  {
+    "slug": "dummyjson-users-search",
+    "name": "DummyJSON — Users (search)",
+    "description": "GET /users/search?q=",
+    "driver": "http",
+    "enabled": true,
+    "config": {
+      "url": "https://dummyjson.com/users/search",
+      "method": "GET",
+      "query_param": "q",
+      "query": {
+        "limit": 25
+      },
+      "response_path": "users",
+      "value_path": "id",
+      "label_path": "email",
+      "meta_paths": {
+        "firstName": "firstName",
+        "lastName": "lastName",
+        "email": "email",
+        "phone": "phone",
+        "role": "role",
+        "company_name": "company.name",
+        "city": "address.city"
+      },
+      "local_filter": true,
+      "min_query_length": 2
+    }
+  },
+  {
+    "slug": "dummyjson-recipes-search",
+    "name": "DummyJSON — Recipes (search)",
+    "description": "GET /recipes/search?q=",
+    "driver": "http",
+    "enabled": true,
+    "config": {
+      "url": "https://dummyjson.com/recipes/search",
+      "method": "GET",
+      "query_param": "q",
+      "query": {
+        "limit": 25
+      },
+      "response_path": "recipes",
+      "value_path": "id",
+      "label_path": "name",
+      "meta_paths": {
+        "difficulty": "difficulty",
+        "cuisine": "cuisine",
+        "prepTimeMinutes": "prepTimeMinutes",
+        "cookTimeMinutes": "cookTimeMinutes",
+        "servings": "servings",
+        "caloriesPerServing": "caloriesPerServing",
+        "rating": "rating",
+        "image": "image"
+      },
+      "local_filter": true,
+      "min_query_length": 2
+    }
+  },
+  {
+    "slug": "dummyjson-recipes",
+    "name": "DummyJSON — Recipes (list)",
+    "description": "GET /recipes?limit=50",
+    "driver": "http",
+    "enabled": true,
+    "config": {
+      "url": "https://dummyjson.com/recipes",
+      "method": "GET",
+      "query": {
+        "limit": 50
+      },
+      "response_path": "recipes",
+      "value_path": "id",
+      "label_path": "name",
+      "meta_paths": {
+        "difficulty": "difficulty",
+        "cuisine": "cuisine",
+        "prepTimeMinutes": "prepTimeMinutes",
+        "cookTimeMinutes": "cookTimeMinutes",
+        "servings": "servings",
+        "caloriesPerServing": "caloriesPerServing",
+        "rating": "rating",
+        "image": "image"
+      },
+      "local_filter": true,
+      "min_query_length": 0
+    }
+  },
+  {
+    "slug": "dummyjson-quotes",
+    "name": "DummyJSON — Quotes",
+    "description": "GET /quotes?limit=30",
+    "driver": "http",
+    "enabled": true,
+    "config": {
+      "url": "https://dummyjson.com/quotes",
+      "method": "GET",
+      "query": {
+        "limit": 30
+      },
+      "response_path": "quotes",
+      "value_path": "id",
+      "label_path": "quote",
+      "meta_paths": {
+        "author": "author"
+      },
+      "local_filter": true,
+      "min_query_length": 0
+    }
+  },
+  {
+    "slug": "dummyjson-todos",
+    "name": "DummyJSON — Todos",
+    "description": "GET /todos?limit=40",
+    "driver": "http",
+    "enabled": true,
+    "config": {
+      "url": "https://dummyjson.com/todos",
+      "method": "GET",
+      "query": {
+        "limit": 40
+      },
+      "response_path": "todos",
+      "value_path": "id",
+      "label_path": "todo",
+      "meta_paths": {
+        "completed": "completed",
+        "userId": "userId"
+      },
+      "local_filter": true,
+      "min_query_length": 0
+    }
+  }
+]

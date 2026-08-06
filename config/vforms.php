@@ -119,6 +119,8 @@ return [
     */
     'analytics' => [
         'enabled' => (bool) env('FORMS_ANALYTICS_ENABLED', true),
+        // Deduplicate view/start for the same browser session (remounts / double script).
+        'session_dedupe_hours' => (int) env('FORMS_ANALYTICS_SESSION_DEDUPE_HOURS', 12),
     ],
 
     /*

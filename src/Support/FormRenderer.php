@@ -53,6 +53,10 @@ final class FormRenderer
         // ships FormTailwind utilities + vforms-theme.css.
         if (! $forEditor) {
             $parts[] = FormChromeCss::styleTag();
+            $customCss = FormChromeCss::sanitizeCustomCss((string) ($settings['custom_css'] ?? ''));
+            if ($customCss !== '') {
+                $parts[] = FormChromeCss::customStyleTag($customCss);
+            }
         }
 
         if ($nestable) {
@@ -143,7 +147,7 @@ final class FormRenderer
                 FormComposableArchitecture::STEPS_STYLE_SIMPLE => ' vforms-form-steps--simple',
                 default => ' vforms-form-steps--progress',
             };
-            $html[] = '<ol class="'.FormTailwind::STEPS.$styleClass.'" data-vforms-form-steps data-vforms-steps-style="'.e($stepsStyle).'">';
+            $html[] = '<ol class="'.FormTailwind::STEPS.$styleClass.'" data-vforms-form-steps data-vforms-steps-style="'.e($stepsStyle).'" style="visibility:hidden">';
             foreach ($steps as $i => $step) {
                 if (! is_array($step) || empty($step['id'])) {
                     continue;
@@ -151,7 +155,7 @@ final class FormRenderer
                 $state = $i === 0 ? 'active' : 'upcoming';
                 $stepClass = $i === 0 ? FormTailwind::STEP_ACTIVE : FormTailwind::STEP;
                 $indexClass = $i === 0 ? FormTailwind::STEP_INDEX_ACTIVE : FormTailwind::STEP_INDEX;
-                $label = e((string) ($step['label'] ?? $step['id']));
+                $label = e(FormStepLabels::forStepper((string) ($step['label'] ?? $step['id'])));
                 $html[] = '<li class="'.$stepClass.'" data-vforms-form-step-label="'.e((string) $step['id']).'" data-vforms-step-active="'.($i === 0 ? '1' : '0').'" data-vforms-step-state="'.$state.'">'
                     .'<span class="'.$indexClass.'" data-vforms-step-index>'.($i + 1).'</span>'
                     .'<span class="vforms-form-step__label">'.$label.'</span>'
@@ -243,39 +247,30 @@ final class FormRenderer
 
         if ($type === 'comparison_list') {
             $empty = e((string) ($field['empty_text'] ?? ''));
-            $colItem = e((string) ($field['column_item'] ?? 'Locale'));
-            $colMeta = e((string) ($field['column_meta'] ?? 'Livello richiesto'));
-            $colResult = e((string) ($field['column_result'] ?? 'Esito'));
-            $extraColumns = [];
-            foreach (is_array($field['extra_columns'] ?? null) ? $field['extra_columns'] : [] as $col) {
-                if (! is_array($col)) {
-                    continue;
-                }
-                $extraLabel = trim((string) ($col['label'] ?? ''));
-                $extraValue = trim((string) ($col['value'] ?? ''));
-                if ($extraLabel === '' || $extraValue === '') {
-                    continue;
-                }
-                $extraColumns[] = ['label' => $extraLabel, 'value' => $extraValue];
-            }
+            $colItem = e((string) ($field['column_item'] ?? 'Item'));
+            $colMeta = e((string) ($field['column_meta'] ?? 'Meta'));
+            $colResult = e((string) ($field['column_result'] ?? 'Result'));
+            $extraColumns = ComparisonExtraColumnResolver::normalizeList(
+                is_array($field['extra_columns'] ?? null) ? $field['extra_columns'] : [],
+            );
             $extraTh = '';
             foreach ($extraColumns as $col) {
-                $extraTh .= '<th class="'.FormTailwind::COMPARISON_TH.'">'.e($col['label']).'</th>';
+                $extraTh .= '<th class="'.FormTailwind::COMPARISON_TH.'">'.e((string) $col['label']).'</th>';
             }
             $config = htmlspecialchars(
                 json_encode([
                     'source_field' => (string) ($field['source_field'] ?? ''),
                     'compare_left' => (string) ($field['compare_left'] ?? ''),
-                    'compare_meta' => (string) ($field['compare_meta'] ?? 'required_level'),
+                    'compare_meta' => (string) ($field['compare_meta'] ?? ''),
                     'operator' => (string) ($field['operator'] ?? 'gte'),
                     'display' => (string) ($field['display'] ?? 'table'),
-                    'column_item' => (string) ($field['column_item'] ?? 'Locale'),
-                    'column_meta' => (string) ($field['column_meta'] ?? 'Livello richiesto'),
-                    'column_result' => (string) ($field['column_result'] ?? 'Esito'),
+                    'column_item' => (string) ($field['column_item'] ?? 'Item'),
+                    'column_meta' => (string) ($field['column_meta'] ?? 'Meta'),
+                    'column_result' => (string) ($field['column_result'] ?? 'Result'),
                     'extra_columns' => $extraColumns,
-                    'result_pass' => (string) ($field['result_pass'] ?? 'può accedere'),
-                    'result_fail' => (string) ($field['result_fail'] ?? 'non può accedere'),
-                    'result_bypass' => (string) ($field['result_bypass'] ?? 'garantito manualmente'),
+                    'result_pass' => (string) ($field['result_pass'] ?? 'OK'),
+                    'result_fail' => (string) ($field['result_fail'] ?? 'Fail'),
+                    'result_bypass' => (string) ($field['result_bypass'] ?? 'Override'),
                     'row_pass' => (string) ($field['row_pass'] ?? ''),
                     'row_fail' => (string) ($field['row_fail'] ?? ''),
                     'row_bypass' => (string) ($field['row_bypass'] ?? ''),
@@ -305,7 +300,7 @@ final class FormRenderer
         }
 
         $control = match ($type) {
-            'textarea' => '<textarea id="'.$id.'" name="'.$safeName.'" rows="'.e((string) (($fieldAttrs['rows'] ?? null) ?: ($isInfoUi ? '2' : '4'))).'" class="'.$controlClass.'" placeholder="'.$placeholder.'"'.$requiredAttr.$attrsHtml.'></textarea>',
+            'textarea' => '<textarea id="'.$id.'" name="'.$safeName.'" rows="'.e((string) (($fieldAttrs['rows'] ?? null) ?: ($isInfoUi ? '1' : '4'))).'" class="'.$controlClass.'" placeholder="'.$placeholder.'"'.$requiredAttr.$attrsHtml.'></textarea>',
             'select' => $this->renderSelect($id, $safeName, $field, $requiredAttr),
             'tags' => $this->renderTags($id, $safeName, $field, $requiredAttr),
             'search' => $this->renderTypeahead($id, $safeName, $field, $placeholder, $requiredAttr),
@@ -370,7 +365,15 @@ final class FormRenderer
             $fillMapAttr = ' data-vforms-fill-map=\''.$fillMapJson.'\'';
         }
 
-        return '<div class="'.$wrapClass.'" data-vforms-field="'.$safeName.'" data-vforms-field-type="'.e($type).'" data-vforms-field-step="'.e((string) ($field['step'] ?? '')).'" data-vforms-data-source="'.e((string) ($field['data_source'] ?? '')).'" data-vforms-data-source-mode="'.e((string) ($field['data_source_mode'] ?? '')).'"'.($isInfoUi ? ' data-vforms-ui="info"' : '').' data-vforms-visibility-mode="'.$visMode.'" data-vforms-visibility=\''.$visJson.'\''.$fillMapAttr.'>'
+        $displayTemplate = trim((string) ($field['display_template'] ?? ''));
+        $displayTemplateAttr = '';
+        if ($displayTemplate !== '') {
+            // Double-encode: plain attr for debug + base64 so {{#if}} survives any HTML/Blade pass.
+            $displayTemplateAttr = ' data-vforms-display-template="'.e($displayTemplate).'"'
+                .' data-vforms-display-template-b64="'.e(base64_encode($displayTemplate)).'"';
+        }
+
+        return '<div class="'.$wrapClass.'" data-vforms-field="'.$safeName.'" data-vforms-field-type="'.e($type).'" data-vforms-field-step="'.e((string) ($field['step'] ?? '')).'" data-vforms-data-source="'.e((string) ($field['data_source'] ?? '')).'" data-vforms-data-source-mode="'.e((string) ($field['data_source_mode'] ?? '')).'"'.($isInfoUi ? ' data-vforms-ui="info"' : '').' data-vforms-visibility-mode="'.$visMode.'" data-vforms-visibility=\''.$visJson.'\''.$fillMapAttr.$displayTemplateAttr.'>'
             .$labelHtml
             .$control
             .$statusHtml

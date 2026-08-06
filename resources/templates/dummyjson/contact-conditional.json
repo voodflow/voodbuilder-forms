@@ -1,0 +1,168 @@
+{
+  "id": "dummyjson-contact-conditional",
+  "complexity": "simple",
+  "category": "Contact",
+  "icon": "o-envelope",
+  "name": "Contact with conditional fields",
+  "description": "Basic contact form: request type reveals hidden fields (company / order number). DummyJSON category + optional quote.",
+  "features": ["visibility", "select-http", "static-options"],
+  "apis": [
+    "https://dummyjson.com/products/categories",
+    "https://dummyjson.com/quotes",
+    "https://dummyjson.com/http/200/Ready"
+  ],
+  "data_source_slugs": [
+    "dummyjson-product-categories",
+    "dummyjson-quotes",
+    "dummyjson-http-ok"
+  ],
+  "form": {
+    "slug": "tpl-dummyjson-contact",
+    "name": "Template — Conditional contact",
+    "description": "Simple sample: visibility by request type + DummyJSON HTTP select.",
+    "settings": {
+      "navigation": "none",
+      "fillable_in_admin": true,
+      "available_in_editor": false,
+      "store_submissions": true,
+      "dispatch_event": true,
+      "icon": "o-envelope",
+      "submit_label": "Send message",
+      "intro_text": "Simple DummyJSON sample: fields appear based on request type.",
+      "success_message": "Message sent (demo template).",
+      "after_submit": "reset"
+    },
+    "steps": [],
+    "fields": [
+      {
+        "name": "full_name",
+        "type": "text",
+        "label": "Full name",
+        "required": true,
+        "width": "half"
+      },
+      {
+        "name": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true,
+        "width": "half"
+      },
+      {
+        "name": "request_type",
+        "type": "select",
+        "label": "Request type",
+        "required": true,
+        "width": "half",
+        "options": [
+          { "value": "info", "label": "Information" },
+          { "value": "reclamo", "label": "Complaint / order" },
+          { "value": "partnership", "label": "Partnership" }
+        ],
+        "help": "Pick a type: extra fields will appear."
+      },
+      {
+        "name": "interest_category",
+        "type": "select",
+        "label": "Interest category",
+        "width": "half",
+        "data_source": "dummyjson-product-categories",
+        "data_source_mode": "options",
+        "help": "List from DummyJSON /products/categories"
+      },
+      {
+        "name": "company_name",
+        "type": "text",
+        "label": "Company",
+        "required": true,
+        "width": "half",
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            { "field": "request_type", "operator": "eq", "value": "partnership" }
+          ]
+        }
+      },
+      {
+        "name": "company_website",
+        "type": "url",
+        "label": "Website",
+        "width": "half",
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            { "field": "request_type", "operator": "eq", "value": "partnership" }
+          ]
+        }
+      },
+      {
+        "name": "order_id",
+        "type": "text",
+        "label": "Order number",
+        "required": true,
+        "width": "half",
+        "placeholder": "e.g. ORD-12345",
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            { "field": "request_type", "operator": "eq", "value": "reclamo" }
+          ]
+        }
+      },
+      {
+        "name": "order_date",
+        "type": "date",
+        "label": "Order date",
+        "width": "half",
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            { "field": "request_type", "operator": "eq", "value": "reclamo" }
+          ]
+        }
+      },
+      {
+        "name": "message",
+        "type": "textarea",
+        "label": "Message",
+        "required": true,
+        "width": "full",
+        "attrs": { "rows": "4" }
+      },
+      {
+        "name": "include_quote",
+        "type": "checkbox",
+        "label": "Add a motivational quote",
+        "width": "full",
+        "help": "When checked, the DummyJSON quotes select appears."
+      },
+      {
+        "name": "quote_id",
+        "type": "select",
+        "label": "Quote",
+        "width": "full",
+        "data_source": "dummyjson-quotes",
+        "data_source_mode": "options",
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            { "field": "include_quote", "operator": "is_true", "value": null }
+          ]
+        }
+      },
+      {
+        "name": "api_status",
+        "type": "hidden",
+        "label": "API status (mock HTTP 200)",
+        "default": "200",
+        "help": "Filled by the https://dummyjson.com/http/200 mock — placeholder for future templates."
+      }
+    ],
+    "checks": []
+  }
+}

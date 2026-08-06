@@ -63,7 +63,7 @@ final class ComparisonListEngineTest extends TestCase
             'compare_left' => '{{resolved.student_matricola.meta.training_level}}',
             'compare_meta' => 'required_level',
             'operator' => 'gte',
-            'bypass_fields' => ['continue_anyway'],
+            'bypass_fields' => ['continue_anyway_labs'],
             'result_pass' => 'può accedere',
             'result_fail' => 'non può accedere',
             'result_bypass' => 'garantito manualmente',
@@ -72,7 +72,7 @@ final class ComparisonListEngineTest extends TestCase
             'row_bypass' => '{{item.label}} — garantito manualmente',
         ];
 
-        $rows = $engine->rows($field, ['continue_anyway' => true], [
+        $rows = $engine->rows($field, ['continue_anyway_labs' => true], [
             'student_matricola' => [
                 'value' => 'S1',
                 'meta' => ['training_level' => 1],
@@ -89,6 +89,43 @@ final class ComparisonListEngineTest extends TestCase
         $this->assertSame('bypass', $rows[0]['status']);
         $this->assertTrue($rows[0]['passed']);
         $this->assertSame('Lab alto — garantito manualmente', $rows[0]['text']);
+    }
+
+    public function test_student_training_bypass_does_not_override_lab_level_fail(): void
+    {
+        $engine = new ComparisonListEngine;
+        $field = [
+            'name' => 'labs_student_access',
+            'type' => 'comparison_list',
+            'source_field' => 'labs',
+            'compare_left' => '{{resolved.student_matricola.meta.training_level}}',
+            'compare_meta' => 'required_level',
+            'operator' => 'gte',
+            // Only Locali-step checkbox — student continue_anyway is for expiry gates.
+            'bypass_fields' => ['continue_anyway_labs'],
+            'row_pass' => 'ok',
+            'row_fail' => 'fail',
+            'row_bypass' => 'bypass',
+        ];
+
+        $rows = $engine->rows($field, [
+            'continue_anyway' => true,
+            'continue_anyway_labs' => false,
+        ], [
+            'student_matricola' => [
+                'meta' => ['training_level' => 4],
+            ],
+            'labs' => [
+                'items' => [
+                    ['value' => 'L7', 'label' => 'Staminali', 'meta' => ['required_level' => 7]],
+                ],
+            ],
+        ]);
+
+        $this->assertCount(1, $rows);
+        $this->assertFalse($rows[0]['bypass']);
+        $this->assertSame('fail', $rows[0]['status']);
+        $this->assertSame('fail', $rows[0]['text']);
     }
 
     public function test_empty_items_returns_no_rows(): void

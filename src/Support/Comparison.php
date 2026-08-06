@@ -158,10 +158,12 @@ final class Comparison
             'gte' => self::toFloat($left) >= self::toFloat($right),
             'lt' => self::toFloat($left) < self::toFloat($right),
             'lte' => self::toFloat($left) <= self::toFloat($right),
-            'contains' => str_contains(mb_strtolower((string) $left), mb_strtolower((string) $right)),
-            'not_contains' => ! str_contains(mb_strtolower((string) $left), mb_strtolower((string) $right)),
-            'starts_with' => str_starts_with(mb_strtolower((string) $left), mb_strtolower((string) $right)),
-            'ends_with' => str_ends_with(mb_strtolower((string) $left), mb_strtolower((string) $right)),
+            'contains' => self::stringContains((string) $left, (string) $right),
+            'not_contains' => ! self::stringContains((string) $left, (string) $right),
+            'starts_with' => self::stringNeedle((string) $right) !== ''
+                && str_starts_with(mb_strtolower((string) $left), mb_strtolower((string) $right)),
+            'ends_with' => self::stringNeedle((string) $right) !== ''
+                && str_ends_with(mb_strtolower((string) $left), mb_strtolower((string) $right)),
             'in' => in_array($left, self::toList($right), false),
             'not_in' => ! in_array($left, self::toList($right), false),
             'is_null' => $left === null,
@@ -218,6 +220,24 @@ final class Comparison
         }
 
         return (string) $left === (string) $right;
+    }
+
+    /**
+     * Empty needle must not match (PHP str_contains('', '') / haystack contains '' is true).
+     */
+    private static function stringNeedle(string $right): string
+    {
+        return mb_strtolower(trim($right));
+    }
+
+    private static function stringContains(string $left, string $right): bool
+    {
+        $needle = self::stringNeedle($right);
+        if ($needle === '') {
+            return false;
+        }
+
+        return str_contains(mb_strtolower($left), $needle);
     }
 
     private static function toFloat(mixed $value): float

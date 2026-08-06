@@ -76,7 +76,7 @@ final class FormChecksEditorSchema
                                     ->label(FormsLang::get('fields.trigger_fields', 'Trigger fields'))
                                     ->helperText(FormsLang::get(
                                         'fields.trigger_fields_help',
-                                        'Only when “When” is On field change: list the fields whose edits re-run this check (e.g. matricola + Continua comunque). Leave empty to run on every field change.',
+                                        'Only when “When” is On field change: list the fields whose edits re-run this check (e.g. email + Continue anyway). Leave empty to run on every field change.',
                                     ))
                                     ->multiple()
                                     ->searchable()

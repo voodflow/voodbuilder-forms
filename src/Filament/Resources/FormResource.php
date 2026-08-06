@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Voodflow\Vforms\Filament\Resources;
 
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DateTimePicker;
@@ -16,6 +17,7 @@ use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\ToggleButtons;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Grid;
@@ -26,12 +28,19 @@ use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Unique;
 use Voodflow\Vforms\Enums\CheckTrigger;
+use Voodflow\Vforms\Filament\Actions\CreateFormTranslationAction;
+use Voodflow\Vforms\Filament\Actions\DeleteFormTranslationsAction;
+use Voodflow\Vforms\Filament\Columns\TranslationLocaleColumn;
+use Voodflow\Vforms\Filament\Concerns\ConfiguresTranslatableLocaleField;
+use Voodflow\Vforms\Filament\Concerns\ListsCanonicalTranslationGroups;
 use Voodflow\Vforms\Filament\Resources\FormResource\Pages\CreateForm;
 use Voodflow\Vforms\Filament\Resources\FormResource\Pages\EditForm;
 use Voodflow\Vforms\Filament\Resources\FormResource\Pages\FillForm;
@@ -51,17 +60,26 @@ use Voodflow\Vforms\Support\FormAvailability;
 use Voodflow\Vforms\Support\FormBuilderComposition;
 use Voodflow\Vforms\Support\FormBuilderPreview;
 use Voodflow\Vforms\Support\FormComposableArchitecture;
+use Voodflow\Vforms\Support\FormPublicLocale;
 use Voodflow\Vforms\Support\FormPublicUrls;
 use Voodflow\Vforms\Support\FormSchemaDefaults;
+use Voodflow\Vforms\Support\FormIcons;
 use Voodflow\Vforms\Support\FormsLang;
 use Voodflow\Vforms\Support\FormsNavigation;
 use Voodflow\Vforms\Support\FormStudioOverview;
+use Voodflow\Vforms\Support\FormTranslation;
+use Voodflow\Vforms\Support\Templates\FormTemplateCatalog;
 use Voodflow\Vforms\Support\VoodbuilderIntegration;
 use Voodflow\Vforms\Support\VoodflowIntegration;
 
 class FormResource extends Resource
 {
+    use ConfiguresTranslatableLocaleField;
+    use ListsCanonicalTranslationGroups;
+
     protected static ?string $model = Form::class;
+
+    protected static ?string $recordTitleAttribute = 'name';
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-clipboard-document-list';
 
@@ -94,6 +112,60 @@ class FormResource extends Resource
         return $schema
             ->columns(1)
             ->components([
+                Section::make(FormsLang::get('templates.choose', 'Choose a template'))
+                    ->description(FormsLang::get(
+                        'templates.choose_help',
+                        'Start blank or pick a DummyJSON sample — icon, category, and field count help you scan options quickly.',
+                    ))
+                    ->icon(Heroicon::OutlinedSparkles)
+                    ->visibleOn('create')
+                    ->collapsed(false)
+                    ->schema([
+                        Grid::make(12)->schema([
+                            TextInput::make('_template_search')
+                                ->label(FormsLang::get('templates.search', 'Search templates'))
+                                ->placeholder(FormsLang::get('templates.search_placeholder', 'Name, category, description…'))
+                                ->dehydrated(false)
+                                ->live(debounce: 300)
+                                ->columnSpan(6),
+                            ToggleButtons::make('_template_category')
+                                ->label(FormsLang::get('templates.category', 'Category'))
+                                ->options(function (): array {
+                                    $opts = ['' => FormsLang::get('templates.category_all', 'All')];
+                                    foreach (FormTemplateCatalog::categories() as $cat) {
+                                        $opts[$cat] = $cat;
+                                    }
+
+                                    return $opts;
+                                })
+                                ->default('')
+                                ->inline()
+                                ->dehydrated(false)
+                                ->live()
+                                ->columnSpan(6),
+                            Select::make('_template_id')
+                                ->label(FormsLang::get('templates.template', 'Template'))
+                                ->options(fn (Get $get): array => FormTemplateCatalog::selectOptionsHtml(
+                                    'dummyjson',
+                                    filled($get('_template_category')) ? (string) $get('_template_category') : null,
+                                    filled($get('_template_search')) ? (string) $get('_template_search') : null,
+                                ))
+                                ->allowHtml()
+                                ->searchable()
+                                ->native(false)
+                                ->dehydrated(false)
+                                ->live()
+                                ->afterStateUpdated(function (?string $state, Set $set): void {
+                                    self::applyTemplateToFormState($state, $set);
+                                })
+                                ->helperText(FormsLang::get(
+                                    'templates.template_help',
+                                    'Selecting a template fills name, slug, description, icon, and builder fields. You can still edit everything after.',
+                                ))
+                                ->columnSpanFull(),
+                        ]),
+                    ])
+                    ->columnSpanFull(),
                 Tabs::make('form_builder')
                     ->persistTabInQueryString('form-tab')
                     ->columnSpanFull()
@@ -124,54 +196,138 @@ class FormResource extends Resource
                             ->icon('heroicon-o-adjustments-horizontal')
                             ->schema([
                                 Grid::make(12)->schema([
-                                    TextInput::make('name')
-                                        ->label(__('vforms::forms.fields.name'))
-                                        ->required()
-                                        ->maxLength(120)
-                                        ->live(onBlur: true)
-                                        ->afterStateUpdated(function (?string $state, callable $set, ?string $old, ?string $operation): void {
-                                            if ($operation === 'create') {
-                                                $set('slug', Str::slug((string) $state));
-                                            }
-                                        })
-                                        ->columnSpan(5),
-                                    TextInput::make('slug')
-                                        ->label(__('vforms::forms.fields.slug'))
-                                        ->required()
-                                        ->maxLength(120)
-                                        ->unique(ignoreRecord: true)
-                                        ->columnSpan(4),
-                                    Toggle::make('enabled')
-                                        ->label(__('vforms::forms.fields.enabled'))
-                                        ->helperText(FormsLang::get('fields.enabled_help', 'Accepts submissions'))
-                                        ->default(true)
-                                        ->inline(false)
-                                        ->columnSpan(3),
-                                    Textarea::make('description')
-                                        ->label(__('vforms::forms.fields.description'))
-                                        ->rows(2)
-                                        ->columnSpan(VoodflowIntegration::enabled() ? 8 : 12),
-                                    TextInput::make('workflow_id')
-                                        ->label(__('vforms::forms.fields.workflow_id'))
-                                        ->helperText(__('vforms::forms.fields.workflow_id_help'))
-                                        ->visible(fn (): bool => VoodflowIntegration::enabled())
-                                        ->columnSpan(4),
-                                    Toggle::make('schema.settings.available_in_editor')
-                                        ->label(fn (): string => VoodbuilderIntegration::enabled()
-                                            ? FormsLang::get('fields.available_in_editor', 'Available in page editor / front')
-                                            : FormsLang::get('fields.available_on_front', 'Available on public front'))
-                                        ->helperText(fn (): string => VoodbuilderIntegration::enabled()
-                                            ? FormsLang::get('fields.available_in_editor_help', 'Off = backend only')
-                                            : FormsLang::get('fields.available_on_front_help', 'Off = admin only'))
-                                        ->default(true)
-                                        ->inline(false)
-                                        ->columnSpan(6),
-                                    Toggle::make('schema.settings.fillable_in_admin')
-                                        ->label(FormsLang::get('fields.fillable_in_admin', 'Fillable in admin'))
-                                        ->helperText(FormsLang::get('fields.fillable_in_admin_help', 'Staff can fill from Fill forms'))
-                                        ->default(false)
-                                        ->inline(false)
-                                        ->columnSpan(6),
+                                    Section::make(FormsLang::get('sections.identity', 'Identity'))
+                                        ->schema([
+                                            Grid::make(12)->schema([
+                                                TextInput::make('name')
+                                                    ->label(__('vforms::forms.fields.name'))
+                                                    ->required()
+                                                    ->maxLength(120)
+                                                    ->live(onBlur: true)
+                                                    ->afterStateUpdated(function (?string $state, callable $set, ?string $old, ?string $operation): void {
+                                                        if ($operation === 'create') {
+                                                            $set('slug', Str::slug((string) $state));
+                                                        }
+                                                    })
+                                                    ->columnSpan(['default' => 12, 'lg' => 8]),
+                                                TextInput::make('slug')
+                                                    ->label(__('vforms::forms.fields.slug'))
+                                                    ->required()
+                                                    ->maxLength(120)
+                                                    ->unique(
+                                                        ignoreRecord: true,
+                                                        modifyRuleUsing: fn (Unique $rule, Get $get): Unique => $rule->where(
+                                                            'locale',
+                                                            $get('locale') ?? FormPublicLocale::default(),
+                                                        ),
+                                                    )
+                                                    ->columnSpan(['default' => 12, 'lg' => 4]),
+                                                Textarea::make('description')
+                                                    ->label(__('vforms::forms.fields.description'))
+                                                    ->rows(2)
+                                                    ->columnSpanFull(),
+                                            ]),
+                                        ])
+                                        ->columnSpan(['default' => 12, 'lg' => 8]),
+                                    Section::make(FormsLang::get('sections.status', 'Status'))
+                                        ->schema([
+                                            Grid::make(12)->schema([
+                                                Toggle::make('enabled')
+                                                    ->label(__('vforms::forms.fields.enabled'))
+                                                    ->helperText(FormsLang::get('fields.enabled_help', 'Accepts submissions'))
+                                                    ->default(true)
+                                                    ->inline(false)
+                                                    ->columnSpan(['default' => 12, 'md' => 4]),
+                                                Toggle::make('schema.settings.available_in_editor')
+                                                    ->label(fn (): string => VoodbuilderIntegration::enabled()
+                                                        ? FormsLang::get('fields.available_in_editor', 'Available in page editor / front')
+                                                        : FormsLang::get('fields.available_on_front', 'Available on public front'))
+                                                    ->helperText(fn (): string => VoodbuilderIntegration::enabled()
+                                                        ? FormsLang::get('fields.available_in_editor_help', 'Off = backend only')
+                                                        : FormsLang::get('fields.available_on_front_help', 'Off = admin only'))
+                                                    ->default(true)
+                                                    ->inline(false)
+                                                    ->columnSpan(['default' => 12, 'md' => 4]),
+                                                Toggle::make('schema.settings.fillable_in_admin')
+                                                    ->label(FormsLang::get('fields.fillable_in_admin', 'Fillable in admin'))
+                                                    ->helperText(FormsLang::get('fields.fillable_in_admin_help', 'Staff can fill from Fill forms'))
+                                                    ->default(false)
+                                                    ->inline(false)
+                                                    ->columnSpan(['default' => 12, 'md' => 4]),
+                                            ]),
+                                        ])
+                                        ->columnSpan(['default' => 12, 'lg' => 4]),
+                                    Section::make(FormsLang::get('sections.locale', 'Locale'))
+                                        ->visible(fn (): bool => FormTranslation::localizationEnabled())
+                                        ->schema([
+                                            Grid::make(12)->schema([
+                                                static::translatableLocaleSelect(
+                                                    Select::make('locale')
+                                                        ->label(FormsLang::get('fields.language', 'Language'))
+                                                        ->options(fn (): array => FormPublicLocale::options())
+                                                        ->default(fn (): string => FormPublicLocale::default())
+                                                        ->required()
+                                                        ->native(false),
+                                                    Form::class,
+                                                    static::class,
+                                                )->columnSpan(['default' => 12, 'lg' => 4]),
+                                                Placeholder::make('translation_links')
+                                                    ->label(FormsLang::get('fields.translations', 'Translations'))
+                                                    ->content(function (?Form $record): HtmlString|string {
+                                                        if ($record === null || blank($record->translation_group_id)) {
+                                                            return FormsLang::get('translation.none_yet', 'No linked translations yet.');
+                                                        }
+
+                                                        $siblings = Form::query()
+                                                            ->where('translation_group_id', $record->translation_group_id)
+                                                            ->whereKeyNot($record->getKey())
+                                                            ->orderBy('locale')
+                                                            ->get();
+
+                                                        if ($siblings->isEmpty()) {
+                                                            return FormsLang::get('translation.none_yet', 'No linked translations yet.');
+                                                        }
+
+                                                        $links = $siblings
+                                                            ->map(function (Form $form): string {
+                                                                $label = FormPublicLocale::options()[$form->locale] ?? $form->locale;
+                                                                $url = static::getUrl('edit', ['record' => $form]);
+
+                                                                return '<a href="'.e($url).'" class="inline-flex items-center rounded-md bg-primary-50 px-2 py-1 text-xs font-medium text-primary-700 ring-1 ring-inset ring-primary-600/10 hover:bg-primary-100 dark:bg-primary-400/10 dark:text-primary-400 dark:ring-primary-400/30 dark:hover:bg-primary-400/20">'.e($label).'</a>';
+                                                            })
+                                                            ->implode(' ');
+
+                                                        return new HtmlString(
+                                                            '<div class="flex flex-wrap items-center gap-1.5">'.$links.'</div>'
+                                                        );
+                                                    })
+                                                    ->visibleOn('edit')
+                                                    ->columnSpan(['default' => 12, 'lg' => 8]),
+                                            ]),
+                                        ])
+                                        ->columnSpan(['default' => 12, 'lg' => 6]),
+                                    Section::make(FormsLang::get('sections.presentation', 'Presentation'))
+                                        ->schema([
+                                            Grid::make(12)->schema([
+                                                Select::make('schema.settings.icon')
+                                                    ->label(FormsLang::get('fields.icon', 'Icon'))
+                                                    ->options(fn (): array => FormIcons::formIconSelectOptions())
+                                                    ->allowHtml()
+                                                    ->searchable()
+                                                    ->native(false)
+                                                    ->default(FormIcons::DEFAULT_FORM)
+                                                    ->helperText(FormsLang::get('fields.icon_help', 'Shown in the forms list and template cards'))
+                                                    ->columnSpan(['default' => 12, 'lg' => VoodflowIntegration::enabled() ? 8 : 12]),
+                                                TextInput::make('workflow_id')
+                                                    ->label(__('vforms::forms.fields.workflow_id'))
+                                                    ->helperText(__('vforms::forms.fields.workflow_id_help'))
+                                                    ->visible(fn (): bool => VoodflowIntegration::enabled())
+                                                    ->columnSpan(['default' => 12, 'lg' => 4]),
+                                            ]),
+                                        ])
+                                        ->columnSpan(fn (): array => FormTranslation::localizationEnabled()
+                                            ? ['default' => 12, 'lg' => 6]
+                                            : ['default' => 12, 'lg' => 12]),
                                 ]),
                             ]),
                         Tab::make(FormsLang::get('tabs.builder', 'Builder'))
@@ -208,7 +364,10 @@ class FormResource extends Resource
                                                 ->default(FormComposableArchitecture::STEPS_STYLE_PROGRESS)
                                                 ->live()
                                                 ->native(false)
-                                                ->helperText(FormsLang::get('fields.steps_style_help', 'Visual style for the wizard stepper'))
+                                                ->helperText(FormsLang::get(
+                                                    'fields.steps_style_help',
+                                                    'Progress = filled discs + checkmarks; Circles = hollow rings; Simple = compact row. Fine-tune with Custom CSS in Settings.',
+                                                ))
                                                 ->visible(fn (Get $get): bool => (string) $get('schema.settings.navigation') === FormComposableArchitecture::NAV_STEPS)
                                                 ->afterStateUpdated(self::refreshBuilderPreview(...))
                                                 ->columnSpanFull(),
@@ -237,6 +396,10 @@ class FormResource extends Resource
                                                             ->label(FormsLang::get('builder.section_label', 'Section label'))
                                                             ->required()
                                                             ->maxLength(120)
+                                                            ->helperText(FormsLang::get(
+                                                                'builder.section_label_help',
+                                                                'Name only (e.g. Studente). The stepper shows 1/2/3 automatically.',
+                                                            ))
                                                             ->live(onBlur: true)
                                                             ->afterStateUpdated(function (?string $state, Set $set, Get $get): void {
                                                                 if (blank($get('id'))) {
@@ -262,9 +425,7 @@ class FormResource extends Resource
                                                             ->live(onBlur: true)
                                                             ->partiallyRenderAfterActionsCalled()
                                                             ->afterStateUpdated(self::refreshBuilderPreview(...))
-                                                            ->itemLabel(fn (array $state): ?string => filled($state['label'] ?? null)
-                                                                ? (string) $state['label'].(filled($state['type'] ?? null) ? ' · '.$state['type'] : '')
-                                                                : ($state['name'] ?? null))
+                                                            ->itemLabel(fn (array $state): ?HtmlString => FormIcons::fieldCollapsedItemLabel($state))
                                                             ->schema(FormFieldEditorSchema::components(nestedInSection: true))
                                                             ->addActionLabel(FormsLang::get('actions.add_field', 'Add field'))
                                                             ->columnSpanFull(),
@@ -292,9 +453,7 @@ class FormResource extends Resource
                                                 ->reorderable()
                                                 ->dehydrated(fn (Get $get): bool => (string) $get('schema.settings.navigation') === FormComposableArchitecture::NAV_NONE
                                                     || blank($get('schema.settings.navigation')))
-                                                ->itemLabel(fn (array $state): ?string => filled($state['label'] ?? null)
-                                                    ? (string) $state['label'].(filled($state['type'] ?? null) ? ' · '.$state['type'] : '')
-                                                    : ($state['name'] ?? null))
+                                                ->itemLabel(fn (array $state): ?HtmlString => FormIcons::fieldCollapsedItemLabel($state))
                                                 ->schema(FormFieldEditorSchema::components())
                                                 ->addActionLabel(FormsLang::get('actions.add_field', 'Add field'))
                                                 ->visible(fn (Get $get): bool => (string) $get('schema.settings.navigation') === FormComposableArchitecture::NAV_NONE
@@ -599,6 +758,14 @@ class FormResource extends Resource
                                             ->native(false)
                                             ->helperText(FormsLang::get('fields.after_submit_help', 'Reset or lock after submit'))
                                             ->columnSpan(3),
+                                        Textarea::make('schema.settings.custom_css')
+                                            ->label(FormsLang::get('fields.custom_css', 'Custom CSS'))
+                                            ->helperText(FormsLang::get(
+                                                'fields.custom_css_help',
+                                                'Optional. Injected after form chrome. Hooks: .vforms-form, .vforms-form-steps--progress|circles|simple, .vforms-form-step__index',
+                                            ))
+                                            ->rows(6)
+                                            ->columnSpanFull(),
                                     ]),
                                 Fieldset::make(FormsLang::get('sections.settings_copy', 'Copy & messages'))
                                     ->columns(12)
@@ -643,8 +810,15 @@ class FormResource extends Resource
     {
         return $table
             ->columns([
+                IconColumn::make('schema.settings.icon')
+                    ->label(FormsLang::get('fields.icon_short', 'Icon'))
+                    ->icon(fn (Form $record): Heroicon => FormIcons::resolve(
+                        is_string($record->settings()['icon'] ?? null) ? (string) $record->settings()['icon'] : null,
+                    ) ?? Heroicon::OutlinedClipboardDocumentList)
+                    ->color('gray'),
                 TextColumn::make('name')->searchable()->sortable(),
                 TextColumn::make('slug')->searchable()->copyable(),
+                TranslationLocaleColumn::make(static::class),
                 IconColumn::make('enabled')->boolean(),
                 IconColumn::make('schema.settings.available_in_editor')
                     ->label(FormsLang::get('fields.available_in_editor_short', 'Editor'))
@@ -654,39 +828,61 @@ class FormResource extends Resource
                     ->label(FormsLang::get('fields.fillable_in_admin_short', 'Admin fill'))
                     ->boolean()
                     ->getStateUsing(fn (Form $record): bool => $record->fillableInAdmin()),
-                TextColumn::make('submissions_count')->counts('submissions')->label('Submissions'),
+                TextColumn::make('submissions_count')
+                    ->label(FormsLang::get('fields.submissions_count', 'Submissions'))
+                    ->state(fn (Form $record): int => FormAvailability::passedSubmissionCount($record))
+                    ->description(function (Form $record): ?string {
+                        $locales = $record->otherTranslationLocaleCodes();
+                        if ($locales === []) {
+                            return null;
+                        }
+
+                        return implode(' · ', $record->translationLocaleCodes());
+                    })
+                    ->sortable(false),
                 TextColumn::make('updated_at')->dateTime()->sortable(),
             ])
             ->recordActions([
-                EditAction::make(),
-                Action::make('fill')
-                    ->label(FormsLang::get('fill.open', 'Fill'))
-                    ->icon('heroicon-o-pencil-square')
-                    ->url(fn (Form $record): string => FillForm::getUrl(['record' => $record]))
-                    ->visible(fn (Form $record): bool => $record->fillableInAdmin()),
-                DeleteAction::make()
-                    ->before(function (Form $record, DeleteAction $action): void {
-                        $assert = FormAccessControl::assertCanDeleteForm($record);
-                        if (! $assert['ok']) {
-                            $action->failureNotificationTitle($assert['message']);
-                            $action->cancel();
-                        }
-                    })
-                    ->using(function (Form $record): void {
-                        $policy = FormAccessControl::onDeletePolicy($record);
-                        if ($policy === FormAccessControl::ON_DELETE_SOFT_KEEP) {
-                            $record->delete();
+                ActionGroup::make([
+                    EditAction::make(),
+                    Action::make('fill')
+                        ->label(FormsLang::get('fill.open', 'Fill'))
+                        ->icon('heroicon-o-pencil-square')
+                        ->url(fn (Form $record): string => FillForm::getUrl(['record' => $record]))
+                        ->visible(fn (Form $record): bool => $record->fillableInAdmin()),
+                    CreateFormTranslationAction::make(),
+                    DeleteFormTranslationsAction::make(fromTable: true),
+                    DeleteAction::make()
+                        ->before(function (Form $record, DeleteAction $action): void {
+                            $assert = FormAccessControl::assertCanDeleteForm($record);
+                            if (! $assert['ok']) {
+                                $action->failureNotificationTitle($assert['message']);
+                                $action->cancel();
+                            }
+                        })
+                        ->using(function (Form $record): void {
+                            $policy = FormAccessControl::onDeletePolicy($record);
+                            if ($policy === FormAccessControl::ON_DELETE_SOFT_KEEP) {
+                                $record->delete();
 
-                            return;
-                        }
-                        if ($policy === FormAccessControl::ON_DELETE_CASCADE) {
-                            $record->submissions()->delete();
+                                return;
+                            }
+                            if ($policy === FormAccessControl::ON_DELETE_CASCADE) {
+                                $record->submissions()->delete();
+                                $record->forceDelete();
+
+                                return;
+                            }
                             $record->forceDelete();
-
-                            return;
-                        }
-                        $record->forceDelete();
-                    }),
+                        }),
+                ])
+                    ->icon('heroicon-m-ellipsis-vertical')
+                    ->iconButton()
+                    ->tooltip(FormsLang::get('actions.actions', 'Actions')),
+            ])
+            ->recordActionsColumnLabel(null)
+            ->filters([
+                static::translationLocaleFilter(),
             ])
             ->defaultSort('name');
     }
@@ -706,6 +902,30 @@ class FormResource extends Resource
             'edit' => EditForm::route('/{record}/edit'),
             'fill' => FillForm::route('/{record}/fill'),
         ];
+    }
+
+    /**
+     * Apply a DummyJSON (or pack) template onto Create Form state.
+     */
+    public static function applyTemplateToFormState(?string $templateId, Set $set): void
+    {
+        if ($templateId === null || $templateId === '') {
+            return;
+        }
+
+        $tpl = FormTemplateCatalog::find($templateId);
+        if ($tpl === null) {
+            return;
+        }
+
+        $expanded = FormTemplateCatalog::expandForm($tpl);
+        $nested = FormBuilderComposition::nestForAdmin($expanded['schema']);
+
+        $set('name', $expanded['name']);
+        $set('slug', $expanded['slug']);
+        $set('description', $expanded['description']);
+        $set('locale', 'en');
+        $set('schema', $nested);
     }
 
     /**
@@ -951,6 +1171,12 @@ class FormResource extends Resource
         );
         $data['schema'] = FormBuilderComposition::flattenFromAdmin($data['schema']);
 
+        $data['schema']['settings']['icon'] = FormIcons::normalize(
+            is_string($data['schema']['settings']['icon'] ?? null)
+                ? (string) $data['schema']['settings']['icon']
+                : null,
+        );
+
         $availability = is_array($data['schema']['settings']['availability'] ?? null)
             ? $data['schema']['settings']['availability']
             : [];
@@ -979,6 +1205,20 @@ class FormResource extends Resource
                 $max = $field['max_length'] ?? null;
                 $data['schema']['fields'][$i]['min_length'] = is_numeric($min) && (int) $min > 0 ? (int) $min : null;
                 $data['schema']['fields'][$i]['max_length'] = is_numeric($max) && (int) $max > 0 ? (int) $max : null;
+
+                $visibility = is_array($field['visibility'] ?? null) ? $field['visibility'] : null;
+                if ($visibility !== null) {
+                    $rules = is_array($visibility['rules'] ?? null) ? $visibility['rules'] : [];
+                    $data['schema']['fields'][$i]['visibility'] = [
+                        'mode' => (string) ($visibility['mode'] ?? 'always'),
+                        'logic' => strtolower((string) ($visibility['logic'] ?? 'and')) === 'or' ? 'or' : 'and',
+                        // Filament repeaters use UUID keys — persist as a list for runtime Array.isArray.
+                        'rules' => array_values(array_filter(
+                            $rules,
+                            static fn (mixed $rule): bool => is_array($rule) && filled($rule['field'] ?? null),
+                        )),
+                    ];
+                }
             }
         }
 

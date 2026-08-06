@@ -84,7 +84,7 @@ final class FormSubmissionService
         );
 
         // Whitelist schema fields first (no visibility). Enrich so conditional
-        // fields (e.g. continue_anyway when training_valid is false) stay in the
+        // fields (e.g. continue_anyway when a lookup meta gate is false) stay in the
         // payload for on_submit OR checks. Visibility with an empty resolved
         // stub used to strip bypass values before gates ran.
         $candidate = $this->knownFieldsInput($form, $input);
@@ -511,7 +511,8 @@ final class FormSubmissionService
             ]);
 
             if (isset($meta['embed_token']) && $meta['embed_token'] instanceof \Voodflow\Vforms\Models\FormEmbedToken) {
-                $meta['embed_token']->markUsed();
+                // Page loads already increment uses_count; submit only refreshes last_used_at.
+                $meta['embed_token']->markUsed(incrementUses: false);
             }
 
             return $submission;

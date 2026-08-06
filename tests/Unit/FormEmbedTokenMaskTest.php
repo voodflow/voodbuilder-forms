@@ -24,4 +24,13 @@ final class FormEmbedTokenMaskTest extends TestCase
 
         $this->assertSame('', $token->maskedToken());
     }
+
+    public function test_uses_count_is_cast_to_integer(): void
+    {
+        $token = new FormEmbedToken([
+            'uses_count' => '7',
+        ]);
+
+        $this->assertSame(7, $token->uses_count);
+    }
 }

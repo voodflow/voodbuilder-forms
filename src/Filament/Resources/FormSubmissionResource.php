@@ -79,8 +79,7 @@ class FormSubmissionResource extends Resource
                         ->label(FormsLang::get('fields.submitted_at', 'Submitted at'))
                         ->dateTime(),
                     TextEntry::make('page_path')
-                        ->placeholder('—')
-                        ->toggleable(),
+                        ->placeholder('—'),
                     TextEntry::make('locale')->placeholder('—'),
                     TextEntry::make('embedToken.token')
                         ->label(FormsLang::get('fields.embed_token', 'Embed token'))

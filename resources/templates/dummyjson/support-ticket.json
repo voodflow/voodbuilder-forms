@@ -1,0 +1,472 @@
+{
+  "id": "dummyjson-support-ticket",
+  "complexity": "medium-high",
+  "name": "Support ticket (wizard + user verify)",
+  "description": "3-step wizard: DummyJSON user verify, issue type with dependent fields, related todos/products.",
+  "features": [
+    "steps",
+    "verify",
+    "fill_map",
+    "visibility-chain",
+    "tags-search",
+    "role-gated"
+  ],
+  "apis": [
+    "https://dummyjson.com/users/{id}",
+    "https://dummyjson.com/products/search",
+    "https://dummyjson.com/todos",
+    "https://dummyjson.com/http/200/Ticket_Ready"
+  ],
+  "data_source_slugs": [
+    "dummyjson-users-by-id",
+    "dummyjson-products-search",
+    "dummyjson-todos",
+    "dummyjson-http-ok"
+  ],
+  "form": {
+    "slug": "tpl-dummyjson-support-ticket",
+    "name": "Template — Support ticket",
+    "description": "Medium-high sample: steps + user verify + chained visibility.",
+    "settings": {
+      "navigation": "steps",
+      "steps_style": "progress",
+      "fillable_in_admin": true,
+      "available_in_editor": false,
+      "store_submissions": true,
+      "dispatch_event": true,
+      "submit_label": "Open ticket",
+      "intro_text": "DummyJSON wizard demo. Try user id 1 (admin) or 2–5. Admin fields appear only when role=admin.",
+      "success_message": "Ticket created (demo template).",
+      "after_submit": "reset",
+      "icon": "o-lifebuoy"
+    },
+    "steps": [
+      {
+        "id": "user",
+        "label": "User",
+        "description": "Verify a DummyJSON user by ID (GET /users/{id})."
+      },
+      {
+        "id": "issue",
+        "label": "Issue",
+        "description": "Describe the issue: fields change based on type."
+      },
+      {
+        "id": "context",
+        "label": "Context",
+        "description": "Link DummyJSON products or todos (optional)."
+      }
+    ],
+    "fields": [
+      {
+        "name": "user_id",
+        "type": "verify",
+        "label": "User ID",
+        "placeholder": "e.g. 1",
+        "help": "Lookup GET /users/{id} — id 1 is admin in the DummyJSON dataset.",
+        "step": "user",
+        "required": true,
+        "width": "full",
+        "data_source": "dummyjson-users-by-id",
+        "data_source_mode": "lookup",
+        "meta_paths": {
+          "firstName": "firstName",
+          "lastName": "lastName",
+          "email": "email",
+          "phone": "phone",
+          "role": "role",
+          "company_name": "company_name",
+          "company_title": "company_title",
+          "city": "city",
+          "age": "age"
+        },
+        "fill_map": {
+          "user_first_name": "firstName",
+          "user_last_name": "lastName",
+          "user_email": "email",
+          "user_phone": "phone",
+          "user_role": "role",
+          "user_company": "company_name"
+        },
+        "verify_label": "Verify user",
+        "verify_run_checks": true,
+        "verify_success_message": "User trovato.",
+        "verify_error_message": "User not found."
+      },
+      {
+        "name": "user_card",
+        "type": "textarea",
+        "label": "Profile",
+        "step": "user",
+        "width": "full",
+        "ui": "info",
+        "display_template": "{{resolved.user_id.meta.firstName}} {{resolved.user_id.meta.lastName}} · {{resolved.user_id.meta.email}} · role {{resolved.user_id.meta.role}} · {{resolved.user_id.meta.company_name}} ({{resolved.user_id.meta.city}})",
+        "attrs": {
+          "readonly": "readonly",
+          "rows": "2",
+          "tabindex": "-1"
+        }
+      },
+      {
+        "name": "user_first_name",
+        "type": "text",
+        "label": "First name",
+        "step": "user",
+        "width": "half",
+        "attrs": {
+          "readonly": "readonly"
+        }
+      },
+      {
+        "name": "user_last_name",
+        "type": "text",
+        "label": "Last name",
+        "step": "user",
+        "width": "half",
+        "attrs": {
+          "readonly": "readonly"
+        }
+      },
+      {
+        "name": "user_email",
+        "type": "email",
+        "label": "Email",
+        "step": "user",
+        "width": "half",
+        "attrs": {
+          "readonly": "readonly"
+        }
+      },
+      {
+        "name": "user_phone",
+        "type": "tel",
+        "label": "Phone",
+        "step": "user",
+        "width": "half",
+        "attrs": {
+          "readonly": "readonly"
+        }
+      },
+      {
+        "name": "user_role",
+        "type": "hidden",
+        "label": "Role",
+        "step": "user",
+        "default": ""
+      },
+      {
+        "name": "user_company",
+        "type": "text",
+        "label": "Company",
+        "step": "user",
+        "width": "full",
+        "attrs": {
+          "readonly": "readonly"
+        }
+      },
+      {
+        "name": "admin_priority",
+        "type": "select",
+        "label": "Internal priority (admin only)",
+        "step": "user",
+        "width": "half",
+        "options": [
+          {
+            "value": "p1",
+            "label": "P1 — Critical"
+          },
+          {
+            "value": "p2",
+            "label": "P2 — High"
+          },
+          {
+            "value": "p3",
+            "label": "P3 — Normale"
+          }
+        ],
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            {
+              "field": "resolved.user_id.meta.role",
+              "operator": "eq",
+              "value": "admin"
+            }
+          ]
+        }
+      },
+      {
+        "name": "admin_notes",
+        "type": "textarea",
+        "label": "Internal notes (admin only)",
+        "step": "user",
+        "width": "full",
+        "attrs": {
+          "rows": "2"
+        },
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            {
+              "field": "resolved.user_id.meta.role",
+              "operator": "eq",
+              "value": "admin"
+            }
+          ]
+        }
+      },
+      {
+        "name": "issue_type",
+        "type": "radio",
+        "label": "Issue type",
+        "step": "issue",
+        "required": true,
+        "width": "full",
+        "options": [
+          {
+            "value": "bug",
+            "label": "Bug / malfunzionamento"
+          },
+          {
+            "value": "billing",
+            "label": "Fatturazione"
+          },
+          {
+            "value": "access",
+            "label": "Accesso / account"
+          },
+          {
+            "value": "other",
+            "label": "Other"
+          }
+        ]
+      },
+      {
+        "name": "bug_url",
+        "type": "url",
+        "label": "URL of the page with the error",
+        "step": "issue",
+        "required": true,
+        "width": "full",
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            {
+              "field": "issue_type",
+              "operator": "eq",
+              "value": "bug"
+            }
+          ]
+        }
+      },
+      {
+        "name": "bug_steps",
+        "type": "textarea",
+        "label": "Steps to reproduce",
+        "step": "issue",
+        "required": true,
+        "width": "full",
+        "attrs": {
+          "rows": "4"
+        },
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            {
+              "field": "issue_type",
+              "operator": "eq",
+              "value": "bug"
+            }
+          ]
+        }
+      },
+      {
+        "name": "invoice_number",
+        "type": "text",
+        "label": "Invoice number",
+        "step": "issue",
+        "required": true,
+        "width": "half",
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            {
+              "field": "issue_type",
+              "operator": "eq",
+              "value": "billing"
+            }
+          ]
+        }
+      },
+      {
+        "name": "billing_amount",
+        "type": "number",
+        "label": "Disputed amount",
+        "step": "issue",
+        "width": "half",
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            {
+              "field": "issue_type",
+              "operator": "eq",
+              "value": "billing"
+            }
+          ]
+        }
+      },
+      {
+        "name": "locked_out",
+        "type": "checkbox",
+        "label": "I cannot access my account",
+        "step": "issue",
+        "width": "full",
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            {
+              "field": "issue_type",
+              "operator": "eq",
+              "value": "access"
+            }
+          ]
+        }
+      },
+      {
+        "name": "recovery_email",
+        "type": "email",
+        "label": "Alternate recovery email",
+        "step": "issue",
+        "required": true,
+        "width": "full",
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            {
+              "field": "issue_type",
+              "operator": "eq",
+              "value": "access"
+            },
+            {
+              "field": "locked_out",
+              "operator": "is_true",
+              "value": null
+            }
+          ]
+        }
+      },
+      {
+        "name": "other_details",
+        "type": "textarea",
+        "label": "Details",
+        "step": "issue",
+        "required": true,
+        "width": "full",
+        "attrs": {
+          "rows": "3"
+        },
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            {
+              "field": "issue_type",
+              "operator": "eq",
+              "value": "other"
+            }
+          ]
+        }
+      },
+      {
+        "name": "summary",
+        "type": "textarea",
+        "label": "Summary (always visible)",
+        "step": "issue",
+        "required": true,
+        "width": "full",
+        "attrs": {
+          "rows": "3"
+        }
+      },
+      {
+        "name": "link_products",
+        "type": "checkbox",
+        "label": "Link DummyJSON products",
+        "step": "context",
+        "width": "full"
+      },
+      {
+        "name": "products",
+        "type": "tags",
+        "label": "Related products",
+        "placeholder": "Search product…",
+        "step": "context",
+        "width": "full",
+        "data_source": "dummyjson-products-search",
+        "data_source_mode": "search",
+        "meta_paths": {
+          "price": "price",
+          "brand": "brand",
+          "category": "category"
+        },
+        "verify_label": "",
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            {
+              "field": "link_products",
+              "operator": "is_true",
+              "value": null
+            }
+          ]
+        }
+      },
+      {
+        "name": "link_todos",
+        "type": "checkbox",
+        "label": "Link a DummyJSON todo",
+        "step": "context",
+        "width": "full"
+      },
+      {
+        "name": "todo_id",
+        "type": "select",
+        "label": "Reference todo",
+        "step": "context",
+        "width": "full",
+        "data_source": "dummyjson-todos",
+        "data_source_mode": "options",
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            {
+              "field": "link_todos",
+              "operator": "is_true",
+              "value": null
+            }
+          ]
+        }
+      },
+      {
+        "name": "http_ready",
+        "type": "hidden",
+        "label": "Mock HTTP ready",
+        "step": "context",
+        "default": "Ready"
+      }
+    ],
+    "checks": []
+  },
+  "category": "Support",
+  "icon": "o-lifebuoy"
+}

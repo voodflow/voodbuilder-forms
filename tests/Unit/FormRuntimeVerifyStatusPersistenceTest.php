@@ -45,7 +45,7 @@ final class FormRuntimeVerifyStatusPersistenceTest extends TestCase
         $this->assertStringContainsString(
             'payloadAfterFill',
             $source,
-            'After verify meta-fill, visibility must run even when checks blocked (show Continua comunque).',
+            'After verify meta-fill, visibility must run even when checks blocked (show bypass field).',
         );
         $this->assertStringContainsString(
             'applyVisibility(payloadAfterFill)',
@@ -92,6 +92,34 @@ final class FormRuntimeVerifyStatusPersistenceTest extends TestCase
         );
         $this->assertStringContainsString(
             'applyFillMapToTargets',
+            $source,
+        );
+        $this->assertStringContainsString(
+            'clearFillMapTargets',
+            $source,
+            'Verify not-found must clear fields previously filled via fill_map (student/teacher).',
+        );
+        $this->assertStringContainsString(
+            'function applyDisplayTemplates',
+            $source,
+            'Fields with display_template must resolve tokens after verify / lookup.',
+        );
+        $this->assertStringContainsString(
+            "replace(/\\s+/g, ' ')",
+            $source,
+            'Display templates collapse authored newlines into a single sentence.',
+        );
+        $this->assertStringContainsString(
+            'function resolveConditionals',
+            $source,
+            'Display templates support {{#if}} / {{else}} / {{/if}} blocks.',
+        );
+        $this->assertStringContainsString(
+            'data-vforms-display-template',
+            $source,
+        );
+        $this->assertStringContainsString(
+            '!result.data.found',
             $source,
         );
         $this->assertStringContainsString(

@@ -12,13 +12,11 @@
                 data-vforms-form-mount="{{ $formId }}"
                 data-vforms-forms-channel="admin"
                 data-vforms-source="admin"
+                data-vforms-track="1"
+                data-vforms-analytics-context="fill"
             >
                 {!! $this->formHtml() !!}
             </div>
         </div>
     </div>
-
-    @push('scripts')
-        <script src="{{ $this->runtimeScriptUrl() }}" defer data-vforms-runtime></script>
-    @endpush
 </x-filament-panels::page>

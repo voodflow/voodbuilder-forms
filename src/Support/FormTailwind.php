@@ -98,24 +98,28 @@ final class FormTailwind
 
     public const TAB_ACTIVE = 'vforms-form-tab is-active appearance-none border border-vp-brand-2 bg-vp-brand-2 rounded-full px-3.5 py-1.5 cursor-pointer text-white';
 
-    public const STEPS = 'vforms-form-steps flex flex-wrap gap-3 list-none m-0 mb-5 p-0 w-full';
+    /**
+     * Stepper chrome is owned by {@see FormChromeCss} variants (progress/circles/simple).
+     * Keep markup semantic-only so host Tailwind utilities cannot fight the chosen style
+     * (FOUC: round pills → flat list when utilities load after chrome CSS).
+     */
+    public const STEPS = 'vforms-form-steps';
 
-    public const STEP = 'vforms-form-step flex items-center gap-1.5 text-vp-text-2';
+    public const STEP = 'vforms-form-step';
 
-    public const STEP_ACTIVE = 'vforms-form-step is-active flex items-center gap-1.5 text-vp-brand-2 font-semibold';
+    public const STEP_ACTIVE = 'vforms-form-step is-active';
 
-    /** Index chrome is owned by FormChromeCss variants (progress/circles/simple). */
-    public const STEP_INDEX = 'vforms-form-step__index inline-flex size-5 items-center justify-center rounded-full';
+    public const STEP_INDEX = 'vforms-form-step__index';
 
-    public const STEP_INDEX_ACTIVE = 'vforms-form-step__index inline-flex size-5 items-center justify-center rounded-full';
+    public const STEP_INDEX_ACTIVE = 'vforms-form-step__index';
 
     public const PANEL = 'vforms-form-panel block w-full';
 
     public const PANEL_DESC = 'vforms-form-panel__desc m-0 mb-5 text-vp-text-2';
 
-    public const VERIFY_ROW = 'vforms-form-verify flex gap-2 items-stretch w-full';
+    public const VERIFY_ROW = 'vforms-form-verify flex flex-nowrap gap-2 items-stretch w-full min-w-0';
 
-    public const RADIOS = 'vforms-form-radios flex flex-col gap-2 w-full';
+    public const RADIOS = 'vforms-form-radios flex flex-row flex-nowrap gap-3 w-full overflow-x-auto';
 
     public const TAGS = 'vforms-tags flex flex-col gap-2 w-full';
 

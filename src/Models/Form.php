@@ -8,8 +8,10 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Voodflow\Vforms\Support\FormSchemaDefaults;
+use Illuminate\Support\Str;
 use Voodflow\Vforms\Support\FormAccess;
+use Voodflow\Vforms\Support\FormPublicLocale;
+use Voodflow\Vforms\Support\FormSchemaDefaults;
 
 class Form extends Model
 {
@@ -21,6 +23,8 @@ class Form extends Model
     protected $fillable = [
         'name',
         'slug',
+        'locale',
+        'translation_group_id',
         'description',
         'enabled',
         'schema',
@@ -38,6 +42,19 @@ class Form extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::creating(function (Form $form): void {
+            if (blank($form->locale)) {
+                $form->locale = FormPublicLocale::default();
+            }
+
+            if (blank($form->translation_group_id)) {
+                $form->translation_group_id = (string) Str::uuid();
+            }
+        });
+    }
+
     /**
      * @return HasMany<FormSubmission, $this>
      */
@@ -52,6 +69,87 @@ class Form extends Model
     public function embedTokens(): HasMany
     {
         return $this->hasMany(FormEmbedToken::class, 'form_id');
+    }
+
+    /**
+     * Linked locale versions (same translation group), excluding this row.
+     *
+     * @return HasMany<Form, $this>
+     */
+    public function translations(): HasMany
+    {
+        return $this->hasMany(self::class, 'translation_group_id', 'translation_group_id')
+            ->whereKeyNot($this->getKey());
+    }
+
+    public function translationFor(string $locale): ?self
+    {
+        if ($this->locale === $locale) {
+            return $this;
+        }
+
+        if (blank($this->translation_group_id)) {
+            return null;
+        }
+
+        return static::query()
+            ->where('translation_group_id', $this->translation_group_id)
+            ->where('locale', $locale)
+            ->first();
+    }
+
+    /** @return list<string> */
+    public function translationLocaleCodes(): array
+    {
+        if (blank($this->translation_group_id)) {
+            return [strtoupper((string) $this->locale)];
+        }
+
+        return static::query()
+            ->where('translation_group_id', $this->translation_group_id)
+            ->orderBy('locale')
+            ->pluck('locale')
+            ->map(fn (string $locale): string => strtoupper($locale))
+            ->values()
+            ->all();
+    }
+
+    /** @return list<string> */
+    public function otherTranslationLocaleCodes(): array
+    {
+        if (blank($this->translation_group_id)) {
+            return [];
+        }
+
+        return static::query()
+            ->where('translation_group_id', $this->translation_group_id)
+            ->where('locale', '!=', $this->locale)
+            ->orderBy('locale')
+            ->pluck('locale')
+            ->map(fn (string $locale): string => strtoupper($locale))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * All form IDs in this translation group (for analytics / capacity).
+     *
+     * @return list<string>
+     */
+    public function translationGroupFormIds(): array
+    {
+        $key = $this->getKey();
+
+        if (! $this->exists || blank($this->translation_group_id)) {
+            return $key !== null && $key !== '' ? [(string) $key] : [];
+        }
+
+        return static::query()
+            ->where('translation_group_id', $this->translation_group_id)
+            ->pluck('id')
+            ->map(fn (mixed $id): string => (string) $id)
+            ->values()
+            ->all();
     }
 
     /**

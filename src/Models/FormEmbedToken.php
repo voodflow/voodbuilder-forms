@@ -23,6 +23,7 @@ class FormEmbedToken extends Model
         'allowed_origin',
         'enabled',
         'last_used_at',
+        'uses_count',
     ];
 
     /**
@@ -33,6 +34,7 @@ class FormEmbedToken extends Model
         return [
             'enabled' => 'boolean',
             'last_used_at' => 'datetime',
+            'uses_count' => 'integer',
         ];
     }
 
@@ -72,8 +74,21 @@ class FormEmbedToken extends Model
         return $this->hasMany(FormSubmission::class, 'embed_token_id');
     }
 
-    public function markUsed(): void
+    /**
+     * Record token activity. Embed page loads increment uses_count; submits only refresh last_used_at.
+     */
+    public function markUsed(bool $incrementUses = true): void
     {
-        $this->forceFill(['last_used_at' => now()])->saveQuietly();
+        if ($incrementUses) {
+            $this->newQuery()->whereKey($this->getKey())->increment('uses_count', 1, [
+                'last_used_at' => now(),
+            ]);
+        } else {
+            $this->newQuery()->whereKey($this->getKey())->update([
+                'last_used_at' => now(),
+            ]);
+        }
+
+        $this->refresh();
     }
 }
