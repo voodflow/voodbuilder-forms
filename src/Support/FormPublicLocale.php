@@ -139,7 +139,17 @@ final class FormPublicLocale
     /**
      * Runtime chrome strings (Back / Continue / defaults) for the active locale.
      *
-     * @return array{back: string, continue: string, submit: string, blocked: string, verified: string, verify_error: string}
+     * @return array{
+     *     back: string,
+     *     continue: string,
+     *     submit: string,
+     *     blocked: string,
+     *     verified: string,
+     *     verify_error: string,
+     *     submit_another: string,
+     *     submitted_on: string,
+     *     form_locked: string
+     * }
      */
     public static function uiStrings(): array
     {
@@ -150,6 +160,9 @@ final class FormPublicLocale
             'blocked' => FormsLang::get('runtime.blocked', 'Blocked'),
             'verified' => FormsLang::get('runtime.verified', 'Verified.'),
             'verify_error' => FormsLang::get('runtime.verify_error', 'Could not verify this value.'),
+            'submit_another' => FormsLang::get('runtime.submit_another', 'Submit Another Response'),
+            'submitted_on' => FormsLang::get('runtime.submitted_on', 'Submitted on :date at :time'),
+            'form_locked' => FormsLang::get('runtime.form_locked', 'This form is locked. You cannot submit again.'),
         ];
     }
 

@@ -24,6 +24,9 @@ final class FormRuntimeBypassAndAfterSubmitTest extends TestCase
         $this->assertStringContainsString('clearStaleCheckErrors', $source);
         $this->assertStringContainsString('resetFormAfterSubmit', $source);
         $this->assertStringContainsString('lockFormAfterSubmit', $source);
+        $this->assertStringContainsString('showSuccessResult', $source);
+        $this->assertStringContainsString('submitAnotherResponse', $source);
+        $this->assertStringContainsString('data-vforms-form-result', $source);
         $this->assertStringContainsString("after_submit) || 'reset'", $source);
         $this->assertStringContainsString("strategy === 'lock'", $source);
         $this->assertStringContainsString('_vformsShowStep', $source);

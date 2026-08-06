@@ -44,6 +44,16 @@
     messageError: 'vforms-form-message vforms-form-message--box mt-4 text-red-800',
     messageInfo: 'vforms-form-message vforms-form-message--box mt-4 text-blue-800',
     messageBlocked: 'vforms-form-message vforms-form-message--box mt-4 text-amber-900',
+    result: 'vforms-form-result',
+    resultHeader: 'vforms-form-result__header',
+    resultIcon: 'vforms-form-result__icon',
+    resultTitle: 'vforms-form-result__title',
+    resultBody: 'vforms-form-result__body',
+    resultMessage: 'vforms-form-result__message',
+    resultMeta: 'vforms-form-result__meta',
+    resultLocked: 'vforms-form-result__locked',
+    resultActions: 'vforms-form-result__actions',
+    resultAgain: 'vforms-form-result__again vforms-form-btn vforms-form-btn--primary appearance-none border border-transparent rounded-lg px-4 py-2.5 font-semibold cursor-pointer text-white',
     honeypot: 'vforms-form-honeypot absolute -left-[9999px] h-px w-px overflow-hidden',
     tabs: 'vforms-form-tabs flex flex-wrap gap-2 m-0 mb-5 w-full',
     tab: 'vforms-form-tab appearance-none border border-vp-divider bg-vp-bg-elv rounded-full px-3.5 py-1.5 cursor-pointer text-vp-text-2',
@@ -104,6 +114,9 @@
       blocked: ui.blocked || 'Blocked',
       verified: ui.verified || 'Verified.',
       verifyError: ui.verify_error || 'Could not verify this value.',
+      submitAnother: ui.submit_another || 'Submit Another Response',
+      submittedOn: ui.submitted_on || 'Submitted on :date at :time',
+      formLocked: ui.form_locked || 'This form is locked. You cannot submit again.',
     };
   }
 
@@ -825,6 +838,60 @@
     });
   }
 
+  function buildResultPanel(labels) {
+    labels = labels || {};
+    var result = document.createElement('div');
+    result.className = TW.result;
+    result.hidden = true;
+    result.setAttribute('data-vforms-form-result', '');
+
+    var header = document.createElement('div');
+    header.className = TW.resultHeader;
+    var icon = document.createElement('div');
+    icon.className = TW.resultIcon;
+    icon.setAttribute('aria-hidden', 'true');
+    icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    var title = document.createElement('div');
+    title.className = TW.resultTitle;
+    title.setAttribute('data-vforms-form-result-title', '');
+    header.appendChild(icon);
+    header.appendChild(title);
+
+    var body = document.createElement('div');
+    body.className = TW.resultBody;
+    var message = document.createElement('p');
+    message.className = TW.resultMessage;
+    message.setAttribute('data-vforms-form-result-message', '');
+    var meta = document.createElement('p');
+    meta.className = TW.resultMeta;
+    meta.setAttribute('data-vforms-form-result-meta', '');
+    var locked = document.createElement('p');
+    locked.className = TW.resultLocked;
+    locked.hidden = true;
+    locked.setAttribute('data-vforms-form-result-locked', '');
+    var actions = document.createElement('div');
+    actions.className = TW.resultActions;
+    var again = document.createElement('button');
+    again.type = 'button';
+    again.className = TW.resultAgain;
+    again.hidden = true;
+    again.setAttribute('data-vforms-form-result-again', '');
+    again.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 4v6h6M20 20v-6h-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 9A8 8 0 0 0 6.3 6.3L4 10M4 15a8 8 0 0 0 13.7 2.7L20 14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    var againLabel = document.createElement('span');
+    againLabel.setAttribute('data-vforms-form-result-again-label', '');
+    againLabel.textContent = labels.submitAnother || 'Submit Another Response';
+    again.appendChild(againLabel);
+    actions.appendChild(again);
+    body.appendChild(message);
+    body.appendChild(meta);
+    body.appendChild(locked);
+    body.appendChild(actions);
+
+    result.appendChild(header);
+    result.appendChild(body);
+    return result;
+  }
+
   function buildFormFromSchema(schema, endpoints, options) {
     options = options || {};
     var nestable = !!options.nestable;
@@ -839,6 +906,9 @@
     var form = document.createElement(nestable ? 'div' : 'form');
     form.className = TW.form;
     form.setAttribute('data-vforms-form-id', String((schema && schema.id) || ''));
+    if (schema && schema.name) {
+      form.setAttribute('data-vforms-form-name', String(schema.name));
+    }
     form.setAttribute('data-vforms-form-nav', useNav ? navigation : 'none');
     if (nestable) {
       form.setAttribute('role', 'form');
@@ -959,6 +1029,7 @@
     msg.hidden = true;
     msg.setAttribute('data-vforms-form-message', '');
     form.appendChild(msg);
+    form.appendChild(buildResultPanel(labels));
 
     var actionsWrap = document.createElement('div');
     actionsWrap.className = TW.actions;
@@ -1118,10 +1189,24 @@
 
     var resolved = {};
     var msg = form.querySelector('[data-vforms-form-message]') || form.querySelector('.vforms-form-message');
+    var resultPanel = form.querySelector('[data-vforms-form-result]');
     var btn = form.querySelector('[data-vforms-form-submit]') || form.querySelector('button[type="submit"]');
     lookupMeta = lookupMeta || {};
     var defaultMinQuery = typeof lookupMeta.min_query_length === 'number' ? lookupMeta.min_query_length : 2;
     var defaultMaxLimit = typeof lookupMeta.max_limit === 'number' ? lookupMeta.max_limit : 25;
+    var labels = uiLabels(schema);
+
+    if (!resultPanel) {
+      resultPanel = buildResultPanel(labels);
+      if (msg && msg.parentNode) {
+        msg.parentNode.insertBefore(resultPanel, msg.nextSibling);
+      } else {
+        form.appendChild(resultPanel);
+      }
+    } else {
+      var againSpan = resultPanel.querySelector('[data-vforms-form-result-again-label]');
+      if (againSpan) againSpan.textContent = labels.submitAnother;
+    }
 
     // Nestable preview is inside Filament's <form>: detach controls so they cannot
     // participate in admin Save, strip HTML required (blocks Filament submit), and
@@ -1971,9 +2056,76 @@
       form.dataset.vformsLocked = '1';
       form.querySelectorAll('input, select, textarea, button').forEach(function (el) {
         if (!el || el.getAttribute('data-vforms-honeypot') != null) return;
+        if (el.getAttribute('data-vforms-form-result-again') != null) return;
         el.disabled = true;
       });
       setProgressionBlocked(true);
+    }
+
+    function formatSubmittedAt(iso) {
+      var d = iso ? new Date(iso) : new Date();
+      if (isNaN(d.getTime())) d = new Date();
+      var dateStr = d.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+      var timeStr = d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+      return String(labels.submittedOn || 'Submitted on :date at :time')
+        .replace(':date', dateStr)
+        .replace(':time', timeStr);
+    }
+
+    function formDisplayName() {
+      return (schema && schema.name)
+        || form.getAttribute('data-vforms-form-name')
+        || '';
+    }
+
+    function hideSuccessResult() {
+      form.classList.remove('is-submitted');
+      if (!resultPanel) return;
+      resultPanel.hidden = true;
+      var titleEl = resultPanel.querySelector('[data-vforms-form-result-title]');
+      var messageEl = resultPanel.querySelector('[data-vforms-form-result-message]');
+      var metaEl = resultPanel.querySelector('[data-vforms-form-result-meta]');
+      var lockedEl = resultPanel.querySelector('[data-vforms-form-result-locked]');
+      var againBtn = resultPanel.querySelector('[data-vforms-form-result-again]');
+      if (titleEl) titleEl.textContent = '';
+      if (messageEl) messageEl.textContent = '';
+      if (metaEl) metaEl.textContent = '';
+      if (lockedEl) {
+        lockedEl.hidden = true;
+        lockedEl.textContent = '';
+      }
+      if (againBtn) againBtn.hidden = true;
+    }
+
+    function showSuccessResult(successText, strategy, submittedAt) {
+      setFormMessage('', '');
+      if (!resultPanel) return;
+      var titleEl = resultPanel.querySelector('[data-vforms-form-result-title]');
+      var messageEl = resultPanel.querySelector('[data-vforms-form-result-message]');
+      var metaEl = resultPanel.querySelector('[data-vforms-form-result-meta]');
+      var lockedEl = resultPanel.querySelector('[data-vforms-form-result-locked]');
+      var againBtn = resultPanel.querySelector('[data-vforms-form-result-again]');
+      var againLabel = resultPanel.querySelector('[data-vforms-form-result-again-label]');
+      if (titleEl) titleEl.textContent = formDisplayName();
+      if (messageEl) messageEl.textContent = successText || '';
+      if (metaEl) metaEl.textContent = formatSubmittedAt(submittedAt);
+      if (againLabel) againLabel.textContent = labels.submitAnother;
+      form.classList.add('is-submitted');
+      resultPanel.hidden = false;
+      if (strategy === 'lock') {
+        if (againBtn) againBtn.hidden = true;
+        if (lockedEl) {
+          lockedEl.hidden = false;
+          lockedEl.textContent = labels.formLocked;
+        }
+        lockFormAfterSubmit();
+      } else {
+        if (lockedEl) {
+          lockedEl.hidden = true;
+          lockedEl.textContent = '';
+        }
+        if (againBtn) againBtn.hidden = false;
+      }
     }
 
     async function resetFormAfterSubmit(successText) {
@@ -1995,7 +2147,17 @@
       });
       // Blanket enable re-opens Continue; re-apply verify gate for step 1.
       refreshProgressionGate();
-      setFormMessage(successText || '', 'ok');
+      if (successText) {
+        setFormMessage(successText, 'ok');
+      } else {
+        setFormMessage('', '');
+      }
+    }
+
+    async function submitAnotherResponse() {
+      hideSuccessResult();
+      await resetFormAfterSubmit('');
+      if (btn) btn.disabled = false;
     }
 
     function applyVisibility(payload) {
@@ -2760,12 +2922,7 @@
           || (schema.settings && schema.settings.success_message)
           || 'OK';
         var strategy = (schema.settings && schema.settings.after_submit) || 'reset';
-        if (strategy === 'lock') {
-          setFormMessage(successText, 'ok');
-          lockFormAfterSubmit();
-        } else {
-          await resetFormAfterSubmit(successText);
-        }
+        showSuccessResult(successText, strategy, result.data.submitted_at || null);
       } else {
         applyErrorPayload(Object.assign({}, result.data, { ok: false }), { keepSuccessMessage: true });
         if (result.data.blocked) setProgressionBlocked(true);
@@ -2777,6 +2934,14 @@
     // Nestable preview uses <div role="form"> — no native submit event.
     if (form.tagName !== 'FORM' && btn) {
       btn.addEventListener('click', handleSubmit);
+    }
+
+    var againBtn = resultPanel && resultPanel.querySelector('[data-vforms-form-result-again]');
+    if (againBtn) {
+      againBtn.addEventListener('click', function (e) {
+        if (e && typeof e.preventDefault === 'function') e.preventDefault();
+        submitAnotherResponse();
+      });
     }
 
     form.querySelectorAll('button[data-vforms-form-action]').forEach(function (actionBtn) {
@@ -2852,6 +3017,12 @@
       if (previewEnvelope && previewEnvelope.id && !previewSchema.id) {
         previewSchema.id = previewEnvelope.id;
       }
+      if (previewEnvelope && previewEnvelope.name && !previewSchema.name) {
+        previewSchema.name = previewEnvelope.name;
+      }
+      if (previewEnvelope && previewEnvelope.slug && !previewSchema.slug) {
+        previewSchema.slug = previewEnvelope.slug;
+      }
       var previewEndpoints = (previewEnvelope && previewEnvelope.endpoints) ? previewEnvelope.endpoints : {};
       if (!previewEndpoints.submit) {
         var submitUrl = attr(root, 'data-vforms-form-action', 'data-voodbuilder-form-action')
@@ -2904,6 +3075,8 @@
     var envelope = await schemaRes.json();
     var schema = envelope.schema || {};
     if (envelope.id && !schema.id) schema.id = envelope.id;
+    if (envelope.name && !schema.name) schema.name = envelope.name;
+    if (envelope.slug && !schema.slug) schema.slug = envelope.slug;
     var endpoints = envelope.endpoints || {};
     var lookupMeta = envelope.meta || {};
     if (!endpoints.action && endpoints.submit) {

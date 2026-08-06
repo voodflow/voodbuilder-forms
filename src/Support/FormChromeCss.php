@@ -9,9 +9,10 @@ namespace Voodflow\Vforms\Support;
  *
  * Colors follow VoodBuilder theme tokens (`--color-vp-*`) so public pages
  * and Filament Fill forms pick up the active brand instead of hardcoded sky.
- * Public pages usually also get Tailwind utilities via VoodBuilder `@source`
- * of {@see FormTailwind}; this fallback keeps chrome visible when utilities
- * are missing (e.g. Filament admin without FormTailwind in `@source`).
+ * On VoodBuilder hosts, {@see VoodbuilderThemeBridge} injects this chrome (and
+ * a token bridge) from vforms — voodbuilder itself does not own form CSS.
+ * This fallback keeps chrome visible when Tailwind utilities are missing
+ * (e.g. Filament admin without FormTailwind in `@source`).
  *
  * Step/tab panels, messages, and nav buttons use the HTML `hidden` attribute.
  * Chrome rules set `display` on `.vforms-form-panel` / `.vforms-form-grid`,
@@ -121,11 +122,41 @@ html.dark .vforms-form select.vforms-form-control,html.dark .vforms-form-control
 .vforms-form-btn{appearance:none;border:1px solid transparent;border-radius:.5rem;padding:.6em 1.1em;font:inherit;font-weight:600;cursor:pointer;line-height:1.25}
 .vforms-form-btn:disabled{opacity:.45;cursor:not-allowed}
 .vforms-form-btn--ghost:hover:not(:disabled){background-color:color-mix(in srgb,var(--vforms-divider) 65%,var(--vforms-bg-muted))!important;border-color:var(--vforms-text-soft)!important}
-.vforms-form-message,.vforms-form-message--box{margin:1em 0 0;padding:.85em 1em;border-radius:.65rem;border:1px solid transparent;font-size:.95em;line-height:1.45}
-.vforms-form-message[data-state="ok"]{color:#166534;background:#f0fdf4;border-color:#bbf7d0}
-.vforms-form-message[data-state="error"]{color:#991b1b;background:#fef2f2;border-color:#fecaca}
-.vforms-form-message[data-state="blocked"]{color:#92400e;background:#fffbeb;border-color:#fde68a}
-.vforms-form-message[data-state="info"]{color:#1e40af;background:#eff6ff;border-color:#bfdbfe}
+.vforms-form-message,.vforms-form-message--box{margin:1em 0 0;padding:.9em 1.15em!important;border-radius:.65rem!important;border:1px solid transparent;font-size:.95em;line-height:1.45}
+.vforms-form-message[data-state="ok"]{color:#166534;background:#f0fdf4;border-color:#bbf7d0;padding:.9em 1.15em!important}
+.vforms-form-message[data-state="error"]{color:#991b1b;background:#fef2f2;border-color:#fecaca;padding:.9em 1.15em!important}
+.vforms-form-message[data-state="blocked"]{color:#92400e;background:#fffbeb;border-color:#fde68a;padding:.9em 1.15em!important}
+.vforms-form-message[data-state="info"]{color:#1e40af;background:#eff6ff;border-color:#bfdbfe;padding:.9em 1.15em!important}
+.vforms-form-result{display:block;width:100%;margin:0;border:1px solid #bbf7d0;border-radius:.85rem;overflow:hidden;background:var(--vforms-bg,#fff);box-shadow:0 1px 2px color-mix(in srgb,var(--vforms-text) 8%,transparent)}
+.vforms-form-result__header{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.7rem;padding:1.45rem 1.25rem 1.2rem;background:#f0fdf4;border-bottom:1px solid #bbf7d0;text-align:center}
+.vforms-form-result__icon{width:3.35rem;height:3.35rem;border-radius:999px;background:#22c55e;color:#fff;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 0 0 .35rem color-mix(in srgb,#22c55e 18%,transparent)}
+.vforms-form-result__icon svg{width:1.7rem;height:1.7rem;display:block}
+.vforms-form-result__title{margin:0;font:inherit;font-size:1.05em;font-weight:600;color:var(--vforms-text);line-height:1.35}
+.vforms-form-result__body{padding:1.25rem 1.35rem 1.45rem;display:flex;flex-direction:column;gap:.65rem;align-items:stretch}
+.vforms-form-result__message{margin:0;font:inherit;font-size:1.08em;font-weight:700;color:#166534;line-height:1.4}
+.vforms-form-result__meta{margin:0;font-size:.9em;color:var(--vforms-text-muted);line-height:1.45}
+.vforms-form-result__locked{margin:0;font-size:.875em;color:var(--vforms-text-soft);line-height:1.45}
+.vforms-form-result__actions{display:flex;flex-wrap:wrap;gap:.75em;margin-top:.4rem}
+.vforms-form-result__again{display:inline-flex;align-items:center;gap:.5em}
+.vforms-form-result__again svg{width:1.1em;height:1.1em;flex-shrink:0}
+.vforms-form.is-submitted > .vforms-form-intro,
+.vforms-form.is-submitted > .vforms-form-outro,
+.vforms-form.is-submitted > .vforms-form-grid,
+.vforms-form.is-submitted > .vforms-form-panel,
+.vforms-form.is-submitted > .vforms-form-steps,
+.vforms-form.is-submitted > .vforms-form-tabs,
+.vforms-form.is-submitted > .vforms-form-actions,
+.vforms-form.is-submitted > .vforms-form-message,
+.vforms-form.is-submitted > [data-vforms-form-grid],
+.vforms-form.is-submitted > [data-vforms-form-panel],
+.vforms-form.is-submitted > [data-vforms-form-steps],
+.vforms-form.is-submitted > [data-vforms-form-tabs],
+.vforms-form.is-submitted > [data-vforms-form-actions],
+.vforms-form.is-submitted > [data-vforms-form-message],
+.vforms-form.is-submitted > [data-vforms-form-intro],
+.vforms-form.is-submitted > [data-vforms-form-outro]{display:none!important}
+.vforms-form.is-submitted > .vforms-form-result,
+.vforms-form.is-submitted > [data-vforms-form-result]{display:block!important}
 .vforms-form-honeypot{position:absolute!important;left:-9999px!important;height:1px;width:1px;overflow:hidden}
 .vforms-form-tabs{display:flex;flex-wrap:wrap;gap:.5em;margin:0 0 1.25em;width:100%}
 .vforms-form-tab{appearance:none;border:1px solid var(--vforms-divider);background:var(--vforms-bg);border-radius:999px;padding:.4em .9em;cursor:pointer;font:inherit;font-size:.95em;color:var(--vforms-text-muted)}
@@ -200,16 +231,27 @@ CSS
     }
 
     /**
-     * Shared stepper layout (progress/circles/simple) — also imported by VoodBuilder theme.
+     * Raw stepper stylesheet (file contents). Used when publishing for the canvas.
      */
-    public static function stepsCss(): string
+    public static function stepsCssRaw(): string
     {
         $path = dirname(__DIR__, 2).'/resources/css/form-steps.css';
         if (! is_file($path)) {
             return '';
         }
 
-        $css = (string) file_get_contents($path);
+        return trim((string) file_get_contents($path));
+    }
+
+    /**
+     * Shared stepper layout (progress/circles/simple) for inline chrome.
+     */
+    public static function stepsCss(): string
+    {
+        $css = self::stepsCssRaw();
+        if ($css === '') {
+            return '';
+        }
 
         // Drop file header comments for compact inline chrome.
         return trim(preg_replace('#/\*.*?\*/#s', '', $css, 1) ?? $css);

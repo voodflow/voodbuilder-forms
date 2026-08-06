@@ -8,6 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Voodflow\Vforms\Support\FormChromeCss;
 use Voodflow\Vforms\Support\FormRenderer;
 use Voodflow\Vforms\Support\FormTailwind;
+use Voodflow\Vforms\Support\VoodbuilderThemeBridge;
 
 /**
  * Admin Fill forms rely on semantic .vforms-* chrome when Filament has not
@@ -50,11 +51,12 @@ final class FormChromeCssTest extends TestCase
         $this->assertStringContainsString('.vforms-form-verify-status[data-state="error"]', $css);
     }
 
-    public function test_voodbuilder_theme_overrides_muted_verify_status_colors(): void
+    public function test_voodbuilder_bridge_overrides_muted_verify_status_colors(): void
     {
-        // Published site skips FormChromeCss; vforms-theme.css must color data-state
-        // itself (muted rule uses !important and beats purged text-green-* utilities).
-        $theme = dirname(__DIR__, 3).'/voodbuilder/resources/css/editor/vforms-theme.css';
+        // Published VoodBuilder pages skip FormChromeCss inside form markup;
+        // VoodbuilderThemeBridge CSS must color data-state itself (muted rule
+        // uses !important and beats purged text-green-* utilities).
+        $theme = dirname(__DIR__, 2).'/resources/css/voodbuilder-bridge.css';
         $this->assertFileExists($theme);
         $css = (string) file_get_contents($theme);
 
@@ -68,6 +70,8 @@ final class FormChromeCssTest extends TestCase
             $css,
         );
         $this->assertStringContainsString('color: #b91c1c !important', $css);
+        $this->assertStringContainsString('data-vforms-voodbuilder-bridge', VoodbuilderThemeBridge::bridgeStyleTag());
+        $this->assertStringContainsString('/vendor/vforms/form-chrome.css', VoodbuilderThemeBridge::canvasStyleUrls()[0]);
     }
 
     public function test_style_tag_hides_html_hidden_despite_display_rules(): void
@@ -89,6 +93,9 @@ final class FormChromeCssTest extends TestCase
         $this->assertStringContainsString('.vforms-form-field--half{grid-column:span 3 / span 3}', $css);
         $this->assertStringContainsString('.vforms-form .gap-5{gap:1.25rem}', $css);
         $this->assertStringContainsString('.vforms-form-message--box', $css);
+        $this->assertStringContainsString('padding:.9em 1.15em!important', $css);
+        $this->assertStringContainsString('.vforms-form-result', $css);
+        $this->assertStringContainsString('.vforms-form.is-submitted', $css);
         $this->assertStringContainsString('.vforms-form-steps--progress', $css);
         $this->assertStringContainsString('.vforms-form-steps--circles', $css);
         $this->assertStringContainsString('.vforms-form-steps--simple', $css);
@@ -99,6 +106,7 @@ final class FormChromeCssTest extends TestCase
         $this->assertStringContainsString('--vforms-steps-brand', FormChromeCss::stepsCss());
         $this->assertStringContainsString('border-radius:.5rem!important', $css);
         $this->assertStringContainsString('vforms-form-message--box', FormTailwind::MESSAGE_OK);
+        $this->assertStringContainsString('vforms-form-result', FormTailwind::RESULT);
         $this->assertStringContainsString('vforms-form-message--box', FormTailwind::COMPARISON_EMPTY);
         $this->assertStringContainsString('.vforms-form .hidden', $css);
         $this->assertStringContainsString('.vforms-form .md\:grid-cols-6', $css);
@@ -113,6 +121,10 @@ final class FormChromeCssTest extends TestCase
 
         $this->assertStringContainsString("\$hidden = \$i === 0 ? '' : ' hidden';", $src);
         $this->assertStringContainsString('data-vforms-form-panel', $src);
+        $this->assertStringContainsString('data-vforms-form-message', $src);
+        $this->assertStringContainsString('data-vforms-form-result', $src);
+        $this->assertStringContainsString('data-vforms-form-name', $src);
+        $this->assertStringContainsString('renderResultPanel', $src);
         $this->assertTrue(class_exists(FormRenderer::class));
     }
 

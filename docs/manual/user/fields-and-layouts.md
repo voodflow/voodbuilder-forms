@@ -31,7 +31,7 @@ Each field has `width`: `full` (default), `half`, `third`, or `two_thirds`. The 
 
 Standalone **/view** and **/embed** pages do **not** load the host Tailwind build. `FormChromeCss` (injected with every render) implements the layout utilities the markup needs — grid, gaps, half/full spans, checkbox spacing, panels — and keeps `[hidden]{display:none!important}` so inactive steps stay collapsed. Prefer this scoped CSS over a remote Tailwind CDN.
 
-In the **VoodBuilder** editor / published site, `FormChromeCss` is **not** inlined (Grapes expands `var()!important`). Stepper variants instead come from shared `vforms/resources/css/form-steps.css`, imported by the site theme. After changing step chrome, rebuild the theme (`npm run build`) and hard-refresh.
+In the **VoodBuilder** editor / published site, form chrome is **not** inlined into saved HTML (Grapes expands `var()!important`). The **vforms** package injects chrome + a theme bridge when VoodBuilder is present (`VoodbuilderThemeBridge`). After changing form chrome CSS, hard-refresh the page.
 
 ## Steps style
 

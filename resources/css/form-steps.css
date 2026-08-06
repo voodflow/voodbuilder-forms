@@ -1,9 +1,9 @@
 /**
  * Wizard stepper chrome (progress / circles / simple).
  *
- * Shared by FormChromeCss (standalone /view|/embed|/admin) and VoodBuilder
- * vforms-theme.css (editor canvas + published pages — FormChromeCss is skipped
- * there so Grapes does not expand var()!important).
+ * Owned by vforms. Inlined via FormChromeCss on standalone /view|/embed|/admin,
+ * and published/injected by VoodbuilderThemeBridge when VoodBuilder is present
+ * (editor canvas + published pages — never stored inside form markup).
  *
  * Tokens: prefer --vforms-* (set by FormChromeCss), fall back to --color-vp-*.
  */

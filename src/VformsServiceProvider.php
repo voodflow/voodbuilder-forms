@@ -93,6 +93,7 @@ class VformsServiceProvider extends PackageServiceProvider
 
         $this->registerPublicRuntimeRoutes();
         $this->registerPublicRuntimeScript();
+        $this->registerVoodbuilderThemeBridge();
         $this->registerFilamentRuntimeScript();
         $this->registerLivewire();
 
@@ -111,12 +112,17 @@ class VformsServiceProvider extends PackageServiceProvider
             if (Vforms::moduleShouldBeEnabled()) {
                 \Voodflow\Vforms\Support\Editor\FormsEditorBlocks::register();
             }
+
+            \Voodflow\Vforms\Support\VoodbuilderThemeBridge::ensurePublishedAssets();
+            $this->registerVoodbuilderCanvasStyles();
         });
 
         if ($this->app->runningInConsole()) {
             $this->publishes([
                 __DIR__.'/../resources/js/runtime/form-runtime.js' => public_path('vendor/vforms/form-runtime.js'),
                 __DIR__.'/../resources/js/editor/plugin.js' => public_path('vendor/vforms/editor-plugin.js'),
+                __DIR__.'/../resources/css/voodbuilder-bridge.css' => public_path('vendor/vforms/voodbuilder-bridge.css'),
+                __DIR__.'/../resources/css/form-steps.css' => public_path('vendor/vforms/form-steps.css'),
             ], 'vforms-assets');
         }
     }
@@ -206,6 +212,68 @@ class VformsServiceProvider extends PackageServiceProvider
                 \Illuminate\Support\Facades\View::stopPush();
             },
         );
+    }
+
+    /**
+     * Inject owned form chrome + theme bridge into VoodBuilder public &lt;head&gt;.
+     * voodbuilder must not import .vforms-* CSS itself.
+     */
+    private function registerVoodbuilderThemeBridge(): void
+    {
+        if (! (bool) config('vforms.enabled', true)) {
+            return;
+        }
+
+        if (! VoodbuilderIntegration::available()) {
+            return;
+        }
+
+        \Illuminate\Support\Facades\View::composer(
+            [
+                'voodbuilder::pages.site-page',
+                'voodbuilder::layouts.app',
+                'voodbuilder::layouts.chrome-app',
+            ],
+            function ($view): void {
+                static $pushed = false;
+                if ($pushed) {
+                    return;
+                }
+
+                // Skip the editor host shell — canvas loads CSS via canvasStyles.
+                if (($view->getData()['editorEditor'] ?? false) === true) {
+                    return;
+                }
+
+                $pushed = true;
+                \Illuminate\Support\Facades\View::startPush('head');
+                echo \Voodflow\Vforms\Support\VoodbuilderThemeBridge::headTags();
+                \Illuminate\Support\Facades\View::stopPush();
+            },
+        );
+    }
+
+    /**
+     * Append root-relative form CSS URLs to Grapes canvasStyles when VoodBuilder
+     * is present — without requiring voodbuilder's Vite theme to @import them.
+     */
+    private function registerVoodbuilderCanvasStyles(): void
+    {
+        if (! class_exists(\Voodflow\Voodbuilder\Support\VoodbuilderPaths::class)) {
+            return;
+        }
+
+        $defaults = \Voodflow\Voodbuilder\Support\VoodbuilderPaths::editorCanvasStyleEntries();
+        $current = config('voodbuilder.editor.canvas_styles');
+        $base = is_array($current) && $current !== [] ? $current : $defaults;
+        $extra = \Voodflow\Vforms\Support\VoodbuilderThemeBridge::canvasStyleUrls();
+
+        config([
+            'voodbuilder.editor.canvas_styles' => array_values(array_unique([
+                ...$base,
+                ...$extra,
+            ])),
+        ]);
     }
 
     /**

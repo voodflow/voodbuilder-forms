@@ -77,8 +77,8 @@ final class FormSchemaDefaults
             'blocked_message' => 'You cannot continue with the current values.',
             /**
              * After a successful submit (pro-form style):
-             *   reset — clear values, return to step 1, show success (default)
-             *   lock  — stay on current view, disable navigation + inputs
+             *   reset — show success result panel; “Submit another” clears and reopens the form
+             *   lock  — show success result panel and keep the form locked (no further edits)
              *
              * @see FormComposableArchitecture::AFTER_SUBMIT_*
              */

@@ -736,6 +736,10 @@ class FormResource extends Resource
                                             ->columnSpan(3),
                                         Toggle::make('schema.settings.notifications.enabled')
                                             ->label(FormsLang::get('fields.notifications_enabled', 'Email notifications'))
+                                            ->helperText(FormsLang::get(
+                                                'fields.notifications_enabled_help',
+                                                'Send an email when a submission succeeds. Recipients are required below.',
+                                            ))
                                             ->default(false)
                                             ->inline(false)
                                             ->live()
@@ -756,7 +760,10 @@ class FormResource extends Resource
                                             ->options(FormComposableArchitecture::afterSubmitOptions())
                                             ->default(FormComposableArchitecture::AFTER_SUBMIT_RESET)
                                             ->native(false)
-                                            ->helperText(FormsLang::get('fields.after_submit_help', 'Reset or lock after submit'))
+                                            ->helperText(FormsLang::get(
+                                                'fields.after_submit_help',
+                                                'Reset: show success panel with “Submit another”. Lock: success panel only, form stays closed.',
+                                            ))
                                             ->columnSpan(3),
                                         Textarea::make('schema.settings.custom_css')
                                             ->label(FormsLang::get('fields.custom_css', 'Custom CSS'))
@@ -781,6 +788,10 @@ class FormResource extends Resource
                                             ->columnSpan(6),
                                         TextInput::make('schema.settings.success_message')
                                             ->label(FormsLang::get('fields.success_message', 'Success message'))
+                                            ->helperText(FormsLang::get(
+                                                'fields.success_message_help',
+                                                'Shown in the post-submit result panel after a successful send',
+                                            ))
                                             ->columnSpan(4),
                                         TextInput::make('schema.settings.blocked_message')
                                             ->label(FormsLang::get('fields.blocked_message', 'Blocked message'))
@@ -791,11 +802,22 @@ class FormResource extends Resource
                                     ]),
                                 Fieldset::make(FormsLang::get('sections.settings_notifications', 'Notifications'))
                                     ->columns(12)
-                                    ->visible(fn (callable $get): bool => (bool) $get('schema.settings.notifications.enabled'))
+                                    ->visible(fn (Get $get): bool => (bool) $get('schema.settings.notifications.enabled'))
                                     ->schema([
                                         TextInput::make('schema.settings.notifications.to')
                                             ->label(FormsLang::get('fields.notifications_to', 'Notify emails'))
-                                            ->helperText(FormsLang::get('fields.notifications_to_help', 'Comma-separated'))
+                                            ->helperText(FormsLang::get(
+                                                'fields.notifications_to_help',
+                                                'Who receives the mail (comma-separated). Without at least one address, nothing is sent. In Docker local, mail is caught by Mailpit (UI on the host MAILPIT_UI_PORT).',
+                                            ))
+                                            ->placeholder('ops@example.com, team@example.com')
+                                            ->required(fn (Get $get): bool => (bool) $get('schema.settings.notifications.enabled'))
+                                            ->validationMessages([
+                                                'required' => FormsLang::get(
+                                                    'fields.notifications_to_required',
+                                                    'Add at least one recipient email when notifications are enabled.',
+                                                ),
+                                            ])
                                             ->columnSpan(6),
                                         TextInput::make('schema.settings.notifications.subject')
                                             ->label(FormsLang::get('fields.notifications_subject', 'Notification subject'))

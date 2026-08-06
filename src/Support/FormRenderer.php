@@ -47,10 +47,10 @@ final class FormRenderer
         $channelAttr = e($channel);
 
         $parts = [];
-        // Editor canvas: never embed FormChromeCss — Grapes/LightningCSS expands
-        // `background:var(...)!important` into empty longhands and stores them in
-        // page CSS, which then overrides the public theme. Public theme already
-        // ships FormTailwind utilities + vforms-theme.css.
+        // Editor canvas: never embed FormChromeCss in markup — Grapes/LightningCSS
+        // expands `background:var(...)!important` into empty longhands stored in
+        // page CSS. When VoodBuilder is present, {@see VoodbuilderThemeBridge}
+        // injects chrome + bridge as layout/canvas stylesheets instead.
         if (! $forEditor) {
             $parts[] = FormChromeCss::styleTag();
             $customCss = FormChromeCss::sanitizeCustomCss((string) ($settings['custom_css'] ?? ''));
@@ -59,10 +59,11 @@ final class FormRenderer
             }
         }
 
+        $formNameAttr = e((string) $form->name);
         if ($nestable) {
-            $parts[] = '<div class="'.FormTailwind::FORM.'" role="form" data-vforms-form-id="'.$formId.'" data-vforms-form-action="'.$action.'" data-vforms-form-nav="'.$navAttr.'" data-vforms-steps-style="'.$stepsStyleAttr.'" data-vforms-form-channel="'.$channelAttr.'" data-vforms-nestable="1">';
+            $parts[] = '<div class="'.FormTailwind::FORM.'" role="form" data-vforms-form-id="'.$formId.'" data-vforms-form-name="'.$formNameAttr.'" data-vforms-form-action="'.$action.'" data-vforms-form-nav="'.$navAttr.'" data-vforms-steps-style="'.$stepsStyleAttr.'" data-vforms-form-channel="'.$channelAttr.'" data-vforms-nestable="1">';
         } else {
-            $parts[] = '<form class="'.FormTailwind::FORM.'" method="post" action="'.$action.'" data-vforms-form-id="'.$formId.'" data-vforms-form-nav="'.$navAttr.'" data-vforms-steps-style="'.$stepsStyleAttr.'" data-vforms-form-channel="'.$channelAttr.'" enctype="multipart/form-data" novalidate>';
+            $parts[] = '<form class="'.FormTailwind::FORM.'" method="post" action="'.$action.'" data-vforms-form-id="'.$formId.'" data-vforms-form-name="'.$formNameAttr.'" data-vforms-form-nav="'.$navAttr.'" data-vforms-steps-style="'.$stepsStyleAttr.'" data-vforms-form-channel="'.$channelAttr.'" enctype="multipart/form-data" novalidate>';
         }
 
         $intro = trim((string) ($settings['intro_text'] ?? ''));
@@ -89,6 +90,7 @@ final class FormRenderer
         }
 
         $parts[] = '<div class="'.FormTailwind::MESSAGE.'" data-vforms-form-message hidden></div>';
+        $parts[] = $this->renderResultPanel();
         $parts[] = '<div class="'.FormTailwind::ACTIONS.'" data-vforms-form-actions>';
         foreach ($actions as $formAction) {
             if (! is_array($formAction) || empty($formAction['id'])) {
@@ -118,6 +120,30 @@ final class FormRenderer
         $parts[] = $nestable ? '</div>' : '</form>';
 
         return implode("\n", $parts);
+    }
+
+    private function renderResultPanel(): string
+    {
+        $againLabel = e(FormsLang::get('runtime.submit_another', 'Submit Another Response'));
+        $checkSvg = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        $refreshSvg = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 4v6h6M20 20v-6h-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 9A8 8 0 0 0 6.3 6.3L4 10M4 15a8 8 0 0 0 13.7 2.7L20 14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+        return '<div class="'.FormTailwind::RESULT.'" data-vforms-form-result hidden>'
+            .'<div class="'.FormTailwind::RESULT_HEADER.'">'
+            .'<div class="'.FormTailwind::RESULT_ICON.'" aria-hidden="true">'.$checkSvg.'</div>'
+            .'<div class="'.FormTailwind::RESULT_TITLE.'" data-vforms-form-result-title></div>'
+            .'</div>'
+            .'<div class="'.FormTailwind::RESULT_BODY.'">'
+            .'<p class="'.FormTailwind::RESULT_MESSAGE.'" data-vforms-form-result-message></p>'
+            .'<p class="'.FormTailwind::RESULT_META.'" data-vforms-form-result-meta></p>'
+            .'<p class="'.FormTailwind::RESULT_LOCKED.'" data-vforms-form-result-locked hidden></p>'
+            .'<div class="'.FormTailwind::RESULT_ACTIONS.'">'
+            .'<button type="button" class="'.FormTailwind::RESULT_AGAIN.'" data-vforms-form-result-again hidden>'
+            .$refreshSvg.'<span data-vforms-form-result-again-label>'.$againLabel.'</span>'
+            .'</button>'
+            .'</div>'
+            .'</div>'
+            .'</div>';
     }
 
     /**

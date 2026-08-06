@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Voodflow\Vforms\Support;
 
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Voodflow\Vforms\Mail\FormSubmissionMail;
 use Voodflow\Vforms\Models\Form;
@@ -14,6 +15,10 @@ use Voodflow\Vforms\Models\FormSubmission;
  *
  * Configured per-form under schema.settings.notifications:
  *   enabled, to[], subject, reply_to
+ *
+ * Global kill-switch: config('vforms.notifications.enabled').
+ * If the form toggle is ON but recipients are empty/invalid, skip and log —
+ * never break the submit path.
  */
 final class NotificationDispatcher
 {
@@ -43,6 +48,11 @@ final class NotificationDispatcher
             $to = array_filter(array_map('trim', explode(',', $to)));
         }
         if (! is_array($to) || $to === []) {
+            Log::warning('vforms: email notifications enabled but no recipients configured', [
+                'form_id' => $form->getKey(),
+                'form_slug' => $form->slug,
+            ]);
+
             return;
         }
 
@@ -54,6 +64,11 @@ final class NotificationDispatcher
         }
 
         if ($recipients === []) {
+            Log::warning('vforms: email notifications enabled but no valid recipient emails', [
+                'form_id' => $form->getKey(),
+                'form_slug' => $form->slug,
+            ]);
+
             return;
         }
 
@@ -72,8 +87,13 @@ final class NotificationDispatcher
 
         try {
             $pending->send($mailable);
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
             // Host mail misconfiguration must not break submit.
+            Log::warning('vforms: failed to send submission notification', [
+                'form_id' => $form->getKey(),
+                'form_slug' => $form->slug,
+                'error' => $e->getMessage(),
+            ]);
         }
     }
 }

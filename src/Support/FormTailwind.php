@@ -38,7 +38,7 @@ final class FormTailwind
     /** Border + fill utilities so inputs stay visible even when chrome CSS is skipped (editor). */
     public const CONTROL = 'vforms-form-control block w-full min-h-11 rounded-lg border border-solid border-vp-divider bg-vp-bg-elv px-3 py-2.5 text-inherit focus:outline focus:outline-2 focus:outline-offset-1 focus:border-vp-brand-2';
 
-    /** Read-only info box — tint comes from FormChromeCss / vforms-theme.css tokens. */
+    /** Read-only info box — tint comes from FormChromeCss / VoodbuilderThemeBridge tokens. */
     public const CONTROL_INFO = 'vforms-form-control vforms-form-control--info block w-full min-h-11 rounded-lg border border-solid border-vp-divider bg-vp-bg-elv px-3 py-2.5 font-medium focus:outline-none resize-none';
 
     public const FIELD_INFO = 'vforms-form-field--info';
@@ -89,6 +89,26 @@ final class FormTailwind
     public const MESSAGE_INFO = 'vforms-form-message vforms-form-message--box mt-4 text-blue-800';
 
     public const MESSAGE_BLOCKED = 'vforms-form-message vforms-form-message--box mt-4 text-amber-900';
+
+    public const RESULT = 'vforms-form-result';
+
+    public const RESULT_HEADER = 'vforms-form-result__header';
+
+    public const RESULT_ICON = 'vforms-form-result__icon';
+
+    public const RESULT_TITLE = 'vforms-form-result__title';
+
+    public const RESULT_BODY = 'vforms-form-result__body';
+
+    public const RESULT_MESSAGE = 'vforms-form-result__message';
+
+    public const RESULT_META = 'vforms-form-result__meta';
+
+    public const RESULT_LOCKED = 'vforms-form-result__locked';
+
+    public const RESULT_ACTIONS = 'vforms-form-result__actions';
+
+    public const RESULT_AGAIN = 'vforms-form-result__again vforms-form-btn vforms-form-btn--primary appearance-none border border-transparent rounded-lg px-4 py-2.5 font-semibold cursor-pointer text-white';
 
     public const HONEYPOT = 'vforms-form-honeypot absolute -left-[9999px] h-px w-px overflow-hidden';
 

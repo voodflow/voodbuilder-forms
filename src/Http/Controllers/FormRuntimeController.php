@@ -121,6 +121,9 @@ final class FormRuntimeController
             'field_errors' => $partitioned['field_errors'],
             'form_errors' => $partitioned['form_errors'],
             'submission_id' => $result['submission']?->getKey(),
+            'submitted_at' => $result['ok']
+                ? ($result['submission']?->created_at?->toIso8601String() ?? now()->toIso8601String())
+                : null,
             'resolved' => RuntimeSecurity::publicResolved($result['resolved']),
             // Do not leak full check rule internals publicly; keep passed/message only.
             'check_log' => $this->publicCheckLog($result['check_log']),
