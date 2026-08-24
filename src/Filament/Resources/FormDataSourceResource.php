@@ -7,6 +7,7 @@ namespace Voodflow\Vforms\Filament\Resources;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\KeyValue;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -104,6 +105,23 @@ class FormDataSourceResource extends Resource
                         ->native(false)
                         ->required()
                         ->helperText(__('vforms::forms.data_sources.model_integration.helper'))
+                        ->columnSpanFull(),
+                ]),
+            Section::make(__('vforms::forms.data_sources.static.section'))
+                ->description(__('vforms::forms.data_sources.static.description'))
+                ->visible(fn (Get $get): bool => $get('driver') === DataSourceDriver::Static->value)
+                ->schema([
+                    Repeater::make('config.rows')
+                        ->label(__('vforms::forms.data_sources.static.rows'))
+                        ->default([])
+                        ->reorderable()
+                        ->collapsible()
+                        ->schema([
+                            TextInput::make('value')->label(__('vforms::forms.data_sources.static.value'))->required(),
+                            TextInput::make('label')->label(__('vforms::forms.data_sources.static.label'))->required(),
+                            KeyValue::make('meta')->label(__('vforms::forms.data_sources.static.meta')),
+                        ])
+                        ->columns(2)
                         ->columnSpanFull(),
                 ]),
             Section::make('Callback')->visible(fn (Get $get): bool => $get('driver') === DataSourceDriver::Callback->value)->schema([

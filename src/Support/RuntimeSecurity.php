@@ -196,8 +196,17 @@ final class RuntimeSecurity
                 continue;
             }
             unset($fields[$i]['validation'], $fields[$i]['meta_paths'], $fields[$i]['value_path'], $fields[$i]['label_path']);
+
+            if ((string) ($field['type'] ?? '') === 'html') {
+                $safe = FormHtmlContent::fromField($field);
+                $fields[$i]['content'] = $safe;
+                $fields[$i]['default'] = $safe;
+            }
         }
         $schema['fields'] = array_values($fields);
+
+        // Editor-only canvas / metadata — never send to public runtimes.
+        unset($schema['meta']);
 
         return $schema;
     }

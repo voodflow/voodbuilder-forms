@@ -48,7 +48,7 @@ final class FormChromeCss
   --vforms-tint-strong:color-mix(in srgb,var(--color-vp-brand-1,var(--vforms-brand-strong)) 14%,var(--color-vp-bg-elv,var(--vforms-bg)));
   --vforms-tint-border:color-mix(in srgb,var(--color-vp-brand-1,var(--vforms-brand-strong)) 28%,var(--color-vp-divider,var(--vforms-divider)));
   --vforms-tint-border-strong:color-mix(in srgb,var(--color-vp-brand-1,var(--vforms-brand-strong)) 38%,var(--color-vp-divider,var(--vforms-divider)));
-  color-scheme:light dark;
+  color-scheme:light;
   display:block;width:100%;box-sizing:border-box;color:var(--vforms-text);
   font-family:inherit;font-size:inherit;line-height:inherit
 }
@@ -109,6 +109,22 @@ html.dark .vforms-form select.vforms-form-control,html.dark .vforms-form-control
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='M6 8l4 4 4-4' stroke='%23c0c0c4' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important
 }
 .vforms-form select.vforms-form-control:disabled,.vforms-form-control:is(select):disabled{cursor:default;opacity:.7}
+/* Date / datetime: light picker chrome + visible calendar affordance (native indicator can vanish with dark scheme). */
+.vforms-form input[type="date"].vforms-form-control,
+.vforms-form input[type="datetime-local"].vforms-form-control,
+.vforms-form-control:is(input[type="date"],input[type="datetime-local"]){
+  color-scheme:light!important;
+  position:relative;
+  -webkit-appearance:none;appearance:none;
+  padding-right:2.5em!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'%3E%3Crect x='3.5' y='4.5' width='13' height='12' rx='1.5' stroke='%2367676c' stroke-width='1.5'/%3E%3Cpath d='M3.5 8h13M7 3v3M13 3v3' stroke='%2367676c' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important;background-position:right .7em center!important;background-size:1.15em 1.15em!important;
+  background-color:var(--vforms-bg)!important;color:var(--vforms-text)!important
+}
+.vforms-form input[type="date"].vforms-form-control::-webkit-calendar-picker-indicator,
+.vforms-form input[type="datetime-local"].vforms-form-control::-webkit-calendar-picker-indicator{
+  opacity:0;position:absolute;right:0;width:2.5em;height:100%;cursor:pointer
+}
 .vforms-form-btn--primary{background-color:var(--vforms-brand)!important;border-color:var(--vforms-brand)!important;color:#fff!important}
 .vforms-form-btn--primary:hover:not(:disabled){background-color:var(--vforms-brand-strong)!important;border-color:var(--vforms-brand-strong)!important}
 .vforms-form-btn--ghost{background-color:var(--vforms-bg-muted)!important;border-color:var(--vforms-divider)!important;color:var(--vforms-text)!important}

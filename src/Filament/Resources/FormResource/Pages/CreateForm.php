@@ -10,6 +10,7 @@ use Voodflow\Vforms\Filament\Resources\FormResource;
 class CreateForm extends CreateRecord
 {
     use CachesBuilderPreview;
+    use EvaluatesRulePreview;
     use SpacesFormActionsFromContent;
 
     protected static string $resource = FormResource::class;

@@ -6,6 +6,7 @@ namespace Voodflow\Vforms\Support\Templates;
 
 use Filament\Support\Icons\Heroicon;
 use Voodflow\Vforms\Support\FormIcons;
+use Voodflow\Vforms\Support\FormRuleAst;
 use Voodflow\Vforms\Support\FormSchemaDefaults;
 
 /**
@@ -14,9 +15,9 @@ use Voodflow\Vforms\Support\FormSchemaDefaults;
  * Shape (per form file, excluding data-sources.json):
  *   id, complexity, name, description, category?, icon?, features[], apis[],
  *   data_source_slugs[],
- *   form: { slug, name, description?, settings?, steps?, fields[], checks? }
- *
- * Field/check rows are merged onto FormSchemaDefaults so templates stay compact.
+     *   form: { slug, name, description?, settings?, steps?, fields[], rules? }
+     *
+     * Field/rule rows are merged onto FormSchemaDefaults so templates stay compact.
  * Catalog meta (icon, category, field_count) powers the Create Form template picker.
  */
 final class FormTemplateCatalog
@@ -301,7 +302,18 @@ final class FormTemplateCatalog
         }
         $schema['steps'] = is_array($form['steps'] ?? null) ? array_values($form['steps']) : [];
         $schema['fields'] = self::expandFields(is_array($form['fields'] ?? null) ? $form['fields'] : []);
-        $schema['checks'] = self::expandChecks(is_array($form['checks'] ?? null) ? $form['checks'] : []);
+        $rawRules = is_array($form['rules'] ?? null) ? $form['rules'] : [];
+        if ($rawRules === [] && is_array($form['checks'] ?? null)) {
+            foreach ($form['checks'] as $check) {
+                if (is_array($check)) {
+                    $rawRules[] = FormRuleAst::fromLegacyCheck(
+                        array_replace(FormSchemaDefaults::check((string) ($check['id'] ?? 'check')), $check),
+                    );
+                }
+            }
+        }
+        $schema['rules'] = FormRuleAst::normalizeList($rawRules);
+        unset($schema['checks']);
 
         return [
             'slug' => (string) ($form['slug'] ?? $template['id'] ?? 'template'),
@@ -326,25 +338,6 @@ final class FormTemplateCatalog
             $name = (string) $field['name'];
             $type = (string) ($field['type'] ?? 'text');
             $out[] = array_replace(FormSchemaDefaults::field($name, $type), $field);
-        }
-
-        return $out;
-    }
-
-    /**
-     * @param  list<mixed>  $checks
-     * @return list<array<string, mixed>>
-     */
-    private static function expandChecks(array $checks): array
-    {
-        $out = [];
-        foreach ($checks as $check) {
-            if (! is_array($check) || ! isset($check['id']) || $check['id'] === '' || $check['id'] === null) {
-                continue;
-            }
-
-            $id = (string) $check['id'];
-            $out[] = array_replace(FormSchemaDefaults::check($id), $check);
         }
 
         return $out;

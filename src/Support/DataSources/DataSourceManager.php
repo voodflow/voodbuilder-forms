@@ -11,6 +11,7 @@ use Voodflow\Vforms\Support\DataSources\Contracts\SuggestsMetaKeys;
 use Voodflow\Vforms\Support\DataSources\Drivers\CallbackDataSourceDriver;
 use Voodflow\Vforms\Support\DataSources\Drivers\EloquentDataSourceDriver;
 use Voodflow\Vforms\Support\DataSources\Drivers\HttpDataSourceDriver;
+use Voodflow\Vforms\Support\DataSources\Drivers\StaticDataSourceDriver;
 
 /**
  * Resolves FormDataSource records through pluggable drivers.
@@ -36,6 +37,7 @@ final class DataSourceManager
         $this->drivers = [
             DataSourceDriver::Http->value => new HttpDataSourceDriver,
             DataSourceDriver::Eloquent->value => new EloquentDataSourceDriver,
+            DataSourceDriver::Static->value => new StaticDataSourceDriver,
             DataSourceDriver::Callback->value => new CallbackDataSourceDriver($this->callbacks),
         ];
     }

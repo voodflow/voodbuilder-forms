@@ -51,6 +51,7 @@ use Voodflow\Vforms\Filament\Resources\FormResource\Schemas\FormFieldEditorSchem
 use Voodflow\Vforms\Filament\Widgets\FormAnalyticsBySourceWidget;
 use Voodflow\Vforms\Filament\Widgets\FormAnalyticsStatsWidget;
 use Voodflow\Vforms\Models\Form;
+use Voodflow\Vforms\Models\FormEmbedToken;
 use Voodflow\Vforms\Support\CheckTokenSuggestions;
 use Voodflow\Vforms\Support\Comparison;
 use Voodflow\Vforms\Support\DataSources\DataSourceManager;
@@ -60,10 +61,12 @@ use Voodflow\Vforms\Support\FormAvailability;
 use Voodflow\Vforms\Support\FormBuilderComposition;
 use Voodflow\Vforms\Support\FormBuilderPreview;
 use Voodflow\Vforms\Support\FormComposableArchitecture;
+use Voodflow\Vforms\Support\FormGatePresets;
+use Voodflow\Vforms\Support\FormIcons;
 use Voodflow\Vforms\Support\FormPublicLocale;
 use Voodflow\Vforms\Support\FormPublicUrls;
+use Voodflow\Vforms\Support\FormRuleAst;
 use Voodflow\Vforms\Support\FormSchemaDefaults;
-use Voodflow\Vforms\Support\FormIcons;
 use Voodflow\Vforms\Support\FormsLang;
 use Voodflow\Vforms\Support\FormsNavigation;
 use Voodflow\Vforms\Support\FormStudioOverview;
@@ -170,28 +173,6 @@ class FormResource extends Resource
                     ->persistTabInQueryString('form-tab')
                     ->columnSpanFull()
                     ->tabs([
-                        Tab::make(FormsLang::get('tabs.overview', 'Overview'))
-                            ->icon('heroicon-o-sparkles')
-                            ->schema([
-                                Placeholder::make('studio_details')
-                                    ->hiddenLabel()
-                                    ->content(fn (?Form $record): HtmlString => FormStudioOverview::renderDetails($record))
-                                    ->columnSpanFull(),
-                                SchemaLivewire::make(
-                                    FormAnalyticsStatsWidget::class,
-                                    fn (?Form $record): array => ['record' => $record],
-                                )
-                                    ->key(fn (?Form $record): string => 'form-analytics-stats-'.(string) ($record?->getKey() ?? 'new'))
-                                    ->visible(fn (?Form $record): bool => $record instanceof Form && $record->exists)
-                                    ->columnSpanFull(),
-                                SchemaLivewire::make(
-                                    FormAnalyticsBySourceWidget::class,
-                                    fn (?Form $record): array => ['record' => $record],
-                                )
-                                    ->key(fn (?Form $record): string => 'form-analytics-source-'.(string) ($record?->getKey() ?? 'new'))
-                                    ->visible(fn (?Form $record): bool => $record instanceof Form && $record->exists)
-                                    ->columnSpanFull(),
-                            ]),
                         Tab::make(__('vforms::forms.tabs.general'))
                             ->icon('heroicon-o-adjustments-horizontal')
                             ->schema([
@@ -329,6 +310,28 @@ class FormResource extends Resource
                                             ? ['default' => 12, 'lg' => 6]
                                             : ['default' => 12, 'lg' => 12]),
                                 ]),
+                            ]),
+                        Tab::make(FormsLang::get('tabs.overview', 'Overview'))
+                            ->icon('heroicon-o-sparkles')
+                            ->schema([
+                                Placeholder::make('studio_details')
+                                    ->hiddenLabel()
+                                    ->content(fn (?Form $record): HtmlString => FormStudioOverview::renderDetails($record))
+                                    ->columnSpanFull(),
+                                SchemaLivewire::make(
+                                    FormAnalyticsStatsWidget::class,
+                                    fn (?Form $record): array => ['record' => $record],
+                                )
+                                    ->key(fn (?Form $record): string => 'form-analytics-stats-'.(string) ($record?->getKey() ?? 'new'))
+                                    ->visible(fn (?Form $record): bool => $record instanceof Form && $record->exists)
+                                    ->columnSpanFull(),
+                                SchemaLivewire::make(
+                                    FormAnalyticsBySourceWidget::class,
+                                    fn (?Form $record): array => ['record' => $record],
+                                )
+                                    ->key(fn (?Form $record): string => 'form-analytics-source-'.(string) ($record?->getKey() ?? 'new'))
+                                    ->visible(fn (?Form $record): bool => $record instanceof Form && $record->exists)
+                                    ->columnSpanFull(),
                             ]),
                         Tab::make(FormsLang::get('tabs.builder', 'Builder'))
                             ->icon('heroicon-o-wrench-screwdriver')
@@ -505,7 +508,7 @@ class FormResource extends Resource
                                         ->columnSpan(['default' => 12, 'lg' => 6]),
                                 ]),
                             ]),
-                        Tab::make(FormsLang::get('tabs.checks', 'Checks / gates'))
+                        Tab::make(FormsLang::get('tabs.checks', 'Form rules'))
                             ->icon('heroicon-o-shield-check')
                             ->schema(FormChecksEditorSchema::components()),
                         Tab::make(FormsLang::get('tabs.access', 'Access'))
@@ -582,39 +585,56 @@ class FormResource extends Resource
                                         'Fill audience for /view and /embed. Submissions can add Spatie role filters.',
                                     ))
                                     ->schema([
-                                        Grid::make(12)->schema([
-                                            Select::make('schema.settings.access.fill')
-                                                ->label(FormsLang::get('fields.access_fill', 'Who can fill (public runtime)'))
-                                                ->options(FormAccessControl::fillOptions())
-                                                ->default(FormAccessControl::FILL_PUBLIC)
-                                                ->native(false)
-                                                ->live()
-                                                ->columnSpan(6),
-                                            TagsInput::make('schema.settings.access.fill_roles')
-                                                ->label(FormsLang::get('fields.access_fill_roles', 'Fill roles'))
-                                                ->helperText(FormsLang::get('fields.access_fill_roles_help', 'Spatie roles when mode is Specific roles'))
-                                                ->visible(fn (Get $get): bool => $get('schema.settings.access.fill') === FormAccessControl::FILL_ROLES)
-                                                ->dehydrateStateUsing(fn (mixed $state): array => FormAccessControl::sanitizeRoleList(is_array($state) ? $state : []))
-                                                ->columnSpan(6),
-                                            TagsInput::make('schema.settings.access.view_submissions_roles')
-                                                ->label(FormsLang::get('fields.access_view_submissions_roles', 'View submissions — extra roles'))
-                                                ->helperText(FormsLang::get(
-                                                    'fields.access_view_submissions_roles_help',
-                                                    'Empty = any staff with View:FormSubmission',
-                                                ))
-                                                ->dehydrateStateUsing(fn (mixed $state): array => FormAccessControl::sanitizeRoleList(is_array($state) ? $state : []))
-                                                ->columnSpan(6),
-                                            Select::make('schema.settings.access.on_delete')
-                                                ->label(FormsLang::get('fields.access_on_delete', 'When deleting this form'))
-                                                ->options(FormAccessControl::onDeleteOptions())
-                                                ->default(FormAccessControl::ON_DELETE_BLOCK)
-                                                ->native(false)
-                                                ->helperText(FormsLang::get(
-                                                    'fields.access_on_delete_help',
-                                                    'Block / soft-keep / cascade',
-                                                ))
-                                                ->columnSpan(6),
-                                        ]),
+                                        Grid::make(12)
+                                            ->key('vformsAccessFill')
+                                            ->schema([
+                                                Select::make('schema.settings.access.fill')
+                                                    ->label(FormsLang::get('fields.access_fill', 'Who can fill (public runtime)'))
+                                                    ->options(FormAccessControl::fillOptions())
+                                                    ->default(FormAccessControl::FILL_PUBLIC)
+                                                    ->native(false)
+                                                    ->live()
+                                                    ->afterStateUpdated(function (Select $component): void {
+                                                        $component->getContainer()->getParentComponent()?->partiallyRender();
+                                                    })
+                                                    ->columnSpan(6),
+                                                Select::make('schema.settings.access.fill_roles')
+                                                    ->label(FormsLang::get('fields.access_fill_roles', 'Fill roles'))
+                                                    ->helperText(FormsLang::get(
+                                                        'fields.access_fill_roles_help',
+                                                        'Pick Spatie roles (or type a known role name). Used when mode is Specific roles.',
+                                                    ))
+                                                    ->multiple()
+                                                    ->searchable()
+                                                    ->native(false)
+                                                    ->options(fn (): array => FormAccessControl::roleSelectOptions())
+                                                    ->visible(fn (Get $get): bool => $get('schema.settings.access.fill') === FormAccessControl::FILL_ROLES)
+                                                    ->dehydratedWhenHidden()
+                                                    ->dehydrateStateUsing(fn (mixed $state): array => FormAccessControl::sanitizeRoleList(is_array($state) ? $state : []))
+                                                    ->columnSpan(6),
+                                                Select::make('schema.settings.access.view_submissions_roles')
+                                                    ->label(FormsLang::get('fields.access_view_submissions_roles', 'View submissions — extra roles'))
+                                                    ->helperText(FormsLang::get(
+                                                        'fields.access_view_submissions_roles_help',
+                                                        'Empty = any staff with View:FormSubmission. Pick from Spatie roles.',
+                                                    ))
+                                                    ->multiple()
+                                                    ->searchable()
+                                                    ->native(false)
+                                                    ->options(fn (): array => FormAccessControl::roleSelectOptions())
+                                                    ->dehydrateStateUsing(fn (mixed $state): array => FormAccessControl::sanitizeRoleList(is_array($state) ? $state : []))
+                                                    ->columnSpan(6),
+                                                Select::make('schema.settings.access.on_delete')
+                                                    ->label(FormsLang::get('fields.access_on_delete', 'When deleting this form'))
+                                                    ->options(FormAccessControl::onDeleteOptions())
+                                                    ->default(FormAccessControl::ON_DELETE_BLOCK)
+                                                    ->native(false)
+                                                    ->helperText(FormsLang::get(
+                                                        'fields.access_on_delete_help',
+                                                        'Block / soft-keep / cascade',
+                                                    ))
+                                                    ->columnSpan(6),
+                                            ]),
                                     ]),
                             ]),
                         Tab::make(FormsLang::get('tabs.embed', 'Embed'))
@@ -623,7 +643,7 @@ class FormResource extends Resource
                                 Section::make(FormsLang::get('sections.public_embed', 'Public pages & embed'))
                                     ->description(FormsLang::get(
                                         'sections.public_embed_help',
-                                        'Cross-site iframes need an Embed token + matching origin.',
+                                        'The iframe snippet is what partners paste on their site. Embed tokens + origins enforce who may load that iframe (CSP frame-ancestors / token check). Allowed embed origins below are optional CSP extras — prefer creating an Embed token with a matching origin.',
                                     ))
                                     ->schema([
                                         Grid::make(12)->schema([
@@ -632,7 +652,7 @@ class FormResource extends Resource
                                                 ->placeholder('https://partner.example')
                                                 ->helperText(FormsLang::get(
                                                     'fields.allowed_embed_origins_help',
-                                                    'Optional CSP extras — prefer Embed tokens',
+                                                    'Optional extra CSP frame-ancestors hosts. This is not the iframe HTML — use the snippet below. Prefer Embed tokens (relation) with a fixed origin for partner embeds.',
                                                 ))
                                                 ->suggestions([])
                                                 ->dehydrateStateUsing(fn (mixed $state): array => EmbedOriginAllowlist::normalizeList(is_array($state) ? $state : []))
@@ -658,7 +678,7 @@ class FormResource extends Resource
                                                     $token = $record instanceof Form
                                                         ? $record->embedTokens()->where('enabled', true)->orderBy('name')->first()
                                                         : null;
-                                                    if ($token instanceof \Voodflow\Vforms\Models\FormEmbedToken) {
+                                                    if ($token instanceof FormEmbedToken) {
                                                         $embedUrl = FormPublicUrls::embed($probe, $token);
                                                         $iframe = FormPublicUrls::iframeSnippet($probe, $token);
                                                     } else {
@@ -1176,6 +1196,14 @@ class FormResource extends Resource
             FormSchemaDefaults::schema(),
             is_array($data['schema'] ?? null) ? $data['schema'] : [],
         );
+
+        // Migrate legacy checks → rules AST when opening the admin form
+        if ((! isset($schema['rules']) || $schema['rules'] === []) && is_array($schema['checks'] ?? null)) {
+            $schema['rules'] = FormRuleAst::fromSchema(['checks' => $schema['checks']]);
+        }
+        $schema['rules'] = FormRuleAst::normalizeList($schema['rules'] ?? []);
+        unset($schema['checks']);
+
         $data['schema'] = FormBuilderComposition::nestForAdmin($schema);
 
         return $data;
@@ -1244,41 +1272,19 @@ class FormResource extends Resource
             }
         }
 
-        $checks = $data['schema']['checks'] ?? [];
-        if (is_array($checks)) {
-            foreach ($checks as $i => $check) {
-                if (! is_array($check)) {
-                    continue;
-                }
-
-                $triggerFields = $check['trigger_fields'] ?? [];
-                if (is_string($triggerFields)) {
-                    $triggerFields = array_values(array_filter(array_map(
-                        'trim',
-                        explode(',', $triggerFields),
-                    ), static fn (string $v): bool => $v !== ''));
-                }
-
-                $data['schema']['checks'][$i]['trigger_fields'] = is_array($triggerFields) ? $triggerFields : [];
-
-                $rules = $check['rules'] ?? [];
-                if (! is_array($rules)) {
-                    continue;
-                }
-
-                foreach ($rules as $ruleIndex => $rule) {
-                    if (! is_array($rule)) {
-                        continue;
-                    }
-
-                    if (array_key_exists('operator', $rule)) {
-                        $data['schema']['checks'][$i]['rules'][$ruleIndex]['operator'] = Comparison::normalizeOperator(
-                            $rule['operator'],
-                        );
-                    }
+        // Form rules AST (IF → THEN) — single source of truth; drop legacy checks
+        $rules = FormRuleAst::normalizeList($data['schema']['rules'] ?? []);
+        if ($rules === [] && is_array($data['schema']['checks'] ?? null)) {
+            foreach ($data['schema']['checks'] as $legacy) {
+                if (is_array($legacy)) {
+                    $rules[] = FormRuleAst::fromLegacyCheck($legacy);
                 }
             }
         }
+        $data['schema'] = FormRuleAst::putIntoSchema($data['schema'], $rules);
+
+        // Builder field.gate → field_gate_* AST rules
+        $data['schema'] = FormGatePresets::mergeFieldGatesIntoSchema($data['schema']);
 
         return $data;
     }

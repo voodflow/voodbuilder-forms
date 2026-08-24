@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Voodflow\Vforms\Support;
 
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
+
 /**
  * Tiny comparison helper shared by CheckEngine and FormGateNode.
  *
@@ -42,13 +45,13 @@ final class Comparison
             'is_true' => 'is true',
             'is_false' => 'is false',
             /** Left >= every value in Right (Right may be a list from multi-select meta). */
-            'gte_all' => '>= all (list)',
-            'lte_all' => '<= all (list)',
-            'gt_all' => '> all (list)',
-            'lt_all' => '< all (list)',
-            'eq_all' => '= all (list)',
+            'gte_all' => '≥ every value in list',
+            'lte_all' => '≤ every value in list',
+            'gt_all' => '> every value in list',
+            'lt_all' => '< every value in list',
+            'eq_all' => '= every value in list',
             /** Inverse of gte_all — true when Left fails at least one Right value (empty Right → false). */
-            'not_gte_all' => 'not >= all (list)',
+            'not_gte_all' => 'fails ≥ on at least one list value',
             /** Date comparisons — Left is a date; Right is a date token/literal or “today”. */
             'date_before' => 'date before',
             'date_after' => 'date after',
@@ -154,10 +157,11 @@ final class Comparison
         return match ($op) {
             'eq' => self::looseEquals($left, $right),
             'neq' => ! self::looseEquals($left, $right),
-            'gt' => self::toFloat($left) > self::toFloat($right),
-            'gte' => self::toFloat($left) >= self::toFloat($right),
-            'lt' => self::toFloat($left) < self::toFloat($right),
-            'lte' => self::toFloat($left) <= self::toFloat($right),
+            // Missing left is not comparable (avoids treating unset meta as 0 before verify).
+            'gt' => self::hasNumericLeft($left) && self::toFloat($left) > self::toFloat($right),
+            'gte' => self::hasNumericLeft($left) && self::toFloat($left) >= self::toFloat($right),
+            'lt' => self::hasNumericLeft($left) && self::toFloat($left) < self::toFloat($right),
+            'lte' => self::hasNumericLeft($left) && self::toFloat($left) <= self::toFloat($right),
             'contains' => self::stringContains((string) $left, (string) $right),
             'not_contains' => ! self::stringContains((string) $left, (string) $right),
             'starts_with' => self::stringNeedle((string) $right) !== ''
@@ -178,10 +182,10 @@ final class Comparison
             'lt_all' => self::compareAll($left, $right, static fn (mixed $l, mixed $r): bool => self::toFloat($l) < self::toFloat($r)),
             'eq_all' => self::compareAll($left, $right, static fn (mixed $l, mixed $r): bool => self::looseEquals($l, $r)),
             'not_gte_all' => ! self::compareAll($left, $right, static fn (mixed $l, mixed $r): bool => self::toFloat($l) >= self::toFloat($r)),
-            'date_before' => self::compareDates($left, $right, static fn (\Carbon\CarbonInterface $a, \Carbon\CarbonInterface $b): bool => $a->lt($b)),
-            'date_after' => self::compareDates($left, $right, static fn (\Carbon\CarbonInterface $a, \Carbon\CarbonInterface $b): bool => $a->gt($b)),
-            'date_on_or_before' => self::compareDates($left, $right, static fn (\Carbon\CarbonInterface $a, \Carbon\CarbonInterface $b): bool => $a->lte($b)),
-            'date_on_or_after' => self::compareDates($left, $right, static fn (\Carbon\CarbonInterface $a, \Carbon\CarbonInterface $b): bool => $a->gte($b)),
+            'date_before' => self::compareDates($left, $right, static fn (CarbonInterface $a, CarbonInterface $b): bool => $a->lt($b)),
+            'date_after' => self::compareDates($left, $right, static fn (CarbonInterface $a, CarbonInterface $b): bool => $a->gt($b)),
+            'date_on_or_before' => self::compareDates($left, $right, static fn (CarbonInterface $a, CarbonInterface $b): bool => $a->lte($b)),
+            'date_on_or_after' => self::compareDates($left, $right, static fn (CarbonInterface $a, CarbonInterface $b): bool => $a->gte($b)),
             'within_days' => self::withinUpcoming($left, $right, 'day'),
             'within_weeks' => self::withinUpcoming($left, $right, 'week'),
             'within_months' => self::withinUpcoming($left, $right, 'month'),
@@ -240,6 +244,15 @@ final class Comparison
         return str_contains(mb_strtolower($left), $needle);
     }
 
+    private static function hasNumericLeft(mixed $value): bool
+    {
+        if ($value === null || $value === '') {
+            return false;
+        }
+
+        return is_numeric($value);
+    }
+
     private static function toFloat(mixed $value): float
     {
         if (is_numeric($value)) {
@@ -250,7 +263,7 @@ final class Comparison
     }
 
     /**
-     * @param  callable(\Carbon\CarbonInterface, \Carbon\CarbonInterface): bool  $predicate
+     * @param  callable(CarbonInterface, CarbonInterface): bool  $predicate
      */
     private static function compareDates(mixed $left, mixed $right, callable $predicate): bool
     {
@@ -291,9 +304,9 @@ final class Comparison
         return $target->lte($horizon);
     }
 
-    private static function toCarbon(mixed $value): ?\Carbon\CarbonInterface
+    private static function toCarbon(mixed $value): ?CarbonInterface
     {
-        if ($value instanceof \Carbon\CarbonInterface) {
+        if ($value instanceof CarbonInterface) {
             return $value;
         }
 
@@ -309,7 +322,7 @@ final class Comparison
         }
 
         try {
-            return \Carbon\Carbon::parse($value);
+            return Carbon::parse($value);
         } catch (\Throwable) {
             return null;
         }

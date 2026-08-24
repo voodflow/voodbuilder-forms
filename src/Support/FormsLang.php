@@ -9,6 +9,9 @@ namespace Voodflow\Vforms\Support;
  *
  * Filament Livewire requests can race Spatie lang registration and briefly
  * resolve package keys as missing; never show raw "package::key" in the UI.
+ *
+ * For form-bound chrome, wrap with {@see withLocale()} so copy follows the
+ * form language (missing locales fall back to English, then $fallback).
  */
 final class FormsLang
 {
@@ -22,16 +25,52 @@ final class FormsLang
                 return self::applyReplace($fallback, $replace);
             }
 
-            $line = __('vforms::forms.'.$key, $replace);
+            $translator = app('translator');
+            $current = $translator->getLocale();
+
+            foreach (array_values(array_unique(array_filter([$current, 'en']))) as $try) {
+                $line = trans('vforms::forms.'.$key, $replace, $try);
+                if (is_string($line) && $line !== '' && $line !== 'vforms::forms.'.$key) {
+                    return $line;
+                }
+            }
         } catch (\Throwable) {
             return self::applyReplace($fallback, $replace);
         }
 
-        if (! is_string($line) || $line === '' || $line === 'vforms::forms.'.$key) {
-            return self::applyReplace($fallback, $replace);
+        return self::applyReplace($fallback, $replace);
+    }
+
+    /**
+     * Run $callback with translator locale = form locale when available, else English.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $callback
+     * @return T
+     */
+    public static function withLocale(?string $locale, callable $callback): mixed
+    {
+        if (! app()->bound('translator')) {
+            return $callback();
         }
 
-        return $line;
+        $translator = app('translator');
+        $previous = $translator->getLocale();
+        $target = 'en';
+
+        if (is_string($locale) && $locale !== '') {
+            $langDir = dirname(__DIR__, 2).'/resources/lang/'.$locale;
+            $target = is_dir($langDir) ? $locale : 'en';
+        }
+
+        try {
+            $translator->setLocale($target);
+
+            return $callback();
+        } finally {
+            $translator->setLocale($previous);
+        }
     }
 
     /**

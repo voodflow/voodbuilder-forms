@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Voodflow\Vforms\Support;
 
 use Illuminate\Contracts\Auth\Authenticatable;
+use Spatie\Permission\Models\Role;
 use Voodflow\Vforms\Models\Form;
 
 /**
@@ -218,5 +219,34 @@ final class FormAccessControl
             self::ON_DELETE_SOFT_KEEP => FormsLang::get('access.on_delete_soft', 'Soft-delete form and keep submissions'),
             self::ON_DELETE_CASCADE => FormsLang::get('access.on_delete_cascade', 'Cascade delete submissions'),
         ];
+    }
+
+    /**
+     * Spatie role names for Access selects (name => name). Empty if package/table missing.
+     *
+     * @return array<string, string>
+     */
+    public static function roleSelectOptions(): array
+    {
+        if (! class_exists(Role::class)) {
+            return [];
+        }
+
+        try {
+            /** @var list<string> $names */
+            $names = Role::query()->orderBy('name')->pluck('name')->all();
+        } catch (\Throwable) {
+            return [];
+        }
+
+        $out = [];
+        foreach ($names as $name) {
+            if (! is_string($name) || $name === '') {
+                continue;
+            }
+            $out[$name] = $name;
+        }
+
+        return $out;
     }
 }

@@ -265,7 +265,13 @@ final class FormRenderer
         }
 
         if ($type === 'html') {
-            $content = nl2br(e((string) ($field['default'] ?? $field['help'] ?? '')));
+            $content = FormHtmlContent::fromField($field);
+            if ($content === '' && $forEditor) {
+                $content = '<p class="'.FormTailwind::EDITOR_HINT.'">'.e(FormsLang::get(
+                    'fields.html_content_empty',
+                    'Add HTML content in Design → HTML content.',
+                )).'</p>';
+            }
 
             return '<div class="'.$wrapClass.'" data-vforms-field="'.$safeName.'" data-vforms-field-type="html">'
                 .'<div class="'.FormTailwind::HTML_BLOCK.'">'.$content.'</div></div>';
@@ -379,7 +385,7 @@ final class FormRenderer
         );
         $visJson = str_replace("'", '&#39;', $visJson);
 
-        $fillMap = is_array($field['fill_map'] ?? null) ? $field['fill_map'] : [];
+        $fillMap = FillMap::toAssoc($field['fill_map'] ?? null);
         $fillMapAttr = '';
         if ($fillMap !== []) {
             $fillMapJson = htmlspecialchars(

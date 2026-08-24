@@ -19,15 +19,9 @@ namespace Voodflow\Vforms\Support;
  *     data_source_mode: options, meta_paths: { required_level: "required_level" }
  *   - name: continue_anyway, type: checkbox
  *
- * checks (on_change):
- *   left:  {{resolved.email.meta.access_level}}
- *   op:    gte_all
- *   right: {{resolved.labs.meta.required_level}}
- *   on_fail: block
- *
- * Optional bypass (logic OR):
- *   {{resolved.email.meta.access_ok}} is_true
- *   OR {{fields.continue_anyway}} is_true
+ * rules (AST, on_change + on_submit by default):
+ *   IF training_level < 1 AND continue_anyway is_false
+ *   THEN block + message
  *
  * On submit: store submission → FormSubmitted → optional Voodflow workflow
  * when that companion is installed (mail, document, DB write).
@@ -39,7 +33,9 @@ final class FormSchemaDefaults
      * @return array{
      *     fields: list<array<string, mixed>>,
      *     steps: list<array<string, mixed>>,
-     *     checks: list<array<string, mixed>>,
+     *     rules: list<array<string, mixed>>,
+     *     meta: array<string, mixed>,
+     *     actions: list<array<string, mixed>>,
      *     settings: array<string, mixed>
      * }
      */
@@ -52,7 +48,19 @@ final class FormSchemaDefaults
              * Assign fields via field.step = step.id.
              */
             'steps' => [],
-            'checks' => [],
+            /**
+             * Gate rules AST: IF conditions → THEN actions.
+             *
+             * @see FormRuleAst
+             */
+            'rules' => [],
+            /**
+             * Editor-only metadata (not used by CheckEngine).
+             * checks_flow: experimental ReactFlow canvas { version, nodes, edges, viewport }.
+             */
+            'meta' => [
+                'checks_flow' => null,
+            ],
             /**
              * Mid-form action buttons (e.g. “Verify access”).
              * Each: { id, label, check_trigger?, dispatch_event?, success_message?, blocked_message? }
@@ -189,6 +197,8 @@ final class FormSchemaDefaults
             'min_length' => null,
             'max_length' => null,
             'default' => null,
+            /** Safe HTML body for type=html (Design tab). Falls back to default/help when empty. */
+            'content' => null,
             /** static options when no data_source (select / radio) */
             'options' => [],
             /**
@@ -271,6 +281,16 @@ final class FormSchemaDefaults
     /**
      * @return array<string, mixed>
      */
+    public static function rule(string $id = 'rule'): array
+    {
+        return FormRuleAst::emptyRule($id);
+    }
+
+    /**
+     * @deprecated Use rule() — legacy pass-when check shape
+     *
+     * @return array<string, mixed>
+     */
     public static function check(string $id = 'check'): array
     {
         return [
@@ -279,10 +299,8 @@ final class FormSchemaDefaults
             'when' => 'on_submit',
             'trigger_fields' => [],
             'logic' => 'and',
-            'rules' => [
-                // ['left' => '{{resolved.email.meta.access_level}}', 'operator' => 'gte', 'right' => '{{resolved.lab_id.meta.access_level}}'],
-            ],
-            'on_fail' => 'block', // block | warn
+            'rules' => [],
+            'on_fail' => 'block',
             'message' => 'Condition not met.',
         ];
     }

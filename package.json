@@ -1,0 +1,21 @@
+{
+    "private": true,
+    "type": "module",
+    "name": "voodflow-vforms",
+    "scripts": {
+        "dev": "node bin/build.js --dev",
+        "build": "node bin/build.js",
+        "postbuild": "mkdir -p ../../../public/vendor/vforms && cp resources/dist/checks-flow.js ../../../public/vendor/vforms/checks-flow.js && (test -f resources/dist/checks-flow.css && cp resources/dist/checks-flow.css ../../../public/vendor/vforms/checks-flow.css || true) && echo 'vforms checks-flow assets copied to public/vendor/vforms'"
+    },
+    "devDependencies": {
+        "esbuild": "^0.27.1"
+    },
+    "dependencies": {
+        "@xyflow/react": "^12.11.1",
+        "react": "^19.2.1",
+        "react-dom": "^19.2.1"
+    },
+    "engines": {
+        "node": ">=20.0.0"
+    }
+}

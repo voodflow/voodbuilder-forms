@@ -25,4 +25,25 @@ final class FormAccessControlTest extends TestCase
             FormAccessControl::sanitizeRoleList(['editor', '../hack', 'admin', '', str_repeat('x', 80)]),
         );
     }
+
+    public function test_access_fill_partial_render_targets_a_keyed_grid(): void
+    {
+        $source = (string) file_get_contents(
+            dirname(__DIR__, 2).'/src/Filament/Resources/FormResource.php',
+        );
+
+        $this->assertStringContainsString("->key('vformsAccessFill')", $source);
+        $this->assertStringContainsString('getParentComponent()?->partiallyRender()', $source);
+    }
+
+    public function test_role_select_options_is_array(): void
+    {
+        $options = FormAccessControl::roleSelectOptions();
+        $this->assertIsArray($options);
+        foreach ($options as $key => $label) {
+            $this->assertIsString($key);
+            $this->assertIsString($label);
+            $this->assertSame($key, $label);
+        }
+    }
 }

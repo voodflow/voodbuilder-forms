@@ -118,8 +118,9 @@ final class FormBuilderPreview
         );
 
         $schema = self::restoreFieldConfigFromRecord($schema, $record);
+        $schema = self::normalizeVisibilityRules($schema);
 
-        return self::normalizeVisibilityRules($schema);
+        return self::normalizeFillMaps($schema);
     }
 
     /**
@@ -152,7 +153,28 @@ final class FormBuilderPreview
     }
 
     /**
-     * Livewire Builder state can drop nested KeyValue maps (fill_map) while editing.
+     * Livewire may keep fill_map as Repeater rows (UUID map / {key,value} list).
+     * Runtime and data-vforms-fill-map expect target => meta_key.
+     *
+     * @param  array<string, mixed>  $schema
+     * @return array<string, mixed>
+     */
+    public static function normalizeFillMaps(array $schema): array
+    {
+        $fields = is_array($schema['fields'] ?? null) ? $schema['fields'] : [];
+        foreach ($fields as $i => $field) {
+            if (! is_array($field)) {
+                continue;
+            }
+            $fields[$i]['fill_map'] = FillMap::toAssoc($field['fill_map'] ?? []);
+        }
+        $schema['fields'] = array_values($fields);
+
+        return $schema;
+    }
+
+    /**
+     * Livewire Builder state can drop nested fill_map while editing.
      * Restore from the saved record so preview verify still fills sibling fields.
      *
      * @param  array<string, mixed>  $schema
@@ -194,7 +216,10 @@ final class FormBuilderPreview
                 $db = $fromDb[$key] ?? null;
 
                 if (in_array($key, ['fill_map', 'meta_paths', 'bypass_fields', 'extra_columns'], true)) {
-                    if ((! is_array($live) || $live === []) && is_array($db) && $db !== []) {
+                    $liveAssoc = $key === 'fill_map' ? FillMap::toAssoc($live) : (
+                        is_array($live) ? $live : []
+                    );
+                    if (($liveAssoc === []) && is_array($db) && $db !== []) {
                         $fields[$i][$key] = $db;
                     }
 

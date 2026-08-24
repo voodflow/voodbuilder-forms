@@ -86,6 +86,11 @@ final class FormRuntimeVerifyStatusPersistenceTest extends TestCase
             'fieldValue must use namedControls for nestable preview shells.',
         );
         $this->assertStringContainsString(
+            'function coerceFillMap',
+            $source,
+            'fill_map may arrive as assoc, list rows, or Repeater UUID map.',
+        );
+        $this->assertStringContainsString(
             'function resolveFillMap',
             $source,
             'Verify fill must resolve fill_map from schema or data-vforms-fill-map (empty {} is not a map).',

@@ -9,11 +9,7 @@ use Voodflow\Vforms\Events\FormCheckFailed;
 use Voodflow\Vforms\Models\Form;
 
 /**
- * Evaluates form schema "checks" against payload + resolved lookup meta.
- *
- * This is the mid-form / submit gate that enables the access-level use case
- * without requiring Voodflow. The same comparisons can be re-run inside a
- * workflow via FormGateNode for post-submit branching (mail, documents…).
+ * Evaluates form schema.rules AST (IF conditions → THEN actions) against payload + resolved meta.
  */
 final class CheckEngine
 {
@@ -21,11 +17,7 @@ final class CheckEngine
      * @param  array<string, mixed>  $payload
      * @param  array<string, mixed>  $resolved
      * @param  array<string, mixed>  $meta
-     * @param  list<string>|null  $scopeFields  When set (and no changedField), only checks whose
-     *                                          trigger_fields intersect this list — or have empty
-     *                                          trigger_fields (global mid-form gates). Used so
-     *                                          wizard Continue does not evaluate later steps.
-     * @param  string|null  $scopeStep  Optional step id; skips checks that declare a different `step`.
+     * @param  list<string>|null  $scopeFields
      * @return array{
      *     passed: bool,
      *     blocked: bool,
@@ -59,20 +51,17 @@ final class CheckEngine
         $warnings = [];
         $blocked = false;
 
-        foreach ($form->checks() as $check) {
-            if (! is_array($check)) {
+        foreach ($form->rules() as $rule) {
+            if (! is_array($rule) || ! ($rule['enabled'] ?? true)) {
                 continue;
             }
 
-            $when = (string) ($check['when'] ?? CheckTrigger::OnSubmit->value);
-            if ($when !== $trigger) {
+            $evaluateOn = is_array($rule['evaluate_on'] ?? null) ? $rule['evaluate_on'] : ['on_submit'];
+            if (! in_array($trigger, $evaluateOn, true)) {
                 continue;
             }
 
-            $triggerFields = $check['trigger_fields'] ?? [];
-            if (! is_array($triggerFields)) {
-                $triggerFields = [];
-            }
+            $triggerFields = FormRuleAst::inferTriggerFields($rule);
 
             if (
                 $trigger === CheckTrigger::OnChange->value
@@ -83,16 +72,14 @@ final class CheckEngine
                 continue;
             }
 
-            // Step / field-set scope (Continue): do not evaluate later-step gates early.
-            // changed_field already narrows on_change; scope applies when sweeping a step.
             if ($changedField === null && ($scopeFields !== null || $scopeStep !== null)) {
-                $checkStep = $check['step'] ?? null;
+                $ruleStep = $rule['step'] ?? null;
                 if (
-                    is_string($checkStep)
-                    && $checkStep !== ''
+                    is_string($ruleStep)
+                    && $ruleStep !== ''
                     && is_string($scopeStep)
                     && $scopeStep !== ''
-                    && $checkStep !== $scopeStep
+                    && $ruleStep !== $scopeStep
                 ) {
                     continue;
                 }
@@ -105,26 +92,35 @@ final class CheckEngine
                 }
             }
 
-            $result = $this->evaluateCheck($check, $context);
+            $result = $this->evaluateRule($rule, $context);
             $log[] = $result;
 
-            if ($result['passed']) {
+            $branch = $result['branch'] ?? null;
+            if ($branch !== 'then' && $branch !== 'else') {
                 continue;
             }
 
-            if (($check['on_fail'] ?? 'block') === 'warn') {
+            $severity = (string) ($result['severity'] ?? 'block');
+            if ($severity === 'warn') {
                 $warnings[] = $result;
-
-                continue;
+            } elseif ($severity === 'block') {
+                $blocked = true;
             }
 
-            $blocked = true;
+            (new FormRuleWorkflowRunner)->handleBranch(
+                $form,
+                $trigger,
+                is_array($rule) ? $rule : [],
+                $result,
+                $payload,
+                $resolved,
+            );
         }
 
         if ($blocked || $warnings !== []) {
             $failed = array_values(array_filter(
                 $log,
-                static fn (array $row): bool => ! ($row['passed'] ?? false),
+                static fn (array $row): bool => in_array($row['branch'] ?? null, ['then', 'else'], true),
             ));
 
             if (function_exists('app') && app()->bound('events')) {
@@ -141,34 +137,50 @@ final class CheckEngine
     }
 
     /**
-     * @param  array<string, mixed>  $check
+     * Preview helper: evaluate a single AST rule against a context (no Form model).
+     *
+     * @param  array<string, mixed>  $rule
+     * @param  array<string, mixed>  $context  fields/payload/resolved/meta
+     * @return array<string, mixed>
+     */
+    public function evaluateRuleAst(array $rule, array $context): array
+    {
+        return $this->evaluateRule(
+            FormRuleAst::normalizeRule($rule) ?? FormRuleAst::emptyRule(),
+            $context,
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $rule
      * @param  array<string, mixed>  $context
      * @return array<string, mixed>
      */
-    private function evaluateCheck(array $check, array $context): array
+    private function evaluateRule(array $rule, array $context): array
     {
-        $rules = $check['rules'] ?? [];
-        if (! is_array($rules) || $rules === []) {
+        $conditions = is_array($rule['conditions']['rules'] ?? null) ? $rule['conditions']['rules'] : [];
+        if ($conditions === []) {
             return [
-                'id' => $check['id'] ?? null,
-                'label' => $check['label'] ?? null,
+                'id' => $rule['id'] ?? null,
+                'label' => $rule['name'] ?? null,
+                'matched' => false,
                 'passed' => true,
                 'message' => null,
                 'rules' => [],
             ];
         }
 
-        $logic = strtolower((string) ($check['logic'] ?? 'and'));
+        $logic = strtolower((string) ($rule['conditions']['operator'] ?? 'and'));
         $ruleResults = [];
 
-        foreach ($rules as $rule) {
-            if (! is_array($rule)) {
+        foreach ($conditions as $condition) {
+            if (! is_array($condition)) {
                 continue;
             }
 
-            $left = TokenResolver::resolve($rule['left'] ?? null, $context);
-            $right = TokenResolver::resolve($rule['right'] ?? null, $context);
-            $operator = (string) ($rule['operator'] ?? 'eq');
+            $left = TokenResolver::resolve($condition['field'] ?? null, $context);
+            $right = TokenResolver::resolve($condition['value'] ?? null, $context);
+            $operator = (string) ($condition['operator'] ?? 'eq');
             $ok = Comparison::evaluate($left, $operator, $right);
 
             $ruleResults[] = [
@@ -179,15 +191,40 @@ final class CheckEngine
             ];
         }
 
-        $passed = $logic === 'or'
+        $matched = $logic === 'or'
             ? in_array(true, array_column($ruleResults, 'passed'), true)
             : ! in_array(false, array_column($ruleResults, 'passed'), true);
 
+        $hasElse = FormRuleAst::hasElse($rule);
+        $branch = null;
+        $severity = 'block';
+        $message = null;
+
+        if ($matched) {
+            $branch = 'then';
+            $severity = FormRuleAst::actionSeverity($rule);
+            $message = FormRuleAst::actionMessage($rule);
+            if ($message === '' && $severity !== 'pass') {
+                $message = FormsLang::get('gates.default_message', 'This condition is not met.');
+            }
+        } elseif ($hasElse) {
+            $branch = 'else';
+            $severity = FormRuleAst::elseActionSeverity($rule);
+            $message = FormRuleAst::elseActionMessage($rule);
+            if ($message === '' && $severity !== 'pass') {
+                $message = FormsLang::get('gates.default_message', 'This condition is not met.');
+            }
+        }
+
         return [
-            'id' => $check['id'] ?? null,
-            'label' => $check['label'] ?? null,
-            'passed' => $passed,
-            'message' => $passed ? null : (string) ($check['message'] ?? 'Condition not met.'),
+            'id' => $rule['id'] ?? null,
+            'label' => $rule['name'] ?? null,
+            'matched' => $matched,
+            'branch' => $branch,
+            'severity' => $severity,
+            // passed = this rule did not apply a blocking outcome
+            'passed' => ! ($branch !== null && $severity === 'block'),
+            'message' => $branch !== null ? ($message !== '' ? $message : null) : null,
             'logic' => $logic,
             'rules' => $ruleResults,
         ];

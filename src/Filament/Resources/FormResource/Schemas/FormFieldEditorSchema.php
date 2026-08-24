@@ -6,7 +6,6 @@ namespace Voodflow\Vforms\Filament\Resources\FormResource\Schemas;
 
 use Filament\Actions\Action;
 use Filament\Forms\Components\Field;
-use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -25,7 +24,10 @@ use Voodflow\Vforms\Filament\Resources\FormResource;
 use Voodflow\Vforms\Models\FormDataSource;
 use Voodflow\Vforms\Support\Comparison;
 use Voodflow\Vforms\Support\Fields\FieldTypeRegistry;
+use Voodflow\Vforms\Support\FieldValueOptions;
+use Voodflow\Vforms\Support\FillMap;
 use Voodflow\Vforms\Support\FormComposableArchitecture;
+use Voodflow\Vforms\Support\FormGatePresets;
 use Voodflow\Vforms\Support\FormIcons;
 use Voodflow\Vforms\Support\FormsLang;
 
@@ -48,6 +50,7 @@ final class FormFieldEditorSchema
                     self::validationTab(),
                     self::dataTab(),
                     self::visibilityTab(),
+                    self::gatesTab(),
                     self::designTab($nestedInSection),
                 ]),
         ];
@@ -103,12 +106,141 @@ final class FormFieldEditorSchema
     {
         $type = (string) ($get('type') ?? '');
 
-        return $type === 'verify'
-            || (
-                (bool) $get('dynamic_enabled')
-                && filled($type)
-                && app(FieldTypeRegistry::class)->supportsDataSource($type)
-            );
+        if ($type === 'verify') {
+            return true;
+        }
+
+        if ($type === '' || ! app(FieldTypeRegistry::class)->supportsDataSource($type)) {
+            return false;
+        }
+
+        // Dehydrated toggle — do not OR data_source here or source/mode stay hidden until a slug is picked.
+        return (bool) $get('dynamic_enabled');
+    }
+
+    private static function usesStaticOptionsUi(callable $get): bool
+    {
+        $type = (string) ($get('type') ?? '');
+
+        return in_array($type, ['select', 'radio', 'tags'], true) && ! self::usesDataSourceUi($get);
+    }
+
+    /**
+     * Nested Repeaters inside the fields Repeater: add without bubbling (preview wipe) and partial-render.
+     */
+    private static function nestedRepeaterAddAction(Action $action): Action
+    {
+        return $action->action(function (Repeater $component): void {
+            $newUuid = $component->generateUuid();
+            $items = $component->getRawState();
+            if (! is_array($items)) {
+                $items = [];
+            }
+
+            if ($newUuid) {
+                $items[$newUuid] = [];
+            } else {
+                $items[] = [];
+            }
+
+            $component->rawState($items);
+            $component->getChildSchema($newUuid ?? array_key_last($items))->fill();
+            $component->collapsed(false, shouldMakeComponentCollapsible: false);
+            $component->callAfterStateUpdated(shouldBubbleToParents: false);
+            $component->partiallyRender();
+        });
+    }
+
+    /**
+     * Nested Repeaters: delete without bubbling to the parent fields Repeater.
+     */
+    private static function nestedRepeaterDeleteAction(Action $action): Action
+    {
+        return $action->action(function (array $arguments, Repeater $component): void {
+            $items = $component->getRawState();
+            if (! is_array($items)) {
+                $items = [];
+            }
+
+            unset($items[$arguments['item'] ?? '']);
+
+            $component->rawState($items);
+            $component->callAfterStateUpdated(shouldBubbleToParents: false);
+            $component->partiallyRender();
+        });
+    }
+
+    /**
+     * Re-run hydrateItems() — this callback replaces Repeater's own afterStateHydrated.
+     * Collapse a single auto-hydrated blank row (Filament defaultItems(1)).
+     *
+     * @param  list<string>  $keys
+     */
+    private static function hydrateNestedRepeater(Repeater $component, array $keys = []): void
+    {
+        $raw = $component->getRawState();
+        if ($raw === null || $raw === '') {
+            $component->rawState([]);
+        }
+
+        $component->hydrateItems();
+
+        if ($keys === []) {
+            return;
+        }
+
+        $items = $component->getRawState();
+        if (! is_array($items) || $items === []) {
+            $component->rawState([]);
+
+            return;
+        }
+
+        $kept = [];
+        foreach ($items as $uuid => $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+
+            foreach ($keys as $key) {
+                if (filled($item[$key] ?? null)) {
+                    $kept[$uuid] = $item;
+
+                    continue 2;
+                }
+            }
+        }
+
+        // Lone blank row = Filament defaultItems(1), not a user-added option.
+        if ($kept === [] && count($items) === 1) {
+            $component->rawState([]);
+        }
+    }
+
+    /**
+     * @param  list<string>  $keys
+     * @return list<array<string, mixed>>
+     */
+    private static function dehydrateNestedRepeaterItems(Repeater $component, ?array $state, array $keys): array
+    {
+        $items = $component->dehydrateItems($state);
+
+        return array_values(array_filter(
+            $items,
+            static function (mixed $item) use ($keys): bool {
+                if (! is_array($item)) {
+                    return false;
+                }
+
+                foreach ($keys as $key) {
+                    if (filled($item[$key] ?? null)) {
+                        return true;
+                    }
+                }
+
+                return false;
+            },
+        ));
     }
 
     private static function generalTab(): Tab
@@ -211,7 +343,7 @@ final class FormFieldEditorSchema
         return Tab::make(FormsLang::get('field_tabs.data', 'Data'))
             ->icon('heroicon-o-circle-stack')
             ->schema([
-                Grid::make(12)->schema([
+                Group::make([
                     Placeholder::make('data_static_hint')
                         ->hiddenLabel()
                         ->content(new HtmlString(
@@ -225,47 +357,137 @@ final class FormFieldEditorSchema
                         ->columnSpanFull(),
                     Toggle::make('dynamic_enabled')
                         ->label(FormsLang::get('fields.dynamic', 'Dynamic'))
-                        ->helperText(FormsLang::get('fields.dynamic_help', 'Bind a data source'))
-                        ->dehydrated(false)
+                        ->helperText(FormsLang::get(
+                            'fields.dynamic_help',
+                            'On: bind a data source. Off: static options for select/radio/tags.',
+                        ))
                         ->live()
                         ->default(false)
+                        ->inline(false)
                         ->afterStateHydrated(function (Toggle $component, mixed $state, callable $get): void {
-                            $hasDynamic = filled($get('data_source'))
-                                || (is_array($get('fill_map')) && $get('fill_map') !== [])
-                                || $get('type') === 'verify';
-
-                            $component->state($hasDynamic);
+                            // Only force ON from saved schema — never reset a live ON with empty data_source.
+                            if ($get('type') === 'verify' || filled($get('data_source'))
+                                || FillMap::toAssoc($get('fill_map')) !== []) {
+                                $component->state(true);
+                            }
                         })
-                        ->afterStateUpdated(function (?bool $state, callable $set): void {
+                        ->afterStateUpdated(function (?bool $state, callable $set, callable $get, Toggle $component): void {
                             if ($state) {
-                                return;
+                                $modes = app(FieldTypeRegistry::class)->dataSourceModes((string) $get('type'));
+                                if ($modes !== [] && blank($get('data_source_mode'))) {
+                                    $set('data_source_mode', array_key_first($modes));
+                                }
+                                // Dynamic owns choices — drop leftover static {value,label} rows.
+                                $set('options', []);
+                            } else {
+                                $set('data_source', null);
+                                $set('data_source_mode', null);
+                                $set('fill_map', []);
                             }
 
-                            $set('data_source', null);
-                            $set('data_source_mode', null);
-                            $set('fill_map', []);
+                            $component->getContainer()->getParentComponent()?->partiallyRender();
                         })
                         ->visible(fn (callable $get): bool => $get('type') !== 'verify'
                             && filled($get('type'))
                             && app(FieldTypeRegistry::class)->supportsDataSource((string) $get('type')))
-                        ->columnSpan(2),
-                    Select::make('data_source')
-                        ->label(FormsLang::get('fields.data_source', 'Data source'))
-                        ->options(fn (): array => FormDataSource::query()->orderBy('name')->pluck('name', 'slug')->all())
-                        ->searchable()
-                        ->nullable()
-                        ->visible(fn (callable $get): bool => self::usesDataSourceUi($get))
-                        ->columnSpan(5),
-                    Select::make('data_source_mode')
-                        ->label(FormsLang::get('fields.data_source_mode', 'Mode'))
-                        ->options(fn (callable $get): array => app(FieldTypeRegistry::class)->dataSourceModes((string) $get('type')))
-                        ->nullable()
-                        ->native(false)
-                        ->visible(fn (callable $get): bool => self::usesDataSourceUi($get))
-                        ->columnSpan(5),
-                    KeyValue::make('fill_map')
+                        ->columnSpanFull(),
+                    Group::make([
+                        Select::make('data_source')
+                            ->label(FormsLang::get('fields.data_source', 'Source'))
+                            ->options(fn (): array => FormDataSource::query()->orderBy('name')->pluck('name', 'slug')->all())
+                            ->searchable()
+                            ->nullable()
+                            ->native(false)
+                            ->live()
+                            ->inlineLabel(false)
+                            ->visible(fn (callable $get): bool => self::usesDataSourceUi($get))
+                            ->dehydratedWhenHidden()
+                            ->columnSpanFull(),
+                        Select::make('data_source_mode')
+                            ->label(FormsLang::get('fields.data_source_mode', 'Mode'))
+                            ->options(fn (callable $get): array => app(FieldTypeRegistry::class)->dataSourceModes((string) $get('type')))
+                            ->nullable()
+                            ->native(false)
+                            ->inlineLabel(false)
+                            ->visible(fn (callable $get): bool => self::usesDataSourceUi($get))
+                            ->dehydratedWhenHidden()
+                            ->columnSpanFull(),
+                    ])
+                        ->key('vformsFieldDataSource')
+                        ->columns(1)
+                        ->columnSpanFull(),
+                    Repeater::make('options')
+                        ->label(FormsLang::get('fields.static_options', 'Static options'))
+                        ->helperText(FormsLang::get(
+                            'fields.static_options_help',
+                            'Used when Dynamic is off. Value = submitted; Label = shown.',
+                        ))
+                        ->key('vformsStaticOptions')
+                        ->defaultItems(0)
+                        ->compact()
+                        ->collapsible(false)
+                        ->reorderable()
+                        ->schema([
+                            TextInput::make('value')
+                                ->label(FormsLang::get('fields.option_value', 'Value'))
+                                ->required(fn (Get $get): bool => filled($get('label')) || filled($get('value')))
+                                ->columnSpanFull(),
+                            TextInput::make('label')
+                                ->label(FormsLang::get('fields.option_label', 'Label'))
+                                ->required(fn (Get $get): bool => filled($get('value')) || filled($get('label')))
+                                ->columnSpanFull(),
+                        ])
+                        ->columns(1)
+                        ->addActionLabel(FormsLang::get('actions.add_option', 'Add option'))
+                        ->addAction(self::nestedRepeaterAddAction(...))
+                        ->deleteAction(self::nestedRepeaterDeleteAction(...))
+                        ->afterStateHydrated(function (Repeater $component): void {
+                            self::hydrateNestedRepeater($component, ['value', 'label']);
+                        })
+                        ->mutateDehydratedStateUsing(function (Repeater $component, ?array $state): array {
+                            return self::dehydrateNestedRepeaterItems($component, $state, ['value', 'label']);
+                        })
+                        ->visible(fn (callable $get): bool => self::usesStaticOptionsUi($get))
+                        // Only persist static options when Dynamic is off (select/radio/tags).
+                        ->dehydrated(fn (callable $get): bool => self::usesStaticOptionsUi($get))
+                        ->columnSpanFull(),
+                    Repeater::make('fill_map')
                         ->label(FormsLang::get('fields.fill_map', 'Fill other fields'))
-                        ->helperText(FormsLang::get('fields.fill_map_help', 'Target field → meta key'))
+                        ->helperText(FormsLang::get(
+                            'fields.fill_map_help',
+                            'After verify/select, copy source meta into other fields. Example: student_first_name ← first_name.',
+                        ))
+                        ->key('vformsFillMap')
+                        ->defaultItems(0)
+                        ->compact()
+                        ->collapsible(false)
+                        ->reorderable()
+                        ->schema([
+                            TextInput::make('key')
+                                ->label(FormsLang::get('fields.fill_map_target', 'Target field'))
+                                ->placeholder('student_first_name')
+                                ->required(fn (Get $get): bool => filled($get('value')) || filled($get('key')))
+                                ->columnSpanFull(),
+                            TextInput::make('value')
+                                ->label(FormsLang::get('fields.fill_map_meta', 'Meta key'))
+                                ->placeholder('first_name')
+                                ->required(fn (Get $get): bool => filled($get('key')) || filled($get('value')))
+                                ->columnSpanFull(),
+                        ])
+                        ->columns(1)
+                        ->addActionLabel(FormsLang::get('actions.add_fill', 'Add fill'))
+                        ->addAction(self::nestedRepeaterAddAction(...))
+                        ->deleteAction(self::nestedRepeaterDeleteAction(...))
+                        ->afterStateHydrated(function (Repeater $component): void {
+                            $raw = $component->getRawState();
+                            if (FillMap::looksLikeAssoc($raw)) {
+                                $component->rawState(FillMap::toRepeaterItems($raw));
+                            }
+                            self::hydrateNestedRepeater($component, ['key', 'value']);
+                        })
+                        ->mutateDehydratedStateUsing(function (Repeater $component, ?array $state): array {
+                            return FillMap::toAssoc(self::dehydrateNestedRepeaterItems($component, $state, ['key', 'value']));
+                        })
                         ->visible(fn (callable $get): bool => self::usesDataSourceUi($get) && filled($get('data_source')))
                         ->dehydrated(true)
                         ->columnSpanFull(),
@@ -500,7 +722,10 @@ final class FormFieldEditorSchema
                         ->label(FormsLang::get('fields.empty_text', 'Empty state text'))
                         ->visible(fn (callable $get): bool => $get('type') === 'comparison_list')
                         ->columnSpanFull(),
-                ]),
+                ])
+                    ->columns(12)
+                    ->key('vformsFieldData')
+                    ->columnSpanFull(),
             ]);
     }
 
@@ -559,34 +784,15 @@ final class FormFieldEditorSchema
                         ->visible($isConditional)
                         ->dehydratedWhenHidden()
                         ->addActionLabel(FormsLang::get('actions.add_rule', 'Add rule'))
-                        ->addAction(function (Action $action): Action {
-                            return $action->action(function (Repeater $component): void {
-                                $newUuid = $component->generateUuid();
-                                $items = $component->getRawState();
-                                if (! is_array($items)) {
-                                    $items = [];
-                                }
-
-                                if ($newUuid) {
-                                    $items[$newUuid] = [];
-                                } else {
-                                    $items[] = [];
-                                }
-
-                                $component->rawState($items);
-                                $component->getChildSchema($newUuid ?? array_key_last($items))->fill();
-                                $component->collapsed(false, shouldMakeComponentCollapsible: false);
-                                // Avoid bubbling to parent fields Repeater (preview / schema cache wipe).
-                                $component->callAfterStateUpdated(shouldBubbleToParents: false);
-                                $component->partiallyRender();
-                            });
-                        })
+                        ->addAction(self::nestedRepeaterAddAction(...))
+                        ->deleteAction(self::nestedRepeaterDeleteAction(...))
                         ->schema([
                             Select::make('field')
                                 ->label(FormsLang::get('fields.visibility_rule_field', 'Field'))
                                 ->options(fn (Get $get, mixed $state): array => self::visibilityOperandOptions($get, $state))
                                 ->searchable()
                                 ->required()
+                                ->live()
                                 ->native(false)
                                 ->columnSpan(5),
                             Select::make('operator')
@@ -594,19 +800,32 @@ final class FormFieldEditorSchema
                                 ->options(fn (): array => FormResource::checkOperatorSelectOptions())
                                 ->default('eq')
                                 ->required()
+                                ->live()
                                 ->native(false)
                                 ->searchable()
                                 ->columnSpan(3),
-                            TextInput::make('value')
+                            Select::make('value')
                                 ->label(FormsLang::get('fields.visibility_rule_value', 'Value'))
-                                ->helperText(FormsLang::get(
-                                    'fields.visibility_rule_value_help',
-                                    'Leave empty for is true / is false / is null…',
-                                ))
+                                ->helperText(fn (Get $get): string => self::visibilityValueHelperText($get))
+                                ->options(fn (Get $get, mixed $state): array => self::visibilityValueOptions($get, $state))
+                                ->getSearchResultsUsing(fn (string $search, Get $get): array => self::visibilityValueOptions($get, null, $search))
+                                ->getOptionLabelUsing(function (mixed $value, Get $get): ?string {
+                                    if (! filled($value)) {
+                                        return null;
+                                    }
+                                    $options = self::visibilityValueOptions($get, $value);
+
+                                    return $options[(string) $value] ?? (string) $value;
+                                })
+                                ->searchable()
+                                ->native(false)
+                                ->visible(fn (Get $get): bool => Comparison::requiresRightOperand($get('operator')))
+                                ->dehydratedWhenHidden()
                                 ->columnSpan(4),
                         ])
                         ->columns(12),
                 ])
+                    ->key('vformsFieldVisibility')
                     ->statePath('visibility')
                     ->columnSpanFull(),
             ]);
@@ -639,12 +858,223 @@ final class FormFieldEditorSchema
         return $out;
     }
 
+    /**
+     * Option values for the referenced field: static choices and/or data_source rows.
+     *
+     * @return array<string, string>
+     */
+    private static function visibilityValueOptions(Get $get, mixed $current = null, ?string $search = null): array
+    {
+        $fieldName = trim((string) ($get('field') ?? ''));
+        if ($fieldName === '') {
+            return [];
+        }
+
+        return FieldValueOptions::forReferencedField(
+            FormResource::schemaFieldsFromGet($get),
+            $fieldName,
+            $current,
+            $search,
+        );
+    }
+
+    private static function visibilityValueHelperText(Get $get): string
+    {
+        $fieldName = trim((string) ($get('field') ?? ''));
+        if ($fieldName === '') {
+            return FormsLang::get(
+                'fields.visibility_rule_value_help',
+                'Leave empty for is true / is false / is null…',
+            );
+        }
+
+        $field = FieldValueOptions::findField(FormResource::schemaFieldsFromGet($get), $fieldName);
+        if ($field === null) {
+            return FormsLang::get(
+                'fields.visibility_rule_value_help',
+                'Leave empty for is true / is false / is null…',
+            );
+        }
+
+        $hasSource = trim((string) ($field['data_source'] ?? '')) !== '';
+        $mode = (string) ($field['data_source_mode'] ?? 'options');
+
+        if ($hasSource && $mode === 'search') {
+            return FormsLang::get(
+                'fields.visibility_rule_value_search_help',
+                'Type to search the field data source. You can also enter a custom value.',
+            );
+        }
+
+        if ($hasSource || self::visibilityValueOptions($get) !== []) {
+            return FormsLang::get(
+                'fields.visibility_rule_value_options_help',
+                'Suggestions from the selected field (static options or data source). You can also type a custom value.',
+            );
+        }
+
+        return FormsLang::get(
+            'fields.visibility_rule_value_help',
+            'Leave empty for is true / is false / is null…',
+        );
+    }
+
+    /**
+     * When this field changes — attach a no-code gate (merged into schema.rules on save).
+     * Nested under field.gate via Group statePath; Toggle must partiallyRender the group
+     * so sibling visible() fields appear (same pattern as Visibility).
+     */
+    private static function gatesTab(): Tab
+    {
+        $supportsGate = fn (Get $get): bool => in_array((string) $get('type'), [
+            'verify', 'select', 'tags', 'radio', 'checkbox', 'number',
+        ], true);
+
+        return Tab::make(FormsLang::get('field_tabs.gates', 'When this changes'))
+            ->icon(Heroicon::OutlinedShieldCheck)
+            ->schema([
+                Placeholder::make('gate_unsupported')
+                    ->hiddenLabel()
+                    ->content(new HtmlString(
+                        '<p class="text-sm text-gray-500">'
+                        .e(FormsLang::get(
+                            'gates.field_unsupported',
+                            'Gates on this field type are optional. Prefer verify / select / tags for “when this changes” rules.',
+                        ))
+                        .'</p>'
+                    ))
+                    ->visible(fn (Get $get): bool => ! $supportsGate($get)),
+                Group::make([
+                    Toggle::make('enabled')
+                        ->label(FormsLang::get(
+                            'gates.field_enabled',
+                            'Must be valid to continue',
+                        ))
+                        ->helperText(FormsLang::get(
+                            'gates.field_enabled_help',
+                            'Turn on, pick what to check below, then save. Creates an IF→THEN rule (Form rules tab).',
+                        ))
+                        ->default(false)
+                        ->live()
+                        ->inline(false)
+                        ->afterStateUpdated(function (Toggle $component): void {
+                            // Same nested-Repeater issue as Visibility: siblings with visible()
+                            // stay hidden until this group is partially re-rendered.
+                            $component->getContainer()->getParentComponent()?->partiallyRender();
+                        }),
+                    Select::make('preset')
+                        ->label(FormsLang::get('gates.preset', 'Preset'))
+                        ->options(fn (): array => FormGatePresets::options())
+                        ->default('must_be_true')
+                        ->live()
+                        ->native(false)
+                        ->visible(fn (Get $get): bool => (bool) $get('enabled'))
+                        ->dehydratedWhenHidden()
+                        ->afterStateUpdated(function (Select $component): void {
+                            $component->getContainer()->getParentComponent()?->partiallyRender();
+                        }),
+                    Select::make('left')
+                        ->label(FormsLang::get('gates.left', 'Value to check'))
+                        ->searchable()
+                        ->native(false)
+                        ->required(fn (Get $get): bool => (bool) $get('enabled'))
+                        ->options(fn (Get $get, mixed $state): array => FormResource::checkOperandSelectOptions($get, $state))
+                        ->visible(fn (Get $get): bool => (bool) $get('enabled'))
+                        ->dehydratedWhenHidden()
+                        ->helperText(FormsLang::get(
+                            'gates.field_left_help',
+                            'Usually a lookup meta after verify, e.g. training_level. Without this, save creates no rule.',
+                        )),
+                    Select::make('right')
+                        ->label(FormsLang::get('fields.check_right', 'Compare to'))
+                        ->searchable()
+                        ->native(false)
+                        ->options(fn (Get $get, mixed $state): array => FormResource::checkRightSelectOptions(
+                            $get,
+                            match ((string) $get('preset')) {
+                                'must_be_gte' => 'gte',
+                                'covers_all' => 'gte_all',
+                                'not_expiring_soon' => 'within_days',
+                                default => 'eq',
+                            },
+                            $state,
+                        ))
+                        ->visible(fn (Get $get): bool => (bool) $get('enabled')
+                            && FormGatePresets::requiresRight((string) $get('preset')))
+                        ->dehydratedWhenHidden(),
+                    Select::make('on_fail')
+                        ->label(FormsLang::get('gates.on_fail', 'If it fails'))
+                        ->options([
+                            'block' => FormsLang::get('gates.on_fail_block', 'Block — cannot continue'),
+                            'warn' => FormsLang::get('gates.on_fail_warn', 'Warn — show message, allow continue'),
+                        ])
+                        ->default('block')
+                        ->native(false)
+                        ->visible(fn (Get $get): bool => (bool) $get('enabled'))
+                        ->dehydratedWhenHidden(),
+                    TextInput::make('message')
+                        ->label(FormsLang::get('fields.check_message', 'Message'))
+                        ->visible(fn (Get $get): bool => (bool) $get('enabled'))
+                        ->dehydratedWhenHidden(),
+                    Select::make('bypass_field')
+                        ->label(FormsLang::get('gates.bypass_field', 'Except if this checkbox is checked'))
+                        ->options(fn (Get $get): array => self::checkboxBypassOptions($get))
+                        ->searchable()
+                        ->native(false)
+                        ->visible(fn (Get $get): bool => (bool) $get('enabled'))
+                        ->dehydratedWhenHidden(),
+                    TextInput::make('label')
+                        ->label(FormsLang::get('fields.check_label', 'Label'))
+                        ->visible(fn (Get $get): bool => (bool) $get('enabled'))
+                        ->dehydratedWhenHidden(),
+                ])
+                    ->key('vformsFieldGate')
+                    ->statePath('gate')
+                    ->visible($supportsGate)
+                    ->columnSpanFull(),
+            ]);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function checkboxBypassOptions(Get $get): array
+    {
+        $out = ['' => FormsLang::get('gates.bypass_none', '— None —')];
+        foreach (FormResource::schemaFieldsFromGet($get) as $field) {
+            if (! is_array($field)) {
+                continue;
+            }
+            if ((string) ($field['type'] ?? '') !== 'checkbox') {
+                continue;
+            }
+            $name = trim((string) ($field['name'] ?? ''));
+            if ($name === '') {
+                continue;
+            }
+            $label = trim((string) ($field['label'] ?? ''));
+            $out[$name] = $label !== '' ? $label : $name;
+        }
+
+        return $out;
+    }
+
     private static function designTab(bool $nestedInSection = false): Tab
     {
         return Tab::make(FormsLang::get('field_tabs.design', 'Design'))
             ->icon('heroicon-o-paint-brush')
             ->schema([
                 Grid::make(12)->schema([
+                    Textarea::make('content')
+                        ->label(FormsLang::get('fields.html_content', 'HTML content'))
+                        ->helperText(FormsLang::get(
+                            'fields.html_content_help',
+                            'Safe HTML (p, links, lists, bold…). Shown in preview and public fill.',
+                        ))
+                        ->rows(6)
+                        ->visible(fn (Get $get): bool => (string) $get('type') === 'html')
+                        ->dehydratedWhenHidden()
+                        ->columnSpanFull(),
                     TextInput::make('placeholder')
                         ->visible(fn (Get $get): bool => self::fieldSupportsPlaceholder($get('type')))
                         ->columnSpan(6),

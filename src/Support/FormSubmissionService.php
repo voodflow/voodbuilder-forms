@@ -261,6 +261,23 @@ final class FormSubmissionService
                 $fieldRules[] = 'max:'.(int) $field['max_length'];
             }
 
+            foreach (self::defaultRulesForType($type) as $typeRule) {
+                $base = explode(':', $typeRule, 2)[0];
+                $hasBase = false;
+                foreach ($fieldRules as $existing) {
+                    if (! is_string($existing)) {
+                        continue;
+                    }
+                    if (explode(':', $existing, 2)[0] === $base) {
+                        $hasBase = true;
+                        break;
+                    }
+                }
+                if (! $hasBase) {
+                    $fieldRules[] = $typeRule;
+                }
+            }
+
             $isTags = $type === FormFieldType::Tags;
             $isCheckbox = $type === FormFieldType::Checkbox;
 
@@ -302,6 +319,16 @@ final class FormSubmissionService
                 $fieldRules[] = 'nullable';
                 $fieldRules[] = 'string';
                 $fieldRules[] = 'max:10000';
+            } elseif (! ($field['required'] ?? false) && ! in_array('nullable', $fieldRules, true) && ! in_array('required', $fieldRules, true)) {
+                array_unshift($fieldRules, 'nullable');
+            }
+
+            // Avoid stacking string + numeric/email when type defaults already set a typed rule.
+            if (in_array($type, [FormFieldType::Number, FormFieldType::Email, FormFieldType::Url, FormFieldType::Date, FormFieldType::Datetime], true)) {
+                $fieldRules = array_values(array_filter(
+                    $fieldRules,
+                    static fn (mixed $rule): bool => ! is_string($rule) || explode(':', $rule, 2)[0] !== 'string',
+                ));
             }
 
             if (($field['unique'] ?? false) === true) {
@@ -332,6 +359,24 @@ final class FormSubmissionService
         $input = array_intersect_key($input, array_flip($allowed));
 
         return Validator::make($input, $rules, [], $attributes)->validate();
+    }
+
+    /**
+     * Built-in Laravel rules implied by field type when none are set in schema.validation.
+     *
+     * @return list<string>
+     */
+    private static function defaultRulesForType(?FormFieldType $type): array
+    {
+        return match ($type) {
+            FormFieldType::Email => ['email', 'max:255'],
+            FormFieldType::Url => ['url', 'max:2000'],
+            FormFieldType::Number => ['numeric'],
+            FormFieldType::Date => ['date'],
+            FormFieldType::Datetime => ['date'],
+            FormFieldType::Tel => ['string', 'max:40'],
+            default => [],
+        };
     }
 
     /**

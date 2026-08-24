@@ -103,16 +103,16 @@ final class FormRuntimeBypassAndAfterSubmitTest extends TestCase
             'type' => 'checkbox',
             'visibility' => [
                 'mode' => 'when',
-                'logic' => 'and',
+                'logic' => 'or',
                 'rules' => [
-                    ['field' => 'resolved.student_matricola.meta.training_valid', 'operator' => 'is_not_null', 'value' => null],
-                    ['field' => 'resolved.student_matricola.meta.training_valid', 'operator' => 'is_false', 'value' => null],
+                    ['field' => 'resolved.student_matricola.meta.training_level', 'operator' => 'lt', 'value' => 1],
+                    ['field' => 'resolved.student_matricola.meta.training_expires_at', 'operator' => 'date_before', 'value' => 'today'],
                 ],
             ],
         ];
 
         $resolvedInvalid = [
-            'student_matricola' => ['meta' => ['training_valid' => false]],
+            'student_matricola' => ['meta' => ['training_level' => 0, 'training_expires_at' => '2030-01-01']],
         ];
 
         // Empty resolved (pre-enrich) would incorrectly hide and strip the bypass.

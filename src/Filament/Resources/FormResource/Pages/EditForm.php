@@ -15,6 +15,7 @@ use Voodflow\Vforms\Support\FormsLang;
 class EditForm extends EditRecord
 {
     use CachesBuilderPreview;
+    use EvaluatesRulePreview;
     use SpacesFormActionsFromContent;
 
     protected static string $resource = FormResource::class;

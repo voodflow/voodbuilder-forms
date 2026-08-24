@@ -41,6 +41,9 @@ final class FormChromeCssTest extends TestCase
         $this->assertStringContainsString('select.vforms-form-control', $css);
         $this->assertStringContainsString('background-image:url("data:image/svg+xml', $css);
         $this->assertStringContainsString('padding-right:2.35em', $css);
+        $this->assertStringContainsString('input[type="date"]', $css);
+        $this->assertStringContainsString('input[type="datetime-local"]', $css);
+        $this->assertStringContainsString('webkit-calendar-picker-indicator', $css);
         $this->assertStringContainsString('.vforms-comparison-row--bypass', $css);
         $this->assertStringContainsString('.vforms-comparison-result--bypass', $css);
         $this->assertStringContainsString('.vforms-comparison-table', $css);

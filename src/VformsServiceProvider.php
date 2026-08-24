@@ -123,6 +123,8 @@ class VformsServiceProvider extends PackageServiceProvider
                 __DIR__.'/../resources/js/editor/plugin.js' => public_path('vendor/vforms/editor-plugin.js'),
                 __DIR__.'/../resources/css/voodbuilder-bridge.css' => public_path('vendor/vforms/voodbuilder-bridge.css'),
                 __DIR__.'/../resources/css/form-steps.css' => public_path('vendor/vforms/form-steps.css'),
+                __DIR__.'/../resources/dist/checks-flow.js' => public_path('vendor/vforms/checks-flow.js'),
+                __DIR__.'/../resources/dist/checks-flow.css' => public_path('vendor/vforms/checks-flow.css'),
             ], 'vforms-assets');
         }
     }
@@ -162,6 +164,42 @@ class VformsServiceProvider extends PackageServiceProvider
                 \Voodflow\Vforms\Filament\Resources\FormResource\Pages\CreateForm::class,
                 \Voodflow\Vforms\Filament\Resources\FormResource\Pages\EditForm::class,
                 \Voodflow\Vforms\Filament\Resources\FormResource\Pages\FillForm::class,
+            ],
+        );
+
+        \Filament\Support\Facades\FilamentView::registerRenderHook(
+            \Filament\View\PanelsRenderHook::SCRIPTS_AFTER,
+            function (): string {
+                $publicJs = public_path('vendor/vforms/checks-flow.js');
+                $packageJs = __DIR__.'/../resources/dist/checks-flow.js';
+                $packageCss = __DIR__.'/../resources/dist/checks-flow.css';
+                $publicCss = public_path('vendor/vforms/checks-flow.css');
+
+                if (! is_file($publicJs) && is_file($packageJs)) {
+                    @mkdir(dirname($publicJs), 0775, true);
+                    @copy($packageJs, $publicJs);
+                    if (is_file($packageCss)) {
+                        @copy($packageCss, $publicCss);
+                    }
+                }
+
+                $srcPath = is_file($publicJs) ? $publicJs : $packageJs;
+                if (! is_file($srcPath)) {
+                    return '';
+                }
+
+                $tags = '';
+                $cssPath = is_file($publicCss) ? $publicCss : $packageCss;
+                if (is_file($cssPath) && is_file($publicCss)) {
+                    $tags .= '<link rel="stylesheet" href="'.e(asset('vendor/vforms/checks-flow.css')).'" data-vforms-checks-flow-css />';
+                }
+                $tags .= '<script src="'.e(asset('vendor/vforms/checks-flow.js')).'?v='.e((string) filemtime($srcPath)).'" defer data-vforms-checks-flow></script>';
+
+                return $tags;
+            },
+            scopes: [
+                \Voodflow\Vforms\Filament\Resources\FormResource\Pages\CreateForm::class,
+                \Voodflow\Vforms\Filament\Resources\FormResource\Pages\EditForm::class,
             ],
         );
 

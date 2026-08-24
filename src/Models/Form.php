@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 use Voodflow\Vforms\Support\FormAccess;
 use Voodflow\Vforms\Support\FormPublicLocale;
+use Voodflow\Vforms\Support\FormRuleAst;
 use Voodflow\Vforms\Support\FormSchemaDefaults;
 
 class Form extends Model
@@ -173,13 +174,23 @@ class Form extends Model
     }
 
     /**
+     * Form rules AST (IF → THEN). Replaces legacy schema.checks.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function rules(): array
+    {
+        return FormRuleAst::fromSchema($this->normalizedSchema());
+    }
+
+    /**
+     * @deprecated Use rules() — kept as alias during transition
+     *
      * @return list<array<string, mixed>>
      */
     public function checks(): array
     {
-        $checks = $this->normalizedSchema()['checks'] ?? [];
-
-        return is_array($checks) ? array_values($checks) : [];
+        return $this->rules();
     }
 
     /**

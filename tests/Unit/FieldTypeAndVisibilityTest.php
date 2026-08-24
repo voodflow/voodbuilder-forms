@@ -107,30 +107,48 @@ final class FieldTypeAndVisibilityTest extends TestCase
         );
 
         $this->assertStringContainsString("->statePath('visibility')", $source);
+        $this->assertStringContainsString("->key('vformsFieldData')", $source);
+        $this->assertStringContainsString("->key('vformsStaticOptions')", $source);
+        $this->assertStringContainsString("->key('vformsFieldVisibility')", $source);
         $this->assertStringContainsString("Repeater::make('rules')", $source);
         $this->assertStringContainsString('shouldBubbleToParents: false', $source);
+        $this->assertStringContainsString('nestedRepeaterAddAction', $source);
+        $this->assertStringContainsString('nestedRepeaterDeleteAction', $source);
         $this->assertStringContainsString('dehydratedWhenHidden()', $source);
         $this->assertStringContainsString('partiallyRender()', $source);
         $this->assertStringContainsString("Select::make('mode')", $source);
         $this->assertStringContainsString("Select::make('field')", $source);
-        $this->assertStringContainsString("TextInput::make('value')", $source);
+        $this->assertStringContainsString("Select::make('value')", $source);
+        $this->assertStringContainsString('visibilityValueOptions', $source);
+        $this->assertStringContainsString("Toggle::make('dynamic_enabled')", $source);
+        $this->assertStringContainsString("Repeater::make('options')", $source);
+        $this->assertStringContainsString('->defaultItems(0)', $source);
+        $this->assertStringContainsString("Repeater::make('fill_map')", $source);
+        $this->assertStringNotContainsString("KeyValue::make('fill_map')", $source);
+        $this->assertStringContainsString('->columnSpanFull()', $source);
+        $this->assertStringContainsString("\$set('options', [])", $source);
+        $this->assertStringContainsString("->key('vformsFieldDataSource')", $source);
+        $this->assertStringContainsString("->key('vformsFillMap')", $source);
+        $this->assertStringContainsString("Textarea::make('content')", $source);
+        $this->assertStringNotContainsString('dehydrated(false)', $source);
         $this->assertStringNotContainsString('visibility.rules_summary', $source);
         $this->assertStringNotContainsString("Repeater::make('visibility.rules')", $source);
         $this->assertStringNotContainsString('partiallyRenderAfterActionsCalled(false)', $source);
         $this->assertStringNotContainsString('visibleJs($whenUnlessJs)', $source);
+        $this->assertStringNotContainsString("->columnSpan(6),\n                            Select::make('data_source_mode')", $source);
     }
 
-    public function test_visibility_resolved_training_valid_bypass_pattern(): void
+    public function test_visibility_raw_training_columns_bypass_pattern(): void
     {
         $engine = new VisibilityEngine;
         $field = [
             'name' => 'continue_anyway',
             'visibility' => [
                 'mode' => 'when',
-                'logic' => 'and',
+                'logic' => 'or',
                 'rules' => [
-                    ['field' => 'resolved.student_matricola.meta.training_valid', 'operator' => 'is_not_null', 'value' => null],
-                    ['field' => 'resolved.student_matricola.meta.training_valid', 'operator' => 'is_false', 'value' => null],
+                    ['field' => 'resolved.student_matricola.meta.training_level', 'operator' => 'lt', 'value' => 1],
+                    ['field' => 'resolved.student_matricola.meta.training_expires_at', 'operator' => 'date_before', 'value' => 'today'],
                 ],
             ],
         ];
@@ -138,23 +156,19 @@ final class FieldTypeAndVisibilityTest extends TestCase
         // Before verify — missing meta must not show the bypass.
         $this->assertFalse($engine->isVisible($field, [], []));
 
-        // After verify with invalid training.
+        // After verify with level 0.
         $this->assertTrue($engine->isVisible($field, [], [
-            'student_matricola' => ['meta' => ['training_valid' => false]],
+            'student_matricola' => ['meta' => ['training_level' => 0, 'training_expires_at' => '2030-01-01']],
+        ]));
+
+        // After verify with expired date.
+        $this->assertTrue($engine->isVisible($field, [], [
+            'student_matricola' => ['meta' => ['training_level' => 4, 'training_expires_at' => '2020-01-01']],
         ]));
 
         // After verify with valid training — hide again.
         $this->assertFalse($engine->isVisible($field, [], [
-            'student_matricola' => ['meta' => ['training_valid' => true]],
-        ]));
-
-        // Token form of the same path.
-        $field['visibility']['rules'] = [
-            ['field' => '{{resolved.student_matricola.meta.training_valid}}', 'operator' => 'is_not_null', 'value' => null],
-            ['field' => '{{resolved.student_matricola.meta.training_valid}}', 'operator' => 'is_false', 'value' => null],
-        ];
-        $this->assertTrue($engine->isVisible($field, [], [
-            'student_matricola' => ['meta' => ['training_valid' => false]],
+            'student_matricola' => ['meta' => ['training_level' => 4, 'training_expires_at' => '2030-01-01']],
         ]));
     }
 

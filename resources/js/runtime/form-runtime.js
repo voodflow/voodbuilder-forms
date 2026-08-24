@@ -655,7 +655,7 @@
     if (type === 'html') {
       var html = document.createElement('div');
       html.className = TW.htmlBlock;
-      html.textContent = field.default || field.help || '';
+      html.innerHTML = field.content || field.default || field.help || '';
       wrap.appendChild(html);
       return wrap;
     }
@@ -1302,14 +1302,7 @@
 
     function resolveFillMap(field, fieldName) {
       var fillMap = field && field.fill_map && typeof field.fill_map === 'object' ? field.fill_map : null;
-      if (Array.isArray(fillMap)) {
-        var fromList = {};
-        fillMap.forEach(function (row) {
-          if (!row || row.key == null || row.key === '') return;
-          fromList[String(row.key)] = row.value;
-        });
-        fillMap = fromList;
-      }
+      fillMap = coerceFillMap(fillMap);
       if (fillMap && Object.keys(fillMap).length) {
         return fillMap;
       }
@@ -1319,20 +1312,41 @@
       var raw = wrap ? wrap.getAttribute('data-vforms-fill-map') : null;
       if (!raw) return null;
       try {
-        var parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          var obj = {};
-          parsed.forEach(function (row) {
-            if (!row || row.key == null || row.key === '') return;
-            obj[String(row.key)] = row.value;
-          });
-          parsed = obj;
-        }
-        if (parsed && typeof parsed === 'object' && Object.keys(parsed).length) {
-          return parsed;
-        }
+        return coerceFillMap(JSON.parse(raw));
       } catch (e) {}
       return null;
+    }
+
+    function fillMapRowPair(row) {
+      if (!row || typeof row !== 'object') return null;
+      var target = row.key != null && row.key !== '' ? row.key : row.target;
+      var meta = row.value != null ? row.value : row.meta;
+      if (target == null || target === '') return null;
+      return [String(target), meta];
+    }
+
+    function coerceFillMap(fillMap) {
+      if (!fillMap || typeof fillMap !== 'object') return null;
+      if (Array.isArray(fillMap)) {
+        var fromList = {};
+        fillMap.forEach(function (row) {
+          var pair = fillMapRowPair(row);
+          if (pair) fromList[pair[0]] = pair[1];
+        });
+        return Object.keys(fromList).length ? fromList : null;
+      }
+      var keys = Object.keys(fillMap);
+      if (!keys.length) return null;
+      var first = fillMap[keys[0]];
+      if (first && typeof first === 'object' && !Array.isArray(first)) {
+        var fromRows = {};
+        keys.forEach(function (k) {
+          var pair = fillMapRowPair(fillMap[k]);
+          if (pair) fromRows[pair[0]] = pair[1];
+        });
+        if (Object.keys(fromRows).length) return fromRows;
+      }
+      return fillMap;
     }
 
     function applyFillMapToTargets(fillMap, meta, sourceFieldName) {

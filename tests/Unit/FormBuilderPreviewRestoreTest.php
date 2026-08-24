@@ -85,4 +85,41 @@ final class FormBuilderPreviewRestoreTest extends TestCase
         $this->assertSame('when', $schema['fields'][0]['visibility']['mode']);
         $this->assertSame('labs', $schema['fields'][0]['visibility']['rules'][0]['field']);
     }
+
+    public function test_restores_fill_map_when_live_state_is_empty_repeater(): void
+    {
+        $record = new Form;
+        $record->forceFill([
+            'id' => '33333333-3333-3333-3333-333333333333',
+            'schema' => [
+                'fields' => [
+                    [
+                        'name' => 'student_matricola',
+                        'type' => 'verify',
+                        'fill_map' => [
+                            'student_first_name' => 'first_name',
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+        $record->exists = true;
+
+        $schema = FormBuilderPreview::restoreFieldConfigFromRecord([
+            'fields' => [
+                [
+                    'name' => 'student_matricola',
+                    'type' => 'verify',
+                    'fill_map' => [
+                        'uuid-empty' => ['key' => '', 'value' => ''],
+                    ],
+                ],
+            ],
+        ], $record);
+
+        $this->assertSame(
+            ['student_first_name' => 'first_name'],
+            $schema['fields'][0]['fill_map'],
+        );
+    }
 }

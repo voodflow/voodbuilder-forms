@@ -8,6 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Voodflow\Vforms\Enums\CheckTrigger;
 use Voodflow\Vforms\Models\Form;
 use Voodflow\Vforms\Support\CheckEngine;
+use Voodflow\Vforms\Support\FormRuleAst;
 
 final class CheckEngineStepScopeTest extends TestCase
 {
@@ -101,19 +102,24 @@ final class CheckEngineStepScopeTest extends TestCase
             'name' => 'Scoped',
             'slug' => 'scoped',
             'schema' => [
-                'checks' => [
-                    [
+                'rules' => [
+                    FormRuleAst::normalizeRule([
                         'id' => 'labs_only',
-                        'when' => 'on_change',
+                        'name' => 'Labs only',
                         'step' => 'labs',
-                        'trigger_fields' => [],
-                        'logic' => 'and',
-                        'on_fail' => 'block',
-                        'message' => 'Labs gate.',
-                        'rules' => [
-                            ['left' => '{{resolved.labs.value}}', 'operator' => 'is_not_empty', 'right' => null],
+                        'conditions' => [
+                            'operator' => 'and',
+                            'rules' => [
+                                // Fire when labs value is empty
+                                ['field' => '{{resolved.labs.value}}', 'operator' => 'is_empty'],
+                            ],
                         ],
-                    ],
+                        'actions' => [
+                            ['type' => 'block'],
+                            ['type' => 'show_message', 'message' => 'Labs gate.'],
+                        ],
+                        'evaluate_on' => ['on_change'],
+                    ]),
                 ],
             ],
         ]);
@@ -153,7 +159,7 @@ final class CheckEngineStepScopeTest extends TestCase
             'student_matricola' => [
                 'value' => 'S1',
                 'label' => 'Student',
-                'meta' => ['training_valid' => true],
+                'meta' => ['training_level' => 5, 'training_expires_at' => '2030-01-01'],
             ],
         ];
     }
@@ -166,41 +172,55 @@ final class CheckEngineStepScopeTest extends TestCase
             'name' => 'Lab access',
             'slug' => 'lab-access',
             'schema' => [
-                'checks' => [
-                    [
+                'rules' => [
+                    FormRuleAst::normalizeRule([
                         'id' => 'student_training',
-                        'when' => 'on_change',
-                        'trigger_fields' => ['student_matricola', 'continue_anyway'],
-                        'logic' => 'or',
-                        'on_fail' => 'block',
-                        'message' => 'Studente non abilitato.',
-                        'rules' => [
-                            ['left' => '{{resolved.student_matricola.meta.training_valid}}', 'operator' => 'is_true', 'right' => null],
-                            ['left' => '{{fields.continue_anyway}}', 'operator' => 'is_true', 'right' => null],
+                        'name' => 'Student',
+                        'conditions' => [
+                            'operator' => 'and',
+                            'rules' => [
+                                ['field' => '{{resolved.student_matricola.meta.training_level}}', 'operator' => 'lt', 'value' => 1],
+                                ['field' => '{{fields.continue_anyway}}', 'operator' => 'is_false'],
+                            ],
                         ],
-                    ],
-                    [
+                        'actions' => [
+                            ['type' => 'block'],
+                            ['type' => 'show_message', 'message' => 'Studente non abilitato.'],
+                        ],
+                        'evaluate_on' => ['on_change'],
+                    ]),
+                    FormRuleAst::normalizeRule([
                         'id' => 'teacher_training',
-                        'when' => 'on_change',
-                        'trigger_fields' => ['teacher_matricola'],
-                        'logic' => 'and',
-                        'on_fail' => 'block',
-                        'message' => 'Docente non valido.',
-                        'rules' => [
-                            ['left' => '{{resolved.teacher_matricola.meta.training_valid}}', 'operator' => 'is_true', 'right' => null],
+                        'name' => 'Teacher',
+                        'conditions' => [
+                            'operator' => 'or',
+                            'rules' => [
+                                ['field' => '{{resolved.teacher_matricola.meta.training_level}}', 'operator' => 'is_null'],
+                                ['field' => '{{resolved.teacher_matricola.meta.training_level}}', 'operator' => 'lt', 'value' => 1],
+                            ],
                         ],
-                    ],
-                    [
+                        'actions' => [
+                            ['type' => 'block'],
+                            ['type' => 'show_message', 'message' => 'Docente non valido.'],
+                        ],
+                        'evaluate_on' => ['on_change'],
+                    ]),
+                    FormRuleAst::normalizeRule([
                         'id' => 'teacher_submit',
-                        'when' => 'on_submit',
-                        'trigger_fields' => [],
-                        'logic' => 'and',
-                        'on_fail' => 'block',
-                        'message' => 'Docente richiesto in invio.',
-                        'rules' => [
-                            ['left' => '{{resolved.teacher_matricola.meta.training_valid}}', 'operator' => 'is_true', 'right' => null],
+                        'name' => 'Teacher submit',
+                        'conditions' => [
+                            'operator' => 'or',
+                            'rules' => [
+                                ['field' => '{{resolved.teacher_matricola.meta.training_level}}', 'operator' => 'is_null'],
+                                ['field' => '{{resolved.teacher_matricola.meta.training_level}}', 'operator' => 'lt', 'value' => 1],
+                            ],
                         ],
-                    ],
+                        'actions' => [
+                            ['type' => 'block'],
+                            ['type' => 'show_message', 'message' => 'Docente richiesto in invio.'],
+                        ],
+                        'evaluate_on' => ['on_submit'],
+                    ]),
                 ],
             ],
         ]);

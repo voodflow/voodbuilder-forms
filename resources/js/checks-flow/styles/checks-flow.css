@@ -1,0 +1,264 @@
+/* Vforms Checks Flow — scoped styles (inspired by voodflow node chrome, owned copy) */
+@import '@xyflow/react/dist/style.css';
+
+.vforms-checks-flow {
+  --vf-cf-bg: #0f172a;
+  --vf-cf-panel: #1e293b;
+  --vf-cf-border: #334155;
+  --vf-cf-text: #e2e8f0;
+  --vf-cf-muted: #94a3b8;
+  --vf-cf-accent: #eab308;
+  --vf-cf-field: #0ea5e9;
+  --vf-cf-if: #eab308;
+  --vf-cf-switch: #a855f7;
+  --vf-cf-outcome-block: #ef4444;
+  --vf-cf-outcome-warn: #f97316;
+  --vf-cf-trigger: #10b981;
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  color: var(--vf-cf-text);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: calc(100vh - 220px);
+  height: calc(100vh - 220px);
+}
+
+.vforms-checks-flow__banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--vf-cf-accent) 45%, transparent);
+  background: color-mix(in srgb, var(--vf-cf-accent) 12%, transparent);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.vforms-checks-flow__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: var(--vf-cf-accent);
+  color: #1c1917;
+}
+
+.vforms-checks-flow__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.vforms-checks-flow__toolbar button {
+  appearance: none;
+  border: 1px solid var(--vf-cf-border);
+  background: var(--vf-cf-panel);
+  color: var(--vf-cf-text);
+  border-radius: 0.4rem;
+  padding: 0.35rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vforms-checks-flow__toolbar button:hover {
+  border-color: var(--vf-cf-accent);
+}
+
+.vforms-checks-flow__toolbar button.is-muted {
+  color: var(--vf-cf-muted);
+  font-weight: 500;
+}
+
+.vforms-checks-flow__canvas-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: calc(100vh - 320px);
+  height: 100%;
+  border-radius: 0.65rem;
+  border: 1px solid var(--vf-cf-border);
+  overflow: hidden;
+  background: var(--vf-cf-bg);
+}
+
+.vforms-checks-flow__canvas-wrap .react-flow {
+  width: 100%;
+  height: 100%;
+  min-height: calc(100vh - 320px);
+}
+
+.vforms-checks-flow-mount {
+  min-height: calc(100vh - 220px);
+  height: calc(100vh - 220px);
+}
+
+.vforms-cf-node {
+  border-radius: 0.65rem;
+  border: 2px solid var(--vf-cf-border);
+  background: #0b1220;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  min-width: 220px;
+  max-width: 360px;
+  font-size: 0.75rem;
+}
+
+.vforms-cf-node.is-selected {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--node-accent, #eab308) 55%, transparent);
+}
+
+.vforms-cf-node__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.7rem;
+  border-bottom: 1px solid var(--vf-cf-border);
+  border-radius: 0.55rem 0.55rem 0 0;
+  background: color-mix(in srgb, var(--node-accent, #64748b) 18%, transparent);
+}
+
+.vforms-cf-node__title {
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: var(--vf-cf-text);
+}
+
+.vforms-cf-node__sub {
+  font-size: 0.65rem;
+  color: var(--vf-cf-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.vforms-cf-node__body {
+  padding: 0.65rem 0.7rem 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.vforms-cf-node input,
+.vforms-cf-node select,
+.vforms-cf-node textarea {
+  width: 100%;
+  border-radius: 0.35rem;
+  border: 1px solid var(--vf-cf-border);
+  background: #020617;
+  color: var(--vf-cf-text);
+  padding: 0.3rem 0.45rem;
+  font-size: 0.7rem;
+}
+
+.vforms-cf-node label {
+  display: block;
+  font-size: 0.65rem;
+  color: var(--vf-cf-muted);
+  margin-bottom: 0.15rem;
+}
+
+.vforms-cf-cond {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.3rem;
+  padding: 0.45rem;
+  border: 1px solid var(--vf-cf-border);
+  border-radius: 0.4rem;
+  background: #020617;
+}
+
+.vforms-cf-cond__row {
+  display: grid;
+  grid-template-columns: 1fr 0.7fr 1fr auto;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.vforms-cf-logic {
+  display: flex;
+  justify-content: center;
+  gap: 0.25rem;
+  margin: 0.15rem 0;
+}
+
+.vforms-cf-logic button {
+  border: 1px solid var(--vf-cf-border);
+  background: #1e293b;
+  color: var(--vf-cf-muted);
+  border-radius: 0.3rem;
+  padding: 0.15rem 0.45rem;
+  font-size: 0.6rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.vforms-cf-logic button.is-on {
+  background: var(--vf-cf-accent);
+  color: #1c1917;
+  border-color: var(--vf-cf-accent);
+}
+
+.vforms-cf-handle-label {
+  position: absolute;
+  right: 1.6rem;
+  font-size: 0.6rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.vforms-cf-handle-label--true {
+  top: calc(30% - 0.45rem);
+  color: #34d399;
+}
+
+.vforms-cf-handle-label--false {
+  top: calc(70% - 0.45rem);
+  color: #f87171;
+}
+
+.vforms-cf-btn-xs {
+  border: 1px dashed var(--vf-cf-border);
+  background: transparent;
+  color: var(--vf-cf-muted);
+  border-radius: 0.3rem;
+  padding: 0.25rem 0.4rem;
+  font-size: 0.65rem;
+  cursor: pointer;
+}
+
+.vforms-cf-btn-xs:hover {
+  border-color: var(--vf-cf-accent);
+  color: var(--vf-cf-text);
+}
+
+.vforms-checks-flow__hint {
+  font-size: 0.75rem;
+  color: var(--vf-cf-muted);
+}
+
+/* Light mode Filament panels */
+.fi-body:not(.dark) .vforms-checks-flow {
+  --vf-cf-bg: #f8fafc;
+  --vf-cf-panel: #ffffff;
+  --vf-cf-border: #cbd5e1;
+  --vf-cf-text: #0f172a;
+  --vf-cf-muted: #64748b;
+}
+
+.fi-body:not(.dark) .vforms-cf-node {
+  background: #ffffff;
+}
+
+.fi-body:not(.dark) .vforms-cf-node input,
+.fi-body:not(.dark) .vforms-cf-node select,
+.fi-body:not(.dark) .vforms-cf-node textarea,
+.fi-body:not(.dark) .vforms-cf-cond {
+  background: #f8fafc;
+  color: #0f172a;
+}
