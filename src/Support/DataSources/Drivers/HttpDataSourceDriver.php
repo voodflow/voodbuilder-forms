@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Http;
 use Voodflow\Vforms\Support\DataSources\Contracts\DataSourceDriverInterface;
 use Voodflow\Vforms\Support\DataSources\Contracts\SuggestsMetaKeys;
 use Voodflow\Vforms\Support\DataSources\DataSourceSearchFilter;
+use Voodflow\Vforms\Support\DataSources\LookupMatch;
 use Voodflow\Vforms\Support\RuntimeSecurity;
 use Voodflow\Vforms\Support\TokenResolver;
 
@@ -115,6 +116,12 @@ final class HttpDataSourceDriver implements DataSourceDriverInterface, SuggestsM
         $limit = max(1, min(50, $limit));
         $localFilter = (bool) ($config['local_filter'] ?? true);
         $needle = $localFilter && $queryTerm !== '' ? mb_strtolower($queryTerm) : '';
+        $exactValue = isset($params['value']) ? trim((string) $params['value']) : '';
+        $lookupKey = LookupMatch::normalize(
+            isset($params['lookup_key'])
+                ? (string) $params['lookup_key']
+                : (string) ($config['lookup_key'] ?? LookupMatch::VALUE),
+        );
 
         $out = [];
         foreach ($rows as $row) {
@@ -133,8 +140,17 @@ final class HttpDataSourceDriver implements DataSourceDriverInterface, SuggestsM
                 'meta' => $meta,
             ];
 
-            if ($needle !== '' && ! DataSourceSearchFilter::matches($mapped, $needle)) {
+            if ($exactValue !== '' && ! LookupMatch::exactMatches($mapped, $exactValue, $lookupKey)) {
                 continue;
+            }
+
+            if ($needle !== '') {
+                $matches = LookupMatch::isValueKey($lookupKey)
+                    ? DataSourceSearchFilter::matches($mapped, $needle)
+                    : LookupMatch::contains($mapped, $needle, $lookupKey);
+                if (! $matches) {
+                    continue;
+                }
             }
 
             $out[] = $mapped;

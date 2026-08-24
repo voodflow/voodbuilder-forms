@@ -24,6 +24,11 @@ return [
     ],
 
     'data_sources' => [
+        'lookup_key' => 'Default match field',
+        'lookup_key_value' => 'Value (primary)',
+        'lookup_key_help_static' => 'Used for Lookup (exact) when the form field does not override “Match on”. Pick Value or a meta key from the rows (e.g. email, professione).',
+        'lookup_key_help_eloquent' => 'Column used for exact lookup when the form field does not override “Match on”. Value = primary identity column from the Model Integration.',
+        'lookup_key_help_http' => 'After the HTTP response is mapped, filter locally by Value or a meta key when an exact value is requested.',
         'model_integration' => [
             'section' => 'Model integration',
             'description' => 'Pick a Model Integration from Forms. Value, label, search and meta columns are taken from its essential fields.',
@@ -247,6 +252,9 @@ return [
         'visibility_mode_help' => 'Conditional fields — no Dynamic needed',
         'data_source' => 'Source',
         'data_source_mode' => 'Mode',
+        'data_source_lookup_key' => 'Match on',
+        'data_source_lookup_key_help' => 'Exact lookup / search target. Value = primary key of the source. Or pick a meta key (e.g. email, professione).',
+        'data_source_lookup_key_value' => 'Value (primary)',
         'fill_map' => 'Fill other fields',
         'fill_map_help' => 'After verify/select, copy source meta into other fields. Example: student_first_name ← first_name.',
         'fill_map_target' => 'Target field',

@@ -23,6 +23,8 @@ use Voodflow\Vforms\Filament\Forms\TokenPicker;
 use Voodflow\Vforms\Filament\Resources\FormResource;
 use Voodflow\Vforms\Models\FormDataSource;
 use Voodflow\Vforms\Support\Comparison;
+use Voodflow\Vforms\Support\DataSources\DataSourceManager;
+use Voodflow\Vforms\Support\DataSources\LookupMatch;
 use Voodflow\Vforms\Support\Fields\FieldTypeRegistry;
 use Voodflow\Vforms\Support\FieldValueOptions;
 use Voodflow\Vforms\Support\FillMap;
@@ -285,6 +287,7 @@ final class FormFieldEditorSchema
                                 }
                                 $set('data_source', null);
                                 $set('data_source_mode', null);
+                                $set('data_source_lookup_key', null);
 
                                 return;
                             }
@@ -382,6 +385,7 @@ final class FormFieldEditorSchema
                             } else {
                                 $set('data_source', null);
                                 $set('data_source_mode', null);
+                                $set('data_source_lookup_key', null);
                                 $set('fill_map', []);
                             }
 
@@ -400,6 +404,11 @@ final class FormFieldEditorSchema
                             ->native(false)
                             ->live()
                             ->inlineLabel(false)
+                            ->afterStateUpdated(function (?string $state, callable $set): void {
+                                if (blank($state)) {
+                                    $set('data_source_lookup_key', null);
+                                }
+                            })
                             ->visible(fn (callable $get): bool => self::usesDataSourceUi($get))
                             ->dehydratedWhenHidden()
                             ->columnSpanFull(),
@@ -408,8 +417,35 @@ final class FormFieldEditorSchema
                             ->options(fn (callable $get): array => app(FieldTypeRegistry::class)->dataSourceModes((string) $get('type')))
                             ->nullable()
                             ->native(false)
+                            ->live()
                             ->inlineLabel(false)
                             ->visible(fn (callable $get): bool => self::usesDataSourceUi($get))
+                            ->dehydratedWhenHidden()
+                            ->columnSpanFull(),
+                        Select::make('data_source_lookup_key')
+                            ->label(FormsLang::get('fields.data_source_lookup_key', 'Match on'))
+                            ->helperText(FormsLang::get(
+                                'fields.data_source_lookup_key_help',
+                                'Exact lookup / search target. Value = primary key of the source. Or pick a meta key (e.g. email, professione).',
+                            ))
+                            ->options(function (callable $get): array {
+                                $source = trim((string) $get('data_source'));
+                                $meta = $source !== ''
+                                    ? app(DataSourceManager::class)->suggestMetaKeysForSource($source)
+                                    : [];
+
+                                return LookupMatch::selectOptions(
+                                    $meta,
+                                    FormsLang::get('fields.data_source_lookup_key_value', 'Value (primary)'),
+                                );
+                            })
+                            ->default(LookupMatch::VALUE)
+                            ->native(false)
+                            ->nullable()
+                            ->inlineLabel(false)
+                            ->visible(fn (callable $get): bool => self::usesDataSourceUi($get)
+                                && filled($get('data_source'))
+                                && in_array((string) $get('data_source_mode'), ['lookup', 'search'], true))
                             ->dehydratedWhenHidden()
                             ->columnSpanFull(),
                     ])

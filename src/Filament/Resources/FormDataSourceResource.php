@@ -26,6 +26,8 @@ use Voodflow\Vforms\Filament\Resources\FormDataSourceResource\Pages\CreateFormDa
 use Voodflow\Vforms\Filament\Resources\FormDataSourceResource\Pages\EditFormDataSource;
 use Voodflow\Vforms\Filament\Resources\FormDataSourceResource\Pages\ListFormDataSources;
 use Voodflow\Vforms\Models\FormDataSource;
+use Voodflow\Vforms\Support\DataSources\Drivers\EloquentDataSourceDriver;
+use Voodflow\Vforms\Support\DataSources\LookupMatch;
 use Voodflow\Vforms\Support\DataSources\ModelIntegrationCatalog;
 use Voodflow\Vforms\Support\FormsNavigation;
 
@@ -82,6 +84,21 @@ class FormDataSourceResource extends Resource
                 TextInput::make('config.query_param')->label('Search query param')->default('q')
                     ->helperText('Sent to the API for typeahead. Prefer remote filtering for large catalogs.'),
                 TextInput::make('config.value_param')->label('Exact value param'),
+                Select::make('config.lookup_key')
+                    ->label(__('vforms::forms.data_sources.lookup_key'))
+                    ->helperText(__('vforms::forms.data_sources.lookup_key_help_http'))
+                    ->options(function (Get $get): array {
+                        $paths = $get('config.meta_paths');
+                        $keys = is_array($paths) ? array_map('strval', array_keys($paths)) : [];
+
+                        return LookupMatch::selectOptions(
+                            $keys,
+                            __('vforms::forms.data_sources.lookup_key_value'),
+                        );
+                    })
+                    ->default(LookupMatch::VALUE)
+                    ->native(false)
+                    ->live(),
                 TextInput::make('config.response_path')->label('Response path (dot)')->placeholder('data'),
                 TextInput::make('config.value_path')->default('value'),
                 TextInput::make('config.label_path')->default('label'),
@@ -90,7 +107,7 @@ class FormDataSourceResource extends Resource
                 Toggle::make('config.local_filter')->label('Local filter fallback')->default(true)
                     ->helperText('If the API ignores the search param, filter label/value/meta in PHP (capped). Disable when the remote API already filters.'),
                 KeyValue::make('config.headers')->label('Headers'),
-                KeyValue::make('config.meta_paths')->label('Meta paths (key → response path)'),
+                KeyValue::make('config.meta_paths')->label('Meta paths (key → response path)')->live(),
             ]),
             Section::make(__('vforms::forms.data_sources.model_integration.section'))
                 ->description(__('vforms::forms.data_sources.model_integration.description'))
@@ -104,22 +121,75 @@ class FormDataSourceResource extends Resource
                         ->preload()
                         ->native(false)
                         ->required()
+                        ->live()
                         ->helperText(__('vforms::forms.data_sources.model_integration.helper'))
+                        ->columnSpanFull(),
+                    Select::make('config.lookup_key')
+                        ->label(__('vforms::forms.data_sources.lookup_key'))
+                        ->helperText(__('vforms::forms.data_sources.lookup_key_help_eloquent'))
+                        ->options(function (Get $get): array {
+                            $id = $get('config.model_integration_id');
+                            $keys = [];
+                            if ($id !== null && $id !== '') {
+                                $integration = ModelIntegrationCatalog::find($id);
+                                if ($integration !== null) {
+                                    $driver = new EloquentDataSourceDriver;
+                                    $keys = $driver->suggestMetaKeys([
+                                        'model_integration_id' => $id,
+                                    ]);
+                                }
+                            }
+
+                            return LookupMatch::selectOptions(
+                                array_values(array_unique(['label', ...$keys])),
+                                __('vforms::forms.data_sources.lookup_key_value'),
+                            );
+                        })
+                        ->default(LookupMatch::VALUE)
+                        ->native(false)
                         ->columnSpanFull(),
                 ]),
             Section::make(__('vforms::forms.data_sources.static.section'))
                 ->description(__('vforms::forms.data_sources.static.description'))
                 ->visible(fn (Get $get): bool => $get('driver') === DataSourceDriver::Static->value)
                 ->schema([
+                    Select::make('config.lookup_key')
+                        ->label(__('vforms::forms.data_sources.lookup_key'))
+                        ->helperText(__('vforms::forms.data_sources.lookup_key_help_static'))
+                        ->options(function (Get $get): array {
+                            $rows = $get('config.rows');
+                            $keys = [];
+                            if (is_array($rows)) {
+                                foreach ($rows as $row) {
+                                    if (! is_array($row)) {
+                                        continue;
+                                    }
+                                    $meta = is_array($row['meta'] ?? null) ? $row['meta'] : [];
+                                    foreach (array_keys($meta) as $key) {
+                                        $keys[(string) $key] = true;
+                                    }
+                                }
+                            }
+
+                            return LookupMatch::selectOptions(
+                                array_keys($keys),
+                                __('vforms::forms.data_sources.lookup_key_value'),
+                            );
+                        })
+                        ->default(LookupMatch::VALUE)
+                        ->native(false)
+                        ->live()
+                        ->columnSpanFull(),
                     Repeater::make('config.rows')
                         ->label(__('vforms::forms.data_sources.static.rows'))
                         ->default([])
                         ->reorderable()
                         ->collapsible()
+                        ->live()
                         ->schema([
                             TextInput::make('value')->label(__('vforms::forms.data_sources.static.value'))->required(),
                             TextInput::make('label')->label(__('vforms::forms.data_sources.static.label'))->required(),
-                            KeyValue::make('meta')->label(__('vforms::forms.data_sources.static.meta')),
+                            KeyValue::make('meta')->label(__('vforms::forms.data_sources.static.meta'))->live(),
                         ])
                         ->columns(2)
                         ->columnSpanFull(),

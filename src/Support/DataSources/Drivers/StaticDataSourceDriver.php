@@ -7,6 +7,7 @@ namespace Voodflow\Vforms\Support\DataSources\Drivers;
 use Voodflow\Vforms\Support\DataSources\Contracts\DataSourceDriverInterface;
 use Voodflow\Vforms\Support\DataSources\Contracts\SuggestsMetaKeys;
 use Voodflow\Vforms\Support\DataSources\DataSourceSearchFilter;
+use Voodflow\Vforms\Support\DataSources\LookupMatch;
 
 /**
  * Inline rows stored on the FormDataSource (nocode catalogs).
@@ -41,19 +42,44 @@ final class StaticDataSourceDriver implements DataSourceDriverInterface, Suggest
     public function resolve(array $config, array $params = []): array
     {
         $rows = $this->normalizedRows($config);
+        $lookupKey = LookupMatch::normalize(
+            isset($params['lookup_key'])
+                ? (string) $params['lookup_key']
+                : (string) ($config['lookup_key'] ?? LookupMatch::VALUE),
+        );
 
         $value = isset($params['value']) ? trim((string) $params['value']) : '';
         if ($value !== '') {
             return array_values(array_filter(
                 $rows,
-                static fn (array $row): bool => (string) ($row['value'] ?? '') === $value,
+                static fn (array $row): bool => LookupMatch::exactMatches($row, $value, $lookupKey),
             ));
         }
 
         $query = isset($params['query']) ? trim((string) $params['query']) : '';
         $limit = max(1, min(100, (int) ($params['limit'] ?? $config['limit'] ?? 50)));
 
-        return DataSourceSearchFilter::apply($rows, $query !== '' ? $query : null, $limit);
+        if ($query === '') {
+            return array_slice(array_values($rows), 0, $limit);
+        }
+
+        if (! LookupMatch::isValueKey($lookupKey)) {
+            $needle = mb_strtolower($query);
+            $out = [];
+            foreach ($rows as $row) {
+                if (! LookupMatch::contains($row, $needle, $lookupKey)) {
+                    continue;
+                }
+                $out[] = $row;
+                if (count($out) >= $limit) {
+                    break;
+                }
+            }
+
+            return $out;
+        }
+
+        return DataSourceSearchFilter::apply($rows, $query, $limit);
     }
 
     /**

@@ -141,6 +141,7 @@ final class DataSourceManager
             return $out;
         }
 
+        $params = $this->withLookupKey($field, $sourceKey, $params);
         $rows = $this->resolve($sourceKey, $params);
         $metaPaths = is_array($field['meta_paths'] ?? null) ? $field['meta_paths'] : [];
 
@@ -161,5 +162,42 @@ final class DataSourceManager
 
             return $row;
         }, $rows);
+    }
+
+    /**
+     * Field override → data-source default → Value.
+     *
+     * @param  array<string, mixed>  $field
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private function withLookupKey(array $field, string $sourceKey, array $params): array
+    {
+        if (isset($params['lookup_key']) && trim((string) $params['lookup_key']) !== '') {
+            $params['lookup_key'] = LookupMatch::normalize((string) $params['lookup_key']);
+
+            return $params;
+        }
+
+        $fromField = trim((string) ($field['data_source_lookup_key'] ?? ''));
+        if ($fromField !== '') {
+            $params['lookup_key'] = LookupMatch::normalize($fromField);
+
+            return $params;
+        }
+
+        $source = FormDataSource::query()
+            ->where(function ($q) use ($sourceKey): void {
+                $q->where('slug', $sourceKey)->orWhere('id', $sourceKey);
+            })
+            ->first();
+
+        $fromSource = is_array($source?->driverConfig())
+            ? trim((string) ($source->driverConfig()['lookup_key'] ?? ''))
+            : '';
+
+        $params['lookup_key'] = LookupMatch::normalize($fromSource);
+
+        return $params;
     }
 }

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Voodflow\Vforms\Support\DataSources\Contracts\DataSourceDriverInterface;
 use Voodflow\Vforms\Support\DataSources\Contracts\SuggestsMetaKeys;
+use Voodflow\Vforms\Support\DataSources\LookupMatch;
 use Voodflow\Vforms\Support\DataSources\ModelIntegrationCatalog;
 use Voodflow\Vforms\Support\DataSources\ModelIntegrationLookup;
 
@@ -61,14 +62,30 @@ final class EloquentDataSourceDriver implements DataSourceDriverInterface, Sugge
             $query->where((string) $column, $value);
         }
 
+        $lookupKey = LookupMatch::normalize(
+            isset($params['lookup_key'])
+                ? (string) $params['lookup_key']
+                : (string) ($config['lookup_key'] ?? LookupMatch::VALUE),
+        );
+        $exactColumn = $this->columnForLookupKey(
+            $lookupKey,
+            $valueColumn,
+            $labelColumn,
+            $searchColumns,
+            $metaColumns,
+        );
+
         if (isset($params['value'])) {
-            $query->where($valueColumn, $params['value']);
+            $query->where($exactColumn, $params['value']);
         }
 
         if (isset($params['query']) && filled($params['query'])) {
             $term = (string) $params['query'];
-            $query->where(function (Builder $q) use ($searchColumns, $term): void {
-                foreach ($searchColumns as $i => $column) {
+            $columnsForSearch = LookupMatch::isValueKey($lookupKey)
+                ? $searchColumns
+                : [$exactColumn];
+            $query->where(function (Builder $q) use ($columnsForSearch, $term): void {
+                foreach ($columnsForSearch as $i => $column) {
                     $method = $i === 0 ? 'where' : 'orWhere';
                     $q->{$method}((string) $column, 'like', '%'.$term.'%');
                 }
@@ -196,5 +213,44 @@ final class EloquentDataSourceDriver implements DataSourceDriverInterface, Sugge
             'metaColumns' => $metaColumns,
             'filters' => $filters,
         ];
+    }
+
+    /**
+     * Map UI lookup key (value | meta alias | physical column) to a safe DB column.
+     *
+     * @param  list<string>  $searchColumns
+     * @param  array<string, string>  $metaColumns
+     */
+    private function columnForLookupKey(
+        string $lookupKey,
+        string $valueColumn,
+        string $labelColumn,
+        array $searchColumns,
+        array $metaColumns,
+    ): string {
+        if (LookupMatch::isValueKey($lookupKey)) {
+            return $valueColumn;
+        }
+
+        if ($lookupKey === 'label') {
+            return $labelColumn;
+        }
+
+        if (isset($metaColumns[$lookupKey]) && is_string($metaColumns[$lookupKey]) && $metaColumns[$lookupKey] !== '') {
+            return $metaColumns[$lookupKey];
+        }
+
+        $allowed = array_values(array_unique(array_filter([
+            $valueColumn,
+            $labelColumn,
+            ...array_map('strval', $searchColumns),
+            ...array_map('strval', array_values($metaColumns)),
+        ])));
+
+        if (in_array($lookupKey, $allowed, true)) {
+            return $lookupKey;
+        }
+
+        return $valueColumn;
     }
 }

@@ -24,6 +24,11 @@ return [
     ],
 
     'data_sources' => [
+        'lookup_key' => 'Campo di match predefinito',
+        'lookup_key_value' => 'Value (primario)',
+        'lookup_key_help_static' => 'Usato per Lookup (exact) se il campo del form non sovrascrive “Match on”. Scegli Value o una chiave meta delle righe (es. email, professione).',
+        'lookup_key_help_eloquent' => 'Colonna per il lookup exact se il campo del form non sovrascrive “Match on”. Value = colonna identità della Model Integration.',
+        'lookup_key_help_http' => 'Dopo la mappatura della risposta HTTP, filtra in locale per Value o una meta key quando è richiesto un valore exact.',
         'model_integration' => [
             'section' => 'Model integration',
             'description' => 'Scegli una Model Integration di Forms. Value, label, search e meta derivano dai suoi essential fields.',
@@ -245,6 +250,9 @@ return [
         'visibility_mode_help' => 'Campi condizionali — Dynamic non serve',
         'data_source' => 'Sorgente',
         'data_source_mode' => 'Modalità',
+        'data_source_lookup_key' => 'Match su',
+        'data_source_lookup_key_help' => 'Campo usato per lookup exact / search. Value = chiave primaria della source. Oppure una meta (es. email, professione).',
+        'data_source_lookup_key_value' => 'Value (primario)',
         'fill_map' => 'Compila altri campi',
         'fill_map_help' => 'Dopo verifica/selezione, copia i meta della sorgente negli altri campi. Esempio: student_first_name ← first_name.',
         'fill_map_target' => 'Campo target',
