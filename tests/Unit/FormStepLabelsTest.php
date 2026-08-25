@@ -22,7 +22,7 @@ final class FormStepLabelsTest extends TestCase
 
     public function test_custom_css_sanitizes_breakouts(): void
     {
-        $css = FormChromeCss::sanitizeCustomCss(".vforms-form-step{color:red}</style><script>alert(1)");
+        $css = FormChromeCss::sanitizeCustomCss('.vforms-form-step{color:red}</style><script>alert(1)');
         $this->assertStringContainsString('.vforms-form-step{color:red}', $css);
         $this->assertStringNotContainsString('</style', $css);
         $this->assertStringNotContainsString('<script', $css);

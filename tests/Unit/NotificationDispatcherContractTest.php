@@ -30,7 +30,7 @@ final class NotificationDispatcherContractTest extends TestCase
         $this->assertFileExists($path);
         $source = (string) file_get_contents($path);
 
-        $this->assertStringContainsString("schema.settings.notifications.to", $source);
+        $this->assertStringContainsString('schema.settings.notifications.to', $source);
         $this->assertStringContainsString('notifications_to_required', $source);
         $this->assertStringContainsString('notifications_enabled_help', $source);
         $this->assertStringContainsString(

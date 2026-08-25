@@ -13,6 +13,7 @@ use Voodflow\Vforms\Support\FormAccess;
 use Voodflow\Vforms\Support\FormPublicLocale;
 use Voodflow\Vforms\Support\FormRuleAst;
 use Voodflow\Vforms\Support\FormSchemaDefaults;
+use Voodflow\Vforms\Support\FormTranslation;
 
 class Form extends Model
 {
@@ -53,6 +54,14 @@ class Form extends Model
             if (blank($form->translation_group_id)) {
                 $form->translation_group_id = (string) Str::uuid();
             }
+        });
+
+        static::saved(function (Form $form): void {
+            if (! $form->wasChanged('schema')) {
+                return;
+            }
+
+            FormTranslation::syncAccessSettingsToSiblings($form);
         });
     }
 

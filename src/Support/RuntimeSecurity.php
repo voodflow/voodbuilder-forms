@@ -6,6 +6,7 @@ namespace Voodflow\Vforms\Support;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Voodflow\Vforms\Support\Captcha\CaptchaVerifier;
 
 /**
  * Shared hardening helpers for public + admin form runtimes.
@@ -36,12 +37,51 @@ final class RuntimeSecurity
             if (is_string($value) && mb_strlen($value) > $maxString) {
                 $input[$key] = mb_substr($value, 0, $maxString);
             } elseif (is_array($value)) {
-                // Flat scalar lists only (tags / multi-select). Reject assoc / nested.
                 if (! array_is_list($value)) {
                     unset($input[$key]);
 
                     continue;
                 }
+
+                // Repeater rows: list of assoc arrays with scalar values only.
+                if ($value !== [] && is_array($value[0] ?? null)) {
+                    $rows = [];
+                    foreach ($value as $row) {
+                        if (! is_array($row)) {
+                            continue;
+                        }
+                        $clean = [];
+                        foreach ($row as $subKey => $subVal) {
+                            if (! is_string($subKey) || ! preg_match('/^[a-zA-Z0-9_.-]{1,64}$/', $subKey)) {
+                                continue;
+                            }
+                            if (is_array($subVal) || is_object($subVal)) {
+                                continue;
+                            }
+                            if (is_string($subVal) && mb_strlen($subVal) > $maxString) {
+                                $subVal = mb_substr($subVal, 0, $maxString);
+                            }
+                            if (is_scalar($subVal) || $subVal === null) {
+                                $clean[$subKey] = $subVal;
+                            }
+                        }
+                        if ($clean !== []) {
+                            $rows[] = $clean;
+                        }
+                        if (count($rows) >= 100) {
+                            break;
+                        }
+                    }
+                    if ($rows === []) {
+                        unset($input[$key]);
+                    } else {
+                        $input[$key] = $rows;
+                    }
+
+                    continue;
+                }
+
+                // Flat scalar lists (tags / multi-select).
                 $list = [];
                 foreach ($value as $item) {
                     if (is_array($item) || is_object($item)) {
@@ -185,7 +225,38 @@ final class RuntimeSecurity
             $settings['allowed_embed_origins'],
             $settings['access'],
             $settings['notifications'],
+            $settings['webhook'],
+            $settings['auto_reply'],
         );
+
+        // Captcha: expose driver + site_key only (secrets stay in config).
+        $captcha = is_array($settings['captcha'] ?? null) ? $settings['captcha'] : [];
+        if (($captcha['enabled'] ?? false) === true) {
+            $publicCaptcha = null;
+            if (function_exists('app') && app()->bound(CaptchaVerifier::class)) {
+                $publicCaptcha = app(CaptchaVerifier::class)->publicConfig($settings);
+            }
+            $settings['captcha'] = $publicCaptcha ?? [
+                'enabled' => true,
+                'driver' => (string) ($captcha['driver'] ?? 'none'),
+                'site_key' => '',
+            ];
+        } else {
+            unset($settings['captcha']);
+        }
+
+        // Prefill maps may leak internal attribute names — keep flags only.
+        $prefill = is_array($settings['prefill'] ?? null) ? $settings['prefill'] : [];
+        if (($prefill['enabled'] ?? false) === true) {
+            $settings['prefill'] = [
+                'enabled' => true,
+                'from_query' => (bool) ($prefill['from_query'] ?? true),
+                'from_auth' => (bool) ($prefill['from_auth'] ?? true),
+                'from_token' => (bool) ($prefill['from_token'] ?? true),
+            ];
+        } else {
+            unset($settings['prefill']);
+        }
 
         $schema['settings'] = $settings;
 
@@ -201,6 +272,21 @@ final class RuntimeSecurity
                 $safe = FormHtmlContent::fromField($field);
                 $fields[$i]['content'] = $safe;
                 $fields[$i]['default'] = $safe;
+            }
+
+            $type = (string) ($field['type'] ?? '');
+            if ($type === 'calculated') {
+                unset($fields[$i]['validation']);
+            }
+            if ($type === 'repeater') {
+                unset($fields[$i]['validation']);
+                $subfields = is_array($field['subfields'] ?? null) ? $field['subfields'] : [];
+                foreach ($subfields as $j => $sub) {
+                    if (is_array($sub)) {
+                        unset($subfields[$j]['validation'], $subfields[$j]['meta_paths']);
+                    }
+                }
+                $fields[$i]['subfields'] = array_values($subfields);
             }
         }
         $schema['fields'] = array_values($fields);

@@ -6,6 +6,7 @@ namespace Voodflow\Vforms;
 
 use Filament\Contracts\Plugin;
 use Filament\Panel;
+use Voodflow\Vforms\Filament\Pages\FillForms;
 use Voodflow\Vforms\Filament\Resources\FormDataSourceResource;
 use Voodflow\Vforms\Filament\Resources\FormResource;
 use Voodflow\Vforms\Filament\Resources\FormSubmissionResource;
@@ -52,7 +53,7 @@ class VformsPlugin implements Plugin
             ModelIntegrationResource::class,
             FormSubmissionResource::class,
         ])->pages([
-            \Voodflow\Vforms\Filament\Pages\FillForms::class,
+            FillForms::class,
         ]);
     }
 

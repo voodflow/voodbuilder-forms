@@ -18,8 +18,8 @@
             --vforms-preview-text-soft: var(--color-vp-text-3);
             --vforms-preview-divider: var(--color-vp-divider);
             --vforms-preview-control-bg: var(--color-vp-bg-elv, #ffffff);
-            --vforms-preview-readonly-bg: var(--color-vp-bg-alt);
-            --vforms-preview-readonly-text: var(--color-vp-text-2);
+            --vforms-preview-readonly-bg: var(--color-vp-bg-elv, #ffffff);
+            --vforms-preview-readonly-text: var(--color-vp-text-1);
             --vforms-preview-ghost-bg: var(--color-vp-bg-alt);
             --vforms-preview-info-bg: color-mix(in srgb, var(--vforms-preview-brand-strong) 12%, var(--vforms-preview-bg));
             --vforms-preview-info-border: color-mix(in srgb, var(--vforms-preview-brand-strong) 32%, var(--vforms-preview-divider));
@@ -38,8 +38,8 @@
             --vforms-preview-text-soft: var(--color-vp-text-3);
             --vforms-preview-divider: var(--color-vp-divider);
             --vforms-preview-control-bg: var(--color-vp-bg-elv);
-            --vforms-preview-readonly-bg: var(--color-vp-bg-alt);
-            --vforms-preview-readonly-text: var(--color-vp-text-2);
+            --vforms-preview-readonly-bg: var(--color-vp-bg-elv);
+            --vforms-preview-readonly-text: var(--color-vp-text-1);
             --vforms-preview-ghost-bg: var(--color-vp-bg-alt);
             --vforms-preview-info-bg: color-mix(in srgb, var(--vforms-preview-brand) 18%, var(--vforms-preview-control-bg));
             --vforms-preview-info-border: color-mix(in srgb, var(--vforms-preview-brand) 40%, var(--vforms-preview-divider));
@@ -69,10 +69,27 @@
             box-shadow: inset 0 1px 2px rgb(0 0 0 / 25%);
         }
         .vforms-builder-preview .vforms-form-control[readonly],
-        .vforms-builder-preview .vforms-form-control:disabled {
+        .vforms-builder-preview .vforms-form-control:disabled,
+        .vforms-builder-preview .vforms-calculated {
             border-color: var(--vforms-preview-divider) !important;
             background-color: var(--vforms-preview-readonly-bg) !important;
             color: var(--vforms-preview-readonly-text) !important;
+        }
+        .vforms-builder-preview .vforms-calculated {
+            display: flex;
+            align-items: center;
+            box-shadow: inset 0 1px 2px rgb(15 23 42 / 4%);
+        }
+        .dark .vforms-builder-preview .vforms-calculated {
+            box-shadow: inset 0 1px 2px rgb(0 0 0 / 25%);
+        }
+        .vforms-builder-preview .vforms-repeater__row {
+            border: 1px solid var(--vforms-preview-divider) !important;
+            background-color: var(--vforms-preview-control-bg) !important;
+            border-radius: 0.5rem !important;
+        }
+        .vforms-builder-preview .vforms-repeater__row-title {
+            color: var(--vforms-preview-text) !important;
         }
         .vforms-builder-preview .vforms-form-control--info {
             border-color: var(--vforms-preview-info-border) !important;

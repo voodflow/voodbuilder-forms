@@ -52,6 +52,7 @@ use Voodflow\Vforms\Filament\Widgets\FormAnalyticsBySourceWidget;
 use Voodflow\Vforms\Filament\Widgets\FormAnalyticsStatsWidget;
 use Voodflow\Vforms\Models\Form;
 use Voodflow\Vforms\Models\FormEmbedToken;
+use Voodflow\Vforms\Support\Captcha\CaptchaVerifier;
 use Voodflow\Vforms\Support\CheckTokenSuggestions;
 use Voodflow\Vforms\Support\Comparison;
 use Voodflow\Vforms\Support\DataSources\DataSourceManager;
@@ -780,11 +781,30 @@ class FormResource extends Resource
                                             ->options(FormComposableArchitecture::afterSubmitOptions())
                                             ->default(FormComposableArchitecture::AFTER_SUBMIT_RESET)
                                             ->native(false)
+                                            ->live()
                                             ->helperText(FormsLang::get(
                                                 'fields.after_submit_help',
-                                                'Reset: show success panel with “Submit another”. Lock: success panel only, form stays closed.',
+                                                'Reset: show success panel with “Submit another”. Lock: success panel only. Redirect: go to URL or thank-you path.',
                                             ))
                                             ->columnSpan(3),
+                                        TextInput::make('schema.settings.redirect_url')
+                                            ->label(FormsLang::get('fields.redirect_url', 'Redirect URL'))
+                                            ->helperText(FormsLang::get(
+                                                'fields.redirect_url_help',
+                                                'Absolute https URL or same-origin path (/thanks). Used when After submit = Redirect.',
+                                            ))
+                                            ->placeholder('https://example.com/thanks')
+                                            ->visible(fn (Get $get): bool => (string) $get('schema.settings.after_submit') === FormComposableArchitecture::AFTER_SUBMIT_REDIRECT)
+                                            ->columnSpan(6),
+                                        TextInput::make('schema.settings.thank_you_page')
+                                            ->label(FormsLang::get('fields.thank_you_page', 'Thank-you path'))
+                                            ->helperText(FormsLang::get(
+                                                'fields.thank_you_page_help',
+                                                'Fallback path when Redirect URL is empty (e.g. /thank-you).',
+                                            ))
+                                            ->placeholder('/thank-you')
+                                            ->visible(fn (Get $get): bool => (string) $get('schema.settings.after_submit') === FormComposableArchitecture::AFTER_SUBMIT_REDIRECT)
+                                            ->columnSpan(6),
                                         Textarea::make('schema.settings.custom_css')
                                             ->label(FormsLang::get('fields.custom_css', 'Custom CSS'))
                                             ->helperText(FormsLang::get(
@@ -793,6 +813,123 @@ class FormResource extends Resource
                                             ))
                                             ->rows(6)
                                             ->columnSpanFull(),
+                                    ]),
+                                Fieldset::make(FormsLang::get('sections.settings_spam', 'Spam protection'))
+                                    ->columns(12)
+                                    ->schema([
+                                        Toggle::make('schema.settings.captcha.enabled')
+                                            ->label(FormsLang::get('fields.captcha_enabled', 'Captcha'))
+                                            ->helperText(FormsLang::get(
+                                                'fields.captcha_enabled_help',
+                                                'Requires site/secret keys in config (FORMS_TURNSTILE_* / FORMS_RECAPTCHA_*). Works with honeypot.',
+                                            ))
+                                            ->default(false)
+                                            ->live()
+                                            ->inline(false)
+                                            ->columnSpan(3),
+                                        Select::make('schema.settings.captcha.driver')
+                                            ->label(FormsLang::get('fields.captcha_driver', 'Captcha driver'))
+                                            ->options(CaptchaVerifier::driverOptions())
+                                            ->default(CaptchaVerifier::DRIVER_NONE)
+                                            ->native(false)
+                                            ->visible(fn (Get $get): bool => (bool) $get('schema.settings.captcha.enabled'))
+                                            ->columnSpan(4),
+                                    ]),
+                                Fieldset::make(FormsLang::get('sections.settings_webhook', 'Webhook'))
+                                    ->columns(12)
+                                    ->schema([
+                                        Toggle::make('schema.settings.webhook.enabled')
+                                            ->label(FormsLang::get('fields.webhook_enabled', 'Outbound webhook'))
+                                            ->helperText(FormsLang::get(
+                                                'fields.webhook_enabled_help',
+                                                'POST JSON to your URL on successful submit (no Voodflow required).',
+                                            ))
+                                            ->default(false)
+                                            ->live()
+                                            ->inline(false)
+                                            ->columnSpan(3),
+                                        TextInput::make('schema.settings.webhook.url')
+                                            ->label(FormsLang::get('fields.webhook_url', 'Webhook URL'))
+                                            ->url()
+                                            ->visible(fn (Get $get): bool => (bool) $get('schema.settings.webhook.enabled'))
+                                            ->required(fn (Get $get): bool => (bool) $get('schema.settings.webhook.enabled'))
+                                            ->columnSpan(6),
+                                        TextInput::make('schema.settings.webhook.secret')
+                                            ->label(FormsLang::get('fields.webhook_secret', 'HMAC secret'))
+                                            ->password()
+                                            ->revealable()
+                                            ->helperText(FormsLang::get(
+                                                'fields.webhook_secret_help',
+                                                'Optional. Sent as X-Vforms-Signature: sha256=…',
+                                            ))
+                                            ->visible(fn (Get $get): bool => (bool) $get('schema.settings.webhook.enabled'))
+                                            ->columnSpan(3),
+                                    ]),
+                                Fieldset::make(FormsLang::get('sections.settings_auto_reply', 'Auto-reply'))
+                                    ->columns(12)
+                                    ->schema([
+                                        Toggle::make('schema.settings.auto_reply.enabled')
+                                            ->label(FormsLang::get('fields.auto_reply_enabled', 'Auto-reply to submitter'))
+                                            ->default(false)
+                                            ->live()
+                                            ->inline(false)
+                                            ->columnSpan(3),
+                                        TextInput::make('schema.settings.auto_reply.email_field')
+                                            ->label(FormsLang::get('fields.auto_reply_email_field', 'Email field name'))
+                                            ->default('email')
+                                            ->visible(fn (Get $get): bool => (bool) $get('schema.settings.auto_reply.enabled'))
+                                            ->columnSpan(3),
+                                        TextInput::make('schema.settings.auto_reply.subject')
+                                            ->label(FormsLang::get('fields.auto_reply_subject', 'Subject'))
+                                            ->visible(fn (Get $get): bool => (bool) $get('schema.settings.auto_reply.enabled'))
+                                            ->columnSpan(6),
+                                        Textarea::make('schema.settings.auto_reply.body')
+                                            ->label(FormsLang::get('fields.auto_reply_body', 'Body'))
+                                            ->rows(3)
+                                            ->visible(fn (Get $get): bool => (bool) $get('schema.settings.auto_reply.enabled'))
+                                            ->columnSpan(9),
+                                        Toggle::make('schema.settings.auto_reply.double_opt_in')
+                                            ->label(FormsLang::get('fields.auto_reply_doi', 'Double opt-in note'))
+                                            ->helperText(FormsLang::get(
+                                                'fields.auto_reply_doi_help',
+                                                'Appends a confirmation note to the auto-reply. Dedicated confirm link comes later.',
+                                            ))
+                                            ->default(false)
+                                            ->inline(false)
+                                            ->visible(fn (Get $get): bool => (bool) $get('schema.settings.auto_reply.enabled'))
+                                            ->columnSpan(3),
+                                    ]),
+                                Fieldset::make(FormsLang::get('sections.settings_prefill', 'Prefill'))
+                                    ->columns(12)
+                                    ->schema([
+                                        Toggle::make('schema.settings.prefill.enabled')
+                                            ->label(FormsLang::get('fields.prefill_enabled', 'Enable prefill'))
+                                            ->helperText(FormsLang::get(
+                                                'fields.prefill_enabled_help',
+                                                'Fill fields from query string, logged-in user, or ?prefill_token=…',
+                                            ))
+                                            ->default(false)
+                                            ->live()
+                                            ->inline(false)
+                                            ->columnSpan(3),
+                                        Toggle::make('schema.settings.prefill.from_query')
+                                            ->label(FormsLang::get('fields.prefill_from_query', 'From query string'))
+                                            ->default(true)
+                                            ->inline(false)
+                                            ->visible(fn (Get $get): bool => (bool) $get('schema.settings.prefill.enabled'))
+                                            ->columnSpan(3),
+                                        Toggle::make('schema.settings.prefill.from_auth')
+                                            ->label(FormsLang::get('fields.prefill_from_auth', 'From logged-in user'))
+                                            ->default(true)
+                                            ->inline(false)
+                                            ->visible(fn (Get $get): bool => (bool) $get('schema.settings.prefill.enabled'))
+                                            ->columnSpan(3),
+                                        Toggle::make('schema.settings.prefill.from_token')
+                                            ->label(FormsLang::get('fields.prefill_from_token', 'From signed token'))
+                                            ->default(true)
+                                            ->inline(false)
+                                            ->visible(fn (Get $get): bool => (bool) $get('schema.settings.prefill.enabled'))
+                                            ->columnSpan(3),
                                     ]),
                                 Fieldset::make(FormsLang::get('sections.settings_copy', 'Copy & messages'))
                                     ->columns(12)

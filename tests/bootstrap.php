@@ -8,7 +8,6 @@ declare(strict_types=1);
  * Registers Vforms PSR-4 mappings so unit tests run even when the host app
  * Composer metadata still points at the pre-rename package name.
  */
-
 $root = dirname(__DIR__);
 $hostAutoload = $root.'/../../../vendor/autoload.php';
 

@@ -1,0 +1,107 @@
+{
+  "id": "dummyjson-event-rsvp",
+  "complexity": "medium-high",
+  "category": "Events",
+  "icon": "o-calendar-days",
+  "name": "Event RSVP with guests",
+  "description": "RSVP form with guest repeater, dietary preferences, and age-from-birth-date calculated field.",
+  "features": ["repeater", "calculated", "date"],
+  "apis": [],
+  "data_source_slugs": [],
+  "form": {
+    "slug": "tpl-dummyjson-rsvp",
+    "name": "Template — Event RSVP",
+    "description": "Demo: primary guest + repeater for additional guests; age computed from birth date.",
+    "settings": {
+      "navigation": "none",
+      "fillable_in_admin": true,
+      "store_submissions": true,
+      "submit_label": "Confirm attendance",
+      "success_message": "RSVP received. See you there!",
+      "after_submit": "message",
+      "auto_reply": {
+        "enabled": true,
+        "email_field": "email",
+        "subject": "RSVP received",
+        "body": "We saved your RSVP. See you at the event!",
+        "double_opt_in": true
+      }
+    },
+    "fields": [
+      {
+        "name": "full_name",
+        "type": "text",
+        "label": "Your name",
+        "required": true,
+        "width": "half"
+      },
+      {
+        "name": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true,
+        "width": "half"
+      },
+      {
+        "name": "birth_date",
+        "type": "date",
+        "label": "Date of birth",
+        "width": "half",
+        "help": "Used to compute age (demo calculated field)."
+      },
+      {
+        "name": "age",
+        "type": "calculated",
+        "label": "Age",
+        "width": "half",
+        "formula": "age({{fields.birth_date}})"
+      },
+      {
+        "name": "attending",
+        "type": "select",
+        "label": "Will you attend?",
+        "required": true,
+        "width": "half",
+        "options": [
+          { "value": "yes", "label": "Yes" },
+          { "value": "no", "label": "No" },
+          { "value": "maybe", "label": "Maybe" }
+        ]
+      },
+      {
+        "name": "guests",
+        "type": "repeater",
+        "label": "Additional guests",
+        "width": "full",
+        "min_rows": 0,
+        "max_rows": 8,
+        "add_label": "Add guest",
+        "item_label": "Guest",
+        "subfields": [
+          { "name": "name", "type": "text", "label": "Guest name", "required": true },
+          { "name": "diet", "type": "select", "label": "Diet", "options": [
+            { "value": "none", "label": "No preference" },
+            { "value": "vegetarian", "label": "Vegetarian" },
+            { "value": "vegan", "label": "Vegan" },
+            { "value": "gluten_free", "label": "Gluten-free" }
+          ]}
+        ],
+        "visibility": {
+          "mode": "when",
+          "logic": "and",
+          "rules": [
+            { "field": "attending", "operator": "eq", "value": "yes" }
+          ]
+        }
+      },
+      {
+        "name": "message",
+        "type": "textarea",
+        "label": "Message for the host",
+        "width": "full",
+        "attrs": { "rows": "3" }
+      }
+    ],
+    "rules": []
+  }
+}

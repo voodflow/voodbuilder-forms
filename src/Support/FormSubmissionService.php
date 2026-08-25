@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Voodflow\Vforms\Support;
 
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -12,8 +13,12 @@ use Voodflow\Vforms\Enums\FormFieldType;
 use Voodflow\Vforms\Enums\SubmissionStatus;
 use Voodflow\Vforms\Events\FormSubmitted;
 use Voodflow\Vforms\Models\Form;
+use Voodflow\Vforms\Models\FormEmbedToken;
 use Voodflow\Vforms\Models\FormSubmission;
+use Voodflow\Vforms\Support\Captcha\CaptchaVerifier;
 use Voodflow\Vforms\Support\DataSources\DataSourceManager;
+use Voodflow\Vforms\Support\Mail\AutoReplyDispatcher;
+use Voodflow\Vforms\Support\Webhooks\FormWebhookDispatcher;
 
 /**
  * Orchestrates validate → enrich → check → persist → event / notifications.
@@ -28,6 +33,9 @@ final class FormSubmissionService
         private readonly VisibilityEngine $visibility,
         private readonly NotificationDispatcher $notifications,
         private readonly AnalyticsTracker $analytics,
+        private readonly FormWebhookDispatcher $webhooks,
+        private readonly AutoReplyDispatcher $autoReply,
+        private readonly CaptchaVerifier $captcha,
     ) {}
 
     /**
@@ -40,7 +48,8 @@ final class FormSubmissionService
      *     resolved: array<string, mixed>,
      *     check_log: list<array<string, mixed>>,
      *     message: string,
-     *     errors: array<string, list<string>>
+     *     errors: array<string, list<string>>,
+     *     redirect_url: ?string
      * }
      */
     public function submit(Form $form, array $input, array $meta = []): array
@@ -65,9 +74,11 @@ final class FormSubmissionService
                 'check_log' => [],
                 'message' => (string) ($settings['success_message'] ?? 'OK'),
                 'errors' => [],
+                'redirect_url' => null,
             ];
         }
 
+        $captchaResponse = $input[CaptchaVerifier::RESPONSE_FIELD] ?? null;
         unset(
             $input[$honeypot],
             $input['_token'],
@@ -81,7 +92,34 @@ final class FormSubmissionService
             $input['embed_token'],
             $input['_session'],
             $input['session'],
+            $input[CaptchaVerifier::RESPONSE_FIELD],
+            $input['cf-turnstile-response'],
+            $input['g-recaptcha-response'],
         );
+
+        $captchaSettings = is_array($settings['captcha'] ?? null) ? $settings['captcha'] : [];
+        if ($captchaSettings['enabled'] ?? false) {
+            $driver = (string) ($captchaSettings['driver'] ?? CaptchaVerifier::DRIVER_NONE);
+            $captchaResult = $this->captcha->verify(
+                is_string($captchaResponse) ? $captchaResponse : null,
+                $driver,
+                isset($meta['ip']) ? (string) $meta['ip'] : null,
+            );
+            if (! $captchaResult['ok']) {
+                $this->analytics->track($form, 'submit_failed', null, $this->analyticsPayload($meta, ['reason' => 'captcha']), $meta);
+
+                return [
+                    'ok' => false,
+                    'blocked' => false,
+                    'submission' => null,
+                    'resolved' => [],
+                    'check_log' => [],
+                    'message' => $captchaResult['message'],
+                    'errors' => ['_form' => [$captchaResult['message']]],
+                    'redirect_url' => null,
+                ];
+            }
+        }
 
         // Whitelist schema fields first (no visibility). Enrich so conditional
         // fields (e.g. continue_anyway when a lookup meta gate is false) stay in the
@@ -91,7 +129,7 @@ final class FormSubmissionService
         $resolved = $this->enrichResolved($form, $candidate);
 
         $user = $meta['user'] ?? null;
-        if (! $user instanceof \Illuminate\Contracts\Auth\Authenticatable) {
+        if (! $user instanceof Authenticatable) {
             $user = auth()->user();
         }
         $availability = FormAvailability::assertCanSubmit($form, $user);
@@ -106,6 +144,7 @@ final class FormSubmissionService
                 'check_log' => [],
                 'message' => $availability['message'],
                 'errors' => ['_form' => [$availability['message']]],
+                'redirect_url' => null,
             ];
         }
 
@@ -122,10 +161,13 @@ final class FormSubmissionService
                 'check_log' => [],
                 'message' => (string) ($settings['error_message'] ?? 'Validation failed.'),
                 'errors' => $e->errors(),
+                'redirect_url' => null,
             ];
         }
 
+        $payload = CalculatedFieldEngine::applyToPayload($form->fields(), $payload, $resolved);
         $resolved = $this->enrichResolved($form, $payload);
+        $payload = CalculatedFieldEngine::applyToPayload($form->fields(), $payload, $resolved);
 
         $checkResult = $this->checks->evaluate(
             $form,
@@ -150,6 +192,7 @@ final class FormSubmissionService
                 'check_log' => $checkResult['log'],
                 'message' => $this->firstBlockMessage($checkResult['log'], (string) ($settings['blocked_message'] ?? 'Blocked.')),
                 'errors' => [],
+                'redirect_url' => null,
             ];
         }
 
@@ -163,6 +206,8 @@ final class FormSubmissionService
         }
 
         $this->notifications->dispatch($form, $submission, $payload, $resolved);
+        $this->autoReply->dispatch($form, $submission, $payload, $resolved);
+        $this->webhooks->dispatch($form, $submission, $payload, $resolved, $meta);
         $this->analytics->track($form, 'submit_ok', $submission, $this->analyticsPayload($meta, [
             'submission_number' => $submission?->submission_number,
         ]), $meta);
@@ -175,6 +220,7 @@ final class FormSubmissionService
             'check_log' => $checkResult['log'],
             'message' => (string) ($settings['success_message'] ?? 'Thank you.'),
             'errors' => [],
+            'redirect_url' => AfterSubmitRedirect::urlFromSettings($settings),
         ];
     }
 
@@ -280,6 +326,27 @@ final class FormSubmissionService
 
             $isTags = $type === FormFieldType::Tags;
             $isCheckbox = $type === FormFieldType::Checkbox;
+            $isRepeater = $type === FormFieldType::Repeater;
+            $isCalculated = $type === FormFieldType::Calculated;
+
+            if ($isRepeater) {
+                $repeaterRules = RepeaterFieldSupport::validationRules($field, $name);
+                foreach ($repeaterRules as $ruleKey => $ruleList) {
+                    $rules[$ruleKey] = $ruleList;
+                    if ($ruleKey === $name) {
+                        $attributes[$name] = (string) ($field['label'] ?? $name);
+                    }
+                }
+
+                continue;
+            }
+
+            if ($isCalculated) {
+                $rules[$name] = ['nullable', 'string', 'max:10000'];
+                $attributes[$name] = (string) ($field['label'] ?? $name);
+
+                continue;
+            }
 
             if ($isTags) {
                 if (! in_array('array', $fieldRules, true)) {
@@ -555,7 +622,7 @@ final class FormSubmissionService
                 'user_agent' => isset($meta['user_agent']) ? mb_substr((string) $meta['user_agent'], 0, 512) : null,
             ]);
 
-            if (isset($meta['embed_token']) && $meta['embed_token'] instanceof \Voodflow\Vforms\Models\FormEmbedToken) {
+            if (isset($meta['embed_token']) && $meta['embed_token'] instanceof FormEmbedToken) {
                 // Page loads already increment uses_count; submit only refreshes last_used_at.
                 $meta['embed_token']->markUsed(incrementUses: false);
             }

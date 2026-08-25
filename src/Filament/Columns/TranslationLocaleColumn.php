@@ -14,7 +14,7 @@ use Voodflow\Vforms\Support\FormTranslationGroupDeletion;
 final class TranslationLocaleColumn
 {
     /**
-     * @param  class-string<Resource>  $resourceClass
+     * @param  class-string<resource>  $resourceClass
      */
     public static function make(string $resourceClass): TextColumn
     {

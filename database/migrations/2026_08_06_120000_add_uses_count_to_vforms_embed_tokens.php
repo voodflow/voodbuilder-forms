@@ -11,6 +11,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (! Schema::hasTable('vforms_embed_tokens') || Schema::hasColumn('vforms_embed_tokens', 'uses_count')) {
+            return;
+        }
+
         Schema::table('vforms_embed_tokens', function (Blueprint $table): void {
             $table->unsignedInteger('uses_count')->default(0)->after('last_used_at');
         });

@@ -196,6 +196,29 @@ final class FormTailwind
     /** @deprecated kept for list display mode */
     public const COMPARISON_ROW = 'vforms-comparison-row flex gap-3 items-start rounded-lg border px-3 py-2.5';
 
+    public const REPEATER = 'vforms-repeater flex flex-col gap-3 w-full';
+
+    public const REPEATER_ROWS = 'vforms-repeater__rows flex flex-col gap-3';
+
+    public const REPEATER_ROW = 'vforms-repeater__row rounded-lg border border-solid border-vp-divider bg-vp-bg-elv p-3 flex flex-col gap-3';
+
+    public const REPEATER_ROW_HEAD = 'vforms-repeater__row-head flex items-center justify-between gap-2';
+
+    public const REPEATER_ROW_TITLE = 'vforms-repeater__row-title text-sm font-semibold text-vp-text-1';
+
+    public const REPEATER_SUBGRID = 'vforms-repeater__subgrid grid grid-cols-1 md:grid-cols-2 gap-3';
+
+    public const REPEATER_SUBFIELD = 'vforms-repeater__subfield flex flex-col gap-1';
+
+    public const REPEATER_ADD = 'vforms-repeater__add self-start';
+
+    public const REPEATER_REMOVE = 'vforms-repeater__remove';
+
+    /**
+     * Read-only computed value — same chrome as a normal text control (white bg + divider border).
+     */
+    public const CALCULATED = 'vforms-calculated vforms-form-control block w-full min-h-11 rounded-lg border border-solid border-vp-divider bg-vp-bg-elv px-3 py-2.5 font-medium text-vp-text-1 cursor-default';
+
     /**
      * @return string Tailwind classes for field grid span from schema width.
      */

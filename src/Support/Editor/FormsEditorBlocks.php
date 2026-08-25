@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace Voodflow\Vforms\Support\Editor;
 
-use Voodflow\Voodbuilder\Voodbuilder;
 use Voodflow\Vforms\Models\Form;
 use Voodflow\Vforms\Support\FormEmbedHtml;
+use Voodflow\Vforms\Support\FormPublicLocale;
 use Voodflow\Vforms\Support\FormTranslationGroupQuery;
+use Voodflow\Voodbuilder\Voodbuilder;
 
 /**
  * Registers page-editor sidebar blocks for managed forms.
@@ -45,7 +46,8 @@ final class FormsEditorBlocks
                 ->orderBy('name')
                 ->limit(50)
                 ->get()
-                ->filter(fn (Form $form): bool => $form->availableInEditor())
+                ->map(fn (Form $form): Form => self::preferLocaleForm($form))
+                ->filter(fn (Form $form): bool => $form->enabled && $form->availableInEditor())
                 ->each(function (Form $form) use ($blockLabel): void {
                     Voodbuilder::editorBlock(
                         id: 'voodbuilder-form-'.$form->getKey(),
@@ -62,5 +64,31 @@ final class FormsEditorBlocks
         } catch (\Throwable) {
             // Migrations may not have run yet during package discovery.
         }
+    }
+
+    /**
+     * Prefer the translation matching the current locale so Italian pages
+     * embed the Italian form (and its public runtime) instead of the canonical EN row.
+     */
+    private static function preferLocaleForm(Form $canonical): Form
+    {
+        $locale = FormPublicLocale::sanitize(app()->getLocale()) ?? FormPublicLocale::default();
+        $localized = $canonical->translationFor($locale);
+
+        if ($localized instanceof Form && $localized->enabled && $localized->availableInEditor()) {
+            return $localized;
+        }
+
+        if ($canonical->availableInEditor()) {
+            return $canonical;
+        }
+
+        foreach ($canonical->translations as $sibling) {
+            if ($sibling->enabled && $sibling->availableInEditor()) {
+                return $sibling;
+            }
+        }
+
+        return $canonical;
     }
 }

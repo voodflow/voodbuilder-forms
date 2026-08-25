@@ -10,6 +10,7 @@ use Voodflow\Vforms\Enums\CheckTrigger;
 use Voodflow\Vforms\Events\FormActionTriggered;
 use Voodflow\Vforms\Models\Form;
 use Voodflow\Vforms\Support\AnalyticsTracker;
+use Voodflow\Vforms\Support\Captcha\CaptchaVerifier;
 use Voodflow\Vforms\Support\CheckEngine;
 use Voodflow\Vforms\Support\DataSources\DataSourceManager;
 use Voodflow\Vforms\Support\FormAccess;
@@ -19,6 +20,7 @@ use Voodflow\Vforms\Support\FormPublicLocale;
 use Voodflow\Vforms\Support\FormRuntimeErrors;
 use Voodflow\Vforms\Support\FormSubmissionService;
 use Voodflow\Vforms\Support\FormUploadService;
+use Voodflow\Vforms\Support\Prefill\FormPrefill;
 use Voodflow\Vforms\Support\RuntimeSecurity;
 use Voodflow\Vforms\Support\SubmissionSourceResolver;
 use Voodflow\Vforms\Support\VoodflowIntegration;
@@ -30,7 +32,7 @@ use Voodflow\Vforms\Support\VoodflowIntegration;
  */
 final class FormRuntimeController
 {
-    public function schema(Request $request, Form $form): JsonResponse
+    public function schema(Request $request, Form $form, FormPrefill $prefill): JsonResponse
     {
         RuntimeSecurity::assertSameOrigin($request);
         $this->authorizeForm($request, $form);
@@ -39,12 +41,14 @@ final class FormRuntimeController
         $schema = RuntimeSecurity::publicSchema($form->normalizedSchema());
         $schema['ui'] = FormPublicLocale::uiStrings();
         $availability = FormAvailability::inspect($form, $request->user());
+        $prefillValues = $prefill->resolve($form, $request);
 
         return response()->json([
             'id' => $form->getKey(),
             'slug' => $form->slug,
             'name' => $form->name,
             'schema' => $schema,
+            'prefill' => $prefillValues,
             'endpoints' => $this->endpoints($request, $form),
             'availability' => [
                 'ok' => $availability['ok'],
@@ -100,6 +104,13 @@ final class FormRuntimeController
         if ($request->has($hp)) {
             $input[$hp] = $request->input($hp);
         }
+        // Preserve captcha tokens (stripped from sanitize when key has punctuation).
+        foreach ([CaptchaVerifier::RESPONSE_FIELD, 'cf-turnstile-response', 'g-recaptcha-response'] as $captchaKey) {
+            if ($request->filled($captchaKey)) {
+                $input[CaptchaVerifier::RESPONSE_FIELD] = (string) $request->input($captchaKey);
+                break;
+            }
+        }
 
         $result = $service->submit($form, $input, $this->meta($request, $form));
 
@@ -124,6 +135,7 @@ final class FormRuntimeController
             'submitted_at' => $result['ok']
                 ? ($result['submission']?->created_at?->toIso8601String() ?? now()->toIso8601String())
                 : null,
+            'redirect_url' => $result['ok'] ? ($result['redirect_url'] ?? null) : null,
             'resolved' => RuntimeSecurity::publicResolved($result['resolved']),
             // Do not leak full check rule internals publicly; keep passed/message only.
             'check_log' => $this->publicCheckLog($result['check_log']),
@@ -381,6 +393,7 @@ final class FormRuntimeController
         ];
 
         if ($runChecks) {
+            // Lookup-only: evaluate gates for UI feedback; /check (client runChecks) owns workflow dispatch.
             $checkResult = $engine->evaluate(
                 $form,
                 CheckTrigger::OnChange->value,
@@ -388,6 +401,9 @@ final class FormRuntimeController
                 $resolved,
                 $this->meta($request, $form),
                 $fieldName,
+                null,
+                null,
+                false,
             );
         }
 

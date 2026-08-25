@@ -4,29 +4,46 @@ declare(strict_types=1);
 
 namespace Voodflow\Vforms;
 
+use Filament\Support\Facades\FilamentView;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\View;
+use Livewire\Livewire;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
-use Livewire\Livewire;
+use Voodflow\Vforms\Filament\Resources\FormResource\Pages\CreateForm;
+use Voodflow\Vforms\Filament\Resources\FormResource\Pages\EditForm;
+use Voodflow\Vforms\Filament\Resources\FormResource\Pages\FillForm;
 use Voodflow\Vforms\Http\Controllers\FormPublicPageController;
 use Voodflow\Vforms\Http\Controllers\FormRuntimeController;
+use Voodflow\Vforms\Http\Controllers\FormSubmissionConfirmController;
 use Voodflow\Vforms\Http\Middleware\SetFormsRuntimeMode;
 use Voodflow\Vforms\Livewire\PublicForm;
 use Voodflow\Vforms\Models\Form;
 use Voodflow\Vforms\Models\FormSubmission;
 use Voodflow\Vforms\Policies\FormPolicy;
 use Voodflow\Vforms\Policies\FormSubmissionPolicy;
+use Voodflow\Vforms\Support\Analytics\AnalyticsHooks;
 use Voodflow\Vforms\Support\AnalyticsTracker;
+use Voodflow\Vforms\Support\Captcha\CaptchaVerifier;
 use Voodflow\Vforms\Support\CheckEngine;
 use Voodflow\Vforms\Support\DataSources\DataSourceManager;
+use Voodflow\Vforms\Support\Editor\FormsEditorBlocks;
 use Voodflow\Vforms\Support\Fields\FieldTypeRegistry;
 use Voodflow\Vforms\Support\FormSubmissionService;
 use Voodflow\Vforms\Support\FormUploadService;
+use Voodflow\Vforms\Support\Mail\AutoReplyDispatcher;
 use Voodflow\Vforms\Support\NotificationDispatcher;
+use Voodflow\Vforms\Support\Prefill\FormPrefill;
+use Voodflow\Vforms\Support\Rendering\RendererHooks;
+use Voodflow\Vforms\Support\Rules\RuleActionRegistry;
 use Voodflow\Vforms\Support\VisibilityEngine;
 use Voodflow\Vforms\Support\VoodbuilderIntegration;
+use Voodflow\Vforms\Support\VoodbuilderThemeBridge;
 use Voodflow\Vforms\Support\VoodflowIntegration;
+use Voodflow\Vforms\Support\Webhooks\FormWebhookDispatcher;
+use Voodflow\Voodbuilder\Support\VoodbuilderPaths;
 
 class VformsServiceProvider extends PackageServiceProvider
 {
@@ -61,8 +78,15 @@ class VformsServiceProvider extends PackageServiceProvider
         $this->app->singleton(CheckEngine::class);
         $this->app->singleton(VisibilityEngine::class);
         $this->app->singleton(FieldTypeRegistry::class);
+        $this->app->singleton(RuleActionRegistry::class);
+        $this->app->singleton(RendererHooks::class);
+        $this->app->singleton(AnalyticsHooks::class);
         $this->app->singleton(FormUploadService::class);
         $this->app->singleton(NotificationDispatcher::class);
+        $this->app->singleton(AutoReplyDispatcher::class);
+        $this->app->singleton(FormWebhookDispatcher::class);
+        $this->app->singleton(CaptchaVerifier::class);
+        $this->app->singleton(FormPrefill::class);
         $this->app->singleton(AnalyticsTracker::class);
         $this->app->singleton(FormSubmissionService::class);
 
@@ -110,10 +134,10 @@ class VformsServiceProvider extends PackageServiceProvider
             Vforms::ensureModuleRegistered();
 
             if (Vforms::moduleShouldBeEnabled()) {
-                \Voodflow\Vforms\Support\Editor\FormsEditorBlocks::register();
+                FormsEditorBlocks::register();
             }
 
-            \Voodflow\Vforms\Support\VoodbuilderThemeBridge::ensurePublishedAssets();
+            VoodbuilderThemeBridge::ensurePublishedAssets();
             $this->registerVoodbuilderCanvasStyles();
         });
 
@@ -148,27 +172,27 @@ class VformsServiceProvider extends PackageServiceProvider
             return;
         }
 
-        if (! class_exists(\Filament\Support\Facades\FilamentView::class)
-            || ! class_exists(\Filament\View\PanelsRenderHook::class)) {
+        if (! class_exists(FilamentView::class)
+            || ! class_exists(PanelsRenderHook::class)) {
             return;
         }
 
-        \Filament\Support\Facades\FilamentView::registerRenderHook(
-            \Filament\View\PanelsRenderHook::SCRIPTS_AFTER,
+        FilamentView::registerRenderHook(
+            PanelsRenderHook::SCRIPTS_AFTER,
             function (): string {
                 $src = e(asset('vendor/vforms/form-runtime.js'));
 
                 return '<script src="'.$src.'" defer data-vforms-runtime></script>';
             },
             scopes: [
-                \Voodflow\Vforms\Filament\Resources\FormResource\Pages\CreateForm::class,
-                \Voodflow\Vforms\Filament\Resources\FormResource\Pages\EditForm::class,
-                \Voodflow\Vforms\Filament\Resources\FormResource\Pages\FillForm::class,
+                CreateForm::class,
+                EditForm::class,
+                FillForm::class,
             ],
         );
 
-        \Filament\Support\Facades\FilamentView::registerRenderHook(
-            \Filament\View\PanelsRenderHook::SCRIPTS_AFTER,
+        FilamentView::registerRenderHook(
+            PanelsRenderHook::SCRIPTS_AFTER,
             function (): string {
                 $publicJs = public_path('vendor/vforms/checks-flow.js');
                 $packageJs = __DIR__.'/../resources/dist/checks-flow.js';
@@ -198,17 +222,17 @@ class VformsServiceProvider extends PackageServiceProvider
                 return $tags;
             },
             scopes: [
-                \Voodflow\Vforms\Filament\Resources\FormResource\Pages\CreateForm::class,
-                \Voodflow\Vforms\Filament\Resources\FormResource\Pages\EditForm::class,
+                CreateForm::class,
+                EditForm::class,
             ],
         );
 
-        \Filament\Support\Facades\FilamentView::registerRenderHook(
-            \Filament\View\PanelsRenderHook::HEAD_END,
+        FilamentView::registerRenderHook(
+            PanelsRenderHook::HEAD_END,
             fn (): string => view('vforms::filament.admin-tweaks')->render(),
             scopes: [
-                \Voodflow\Vforms\Filament\Resources\FormResource\Pages\CreateForm::class,
-                \Voodflow\Vforms\Filament\Resources\FormResource\Pages\EditForm::class,
+                CreateForm::class,
+                EditForm::class,
             ],
         );
     }
@@ -228,7 +252,7 @@ class VformsServiceProvider extends PackageServiceProvider
             return;
         }
 
-        \Illuminate\Support\Facades\View::composer(
+        View::composer(
             [
                 'voodbuilder::pages.site-page',
                 'voodbuilder::layouts.app',
@@ -245,9 +269,9 @@ class VformsServiceProvider extends PackageServiceProvider
                 // and casting it to string causes "Array to string conversion".
                 $pushed = true;
                 $src = asset('vendor/vforms/form-runtime.js');
-                \Illuminate\Support\Facades\View::startPush('scripts');
+                View::startPush('scripts');
                 echo '<script src="'.e($src).'" defer data-vforms-runtime></script>';
-                \Illuminate\Support\Facades\View::stopPush();
+                View::stopPush();
             },
         );
     }
@@ -266,7 +290,7 @@ class VformsServiceProvider extends PackageServiceProvider
             return;
         }
 
-        \Illuminate\Support\Facades\View::composer(
+        View::composer(
             [
                 'voodbuilder::pages.site-page',
                 'voodbuilder::layouts.app',
@@ -284,9 +308,9 @@ class VformsServiceProvider extends PackageServiceProvider
                 }
 
                 $pushed = true;
-                \Illuminate\Support\Facades\View::startPush('head');
-                echo \Voodflow\Vforms\Support\VoodbuilderThemeBridge::headTags();
-                \Illuminate\Support\Facades\View::stopPush();
+                View::startPush('head');
+                echo VoodbuilderThemeBridge::headTags();
+                View::stopPush();
             },
         );
     }
@@ -297,14 +321,14 @@ class VformsServiceProvider extends PackageServiceProvider
      */
     private function registerVoodbuilderCanvasStyles(): void
     {
-        if (! class_exists(\Voodflow\Voodbuilder\Support\VoodbuilderPaths::class)) {
+        if (! class_exists(VoodbuilderPaths::class)) {
             return;
         }
 
-        $defaults = \Voodflow\Voodbuilder\Support\VoodbuilderPaths::editorCanvasStyleEntries();
+        $defaults = VoodbuilderPaths::editorCanvasStyleEntries();
         $current = config('voodbuilder.editor.canvas_styles');
         $base = is_array($current) && $current !== [] ? $current : $defaults;
-        $extra = \Voodflow\Vforms\Support\VoodbuilderThemeBridge::canvasStyleUrls();
+        $extra = VoodbuilderThemeBridge::canvasStyleUrls();
 
         config([
             'voodbuilder.editor.canvas_styles' => array_values(array_unique([
@@ -330,6 +354,10 @@ class VformsServiceProvider extends PackageServiceProvider
             ->prefix($prefix)
             ->name('vforms.')
             ->group(function (): void {
+                Route::get('confirm/{submission}', FormSubmissionConfirmController::class)
+                    ->middleware('signed')
+                    ->name('submissions.confirm');
+
                 // HTML pages before JSON schema catch-all.
                 Route::get('{form}/view', [FormPublicPageController::class, 'view'])->name('view');
                 Route::get('{form}/embed', [FormPublicPageController::class, 'embed'])->name('embed');

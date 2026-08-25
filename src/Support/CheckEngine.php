@@ -18,6 +18,7 @@ final class CheckEngine
      * @param  array<string, mixed>  $resolved
      * @param  array<string, mixed>  $meta
      * @param  list<string>|null  $scopeFields
+     * @param  bool  $dispatchWorkflows  When false, rules still run but trigger_workflow is not queued (e.g. /verify preview).
      * @return array{
      *     passed: bool,
      *     blocked: bool,
@@ -34,6 +35,7 @@ final class CheckEngine
         ?string $changedField = null,
         ?array $scopeFields = null,
         ?string $scopeStep = null,
+        bool $dispatchWorkflows = true,
     ): array {
         $context = [
             'fields' => $payload,
@@ -107,14 +109,16 @@ final class CheckEngine
                 $blocked = true;
             }
 
-            (new FormRuleWorkflowRunner)->handleBranch(
-                $form,
-                $trigger,
-                is_array($rule) ? $rule : [],
-                $result,
-                $payload,
-                $resolved,
-            );
+            if ($dispatchWorkflows) {
+                (new FormRuleWorkflowRunner)->handleBranch(
+                    $form,
+                    $trigger,
+                    is_array($rule) ? $rule : [],
+                    $result,
+                    $payload,
+                    $resolved,
+                );
+            }
         }
 
         if ($blocked || $warnings !== []) {

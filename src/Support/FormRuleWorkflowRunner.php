@@ -10,12 +10,14 @@ use Illuminate\Support\Facades\Schema;
 use Throwable;
 use Voodflow\Vforms\Events\FormRuleTriggered;
 use Voodflow\Vforms\Models\Form;
+use Voodflow\Vforms\Support\Rules\RuleActionRegistry;
 use Voodflow\Voodflow\Jobs\ExecuteWorkflowJob;
 use Voodflow\Voodflow\Models\Execution;
 use Voodflow\Voodflow\Models\Workflow;
 
 /**
- * Soft-gated runner: queue a Voodflow workflow when a rule action requests it.
+ * Soft-gated runner: queue a Voodflow workflow when a rule action requests it,
+ * and dispatch host-registered custom rule actions via RuleActionRegistry.
  */
 final class FormRuleWorkflowRunner
 {
@@ -39,29 +41,56 @@ final class FormRuleWorkflowRunner
             event(new FormRuleTriggered($form, $trigger, $rule, $result, $payload, $resolved, $meta));
         }
 
-        if (! VoodflowIntegration::enabled()) {
-            return;
-        }
-
         $branch = (string) ($result['branch'] ?? '');
         $actions = $branch === 'else'
             ? (is_array($rule['else_actions'] ?? null) ? $rule['else_actions'] : [])
             : (is_array($rule['actions'] ?? null) ? $rule['actions'] : []);
 
+        $registry = function_exists('app') && app()->bound(RuleActionRegistry::class)
+            ? app(RuleActionRegistry::class)
+            : null;
+
         foreach ($actions as $action) {
             if (! is_array($action)) {
                 continue;
             }
-            if (strtolower((string) ($action['type'] ?? '')) !== 'trigger_workflow') {
+
+            $type = strtolower((string) ($action['type'] ?? ''));
+
+            if ($type === 'trigger_workflow') {
+                if (! VoodflowIntegration::enabled()) {
+                    continue;
+                }
+                $workflowId = trim((string) ($action['workflow_id'] ?? ''));
+                if ($workflowId === '') {
+                    continue;
+                }
+                $this->queueWorkflow($workflowId, $form, $rule, $result, $payload, $resolved, $meta);
+
                 continue;
             }
 
-            $workflowId = trim((string) ($action['workflow_id'] ?? ''));
-            if ($workflowId === '') {
-                continue;
+            if ($registry?->isCustom($type)) {
+                try {
+                    $registry->run($type, [
+                        'form' => $form,
+                        'trigger' => $trigger,
+                        'rule' => $rule,
+                        'result' => $result,
+                        'action' => $action,
+                        'payload' => $payload,
+                        'resolved' => $resolved,
+                        'meta' => $meta,
+                    ]);
+                } catch (Throwable $e) {
+                    Log::warning('vforms: custom rule action failed', [
+                        'type' => $type,
+                        'form_id' => $form->getKey(),
+                        'rule_id' => $rule['id'] ?? null,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
             }
-
-            $this->queueWorkflow($workflowId, $form, $rule, $result, $payload, $resolved, $meta);
         }
     }
 
@@ -106,27 +135,7 @@ final class FormRuleWorkflowRunner
                 return;
             }
 
-            $context = [
-                'form_id' => $form->getKey(),
-                'form_slug' => $form->slug,
-                'form_name' => $form->name,
-                'rule_id' => $rule['id'] ?? null,
-                'rule_name' => $rule['name'] ?? null,
-                'branch' => $result['branch'] ?? null,
-                'severity' => $result['severity'] ?? null,
-                'message' => $result['message'] ?? null,
-                'payload' => $payload,
-                'resolved' => $resolved,
-                'meta' => $meta,
-                'data' => [[
-                    'form_id' => $form->getKey(),
-                    'payload' => $payload,
-                    'resolved' => $resolved,
-                    ...$payload,
-                ]],
-                'count' => 1,
-                ...$payload,
-            ];
+            $context = FormRuleWorkflowContext::build($form, $rule, $result, $payload, $resolved, $meta);
 
             $executionTable = config('voodflow.table_names.executions', 'voodflow_executions');
             $executionData = [

@@ -10,6 +10,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasTable('vforms_data_sources')) {
+            return;
+        }
+
         Schema::create('vforms_data_sources', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->string('name');

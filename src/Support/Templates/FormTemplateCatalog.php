@@ -15,9 +15,9 @@ use Voodflow\Vforms\Support\FormSchemaDefaults;
  * Shape (per form file, excluding data-sources.json):
  *   id, complexity, name, description, category?, icon?, features[], apis[],
  *   data_source_slugs[],
-     *   form: { slug, name, description?, settings?, steps?, fields[], rules? }
-     *
-     * Field/rule rows are merged onto FormSchemaDefaults so templates stay compact.
+ *   form: { slug, name, description?, settings?, steps?, fields[], rules? }
+ *
+ * Field/rule rows are merged onto FormSchemaDefaults so templates stay compact.
  * Catalog meta (icon, category, field_count) powers the Create Form template picker.
  */
 final class FormTemplateCatalog

@@ -1,6 +1,6 @@
 ---
 title: Extending
-description: Field types, data sources, and events.
+description: Field types, rule actions, renderer/analytics hooks, data sources, and events.
 ---
 
 # Extending
@@ -9,7 +9,40 @@ description: Field types, data sources, and events.
 
 ```php
 app(\Voodflow\Vforms\Support\Fields\FieldTypeRegistry::class)
-    ->register('sku', ['label' => 'SKU', 'supports_data_source' => true]);
+    ->register('sku', 'SKU', 'custom', true);
+```
+
+## Custom rule actions
+
+Beyond built-in `block` / `warn` / `show_message` / `trigger_workflow`:
+
+```php
+app(\Voodflow\Vforms\Support\Rules\RuleActionRegistry::class)
+    ->register('notify_slack', 'Notify Slack', 'pass', function (array $context): void {
+        // $context: form, trigger, rule, result, action, payload, resolved, meta
+    });
+```
+
+## Renderer hooks
+
+```php
+$hooks = app(\Voodflow\Vforms\Support\Rendering\RendererHooks::class);
+$hooks->beforeField(fn (array $ctx): string => '<!-- field: '.$ctx['field_name'].' -->');
+$hooks->afterForm(fn (array $ctx): string => '<p class="legal">…</p>');
+```
+
+Hooks: `before_form`, `after_form`, `before_field`, `after_field`, `before_actions`, `after_actions`.
+
+## Analytics hooks
+
+```php
+$analytics = app(\Voodflow\Vforms\Support\Analytics\AnalyticsHooks::class);
+$analytics->before(function ($form, string $event, $submission, array $payload, array $meta): bool {
+    return $event !== 'view'; // return false to skip persistence
+});
+$analytics->after(function ($form, string $event, $submission, array $payload, array $meta): void {
+    // forward to your analytics stack
+});
 ```
 
 ## Data sources
@@ -55,5 +88,16 @@ Configure Eloquent models under **Forms → Model integrations** (fields + relat
 - `FormSubmitted`
 - `FormActionTriggered`
 - `FormCheckFailed`
+- `FormRuleTriggered`
 
 Optional Voodflow registration happens only when `voodflow/voodflow` is installed and `vforms.voodflow.enabled` is true.
+
+## Standalone submit extras
+
+Per-form settings (Filament → Settings):
+
+- `after_submit=redirect` + `redirect_url` / `thank_you_page`
+- `webhook` — native outbound POST (HMAC optional)
+- `captcha` — Turnstile / reCAPTCHA (keys in `config/vforms.php`)
+- `auto_reply` — mail to submitter email field
+- `prefill` — query / auth / signed token

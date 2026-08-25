@@ -61,6 +61,9 @@ final class FormComposableArchitecture
     /** Keep the current view; disable submit, back, and inputs. */
     public const AFTER_SUBMIT_LOCK = 'lock';
 
+    /** Navigate to redirect_url / thank_you_page after success. */
+    public const AFTER_SUBMIT_REDIRECT = 'redirect';
+
     /**
      * @return array<string, string>
      */
@@ -104,6 +107,7 @@ final class FormComposableArchitecture
         return [
             self::AFTER_SUBMIT_RESET => FormsLang::get('fields.after_submit_reset', 'Reset form (back to step 1)'),
             self::AFTER_SUBMIT_LOCK => FormsLang::get('fields.after_submit_lock', 'Lock form (no further edits)'),
+            self::AFTER_SUBMIT_REDIRECT => FormsLang::get('fields.after_submit_redirect', 'Redirect / thank-you page'),
         ];
     }
 }

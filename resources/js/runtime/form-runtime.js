@@ -55,6 +55,7 @@
     resultActions: 'vforms-form-result__actions',
     resultAgain: 'vforms-form-result__again vforms-form-btn vforms-form-btn--primary appearance-none border border-transparent rounded-lg px-4 py-2.5 font-semibold cursor-pointer text-white',
     honeypot: 'vforms-form-honeypot absolute -left-[9999px] h-px w-px overflow-hidden',
+    fieldFull: 'vforms-form-field--full col-span-1 md:col-span-6 w-full',
     tabs: 'vforms-form-tabs flex flex-wrap gap-2 m-0 mb-5 w-full',
     tab: 'vforms-form-tab appearance-none border border-vp-divider bg-vp-bg-elv rounded-full px-3.5 py-1.5 cursor-pointer text-vp-text-2',
     tabActive: 'vforms-form-tab is-active appearance-none border border-vp-brand-2 bg-vp-brand-2 rounded-full px-3.5 py-1.5 cursor-pointer text-white',
@@ -93,6 +94,16 @@
     comparisonListRowPass: 'vforms-comparison-row vforms-comparison-row--pass flex gap-3 items-start rounded-lg border border-green-200 bg-green-50 px-3 py-2.5 text-green-900',
     comparisonListRowFail: 'vforms-comparison-row vforms-comparison-row--fail flex gap-3 items-start rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-red-900',
     comparisonListRowBypass: 'vforms-comparison-row vforms-comparison-row--bypass flex gap-3 items-start rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-amber-900',
+    repeater: 'vforms-repeater flex flex-col gap-3 w-full',
+    repeaterRows: 'vforms-repeater__rows flex flex-col gap-3',
+    repeaterRow: 'vforms-repeater__row rounded-lg border border-solid border-vp-divider bg-vp-bg-elv p-3 flex flex-col gap-3',
+    repeaterRowHead: 'vforms-repeater__row-head flex items-center justify-between gap-2',
+    repeaterRowTitle: 'vforms-repeater__row-title text-sm font-semibold text-vp-text-1',
+    repeaterSubgrid: 'vforms-repeater__subgrid grid grid-cols-1 md:grid-cols-2 gap-3',
+    repeaterSubfield: 'vforms-repeater__subfield flex flex-col gap-1',
+    repeaterAdd: 'vforms-repeater__add self-start',
+    repeaterRemove: 'vforms-repeater__remove',
+    calculated: 'vforms-calculated vforms-form-control block w-full min-h-11 rounded-lg border border-solid border-vp-divider bg-vp-bg-elv px-3 py-2.5 font-medium text-vp-text-1 cursor-default',
   };
 
   function fieldWidthClass(width) {
@@ -512,6 +523,260 @@
     return root;
   }
 
+  function parseRepeaterConfig(field, root) {
+    var cfg = {
+      subfields: (field && field.subfields) || [],
+      min_rows: field && field.min_rows != null ? Number(field.min_rows) : 0,
+      max_rows: field && field.max_rows != null ? Number(field.max_rows) : 20,
+      add_label: (field && field.add_label) || 'Add row',
+      item_label: (field && field.item_label) || 'Row',
+    };
+    if (root) {
+      var raw = root.getAttribute('data-vforms-repeater-config');
+      if (raw) {
+        try {
+          var parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            if (Array.isArray(parsed.subfields)) cfg.subfields = parsed.subfields;
+            if (parsed.min_rows != null) cfg.min_rows = Number(parsed.min_rows);
+            if (parsed.max_rows != null) cfg.max_rows = Number(parsed.max_rows);
+            if (parsed.add_label) cfg.add_label = parsed.add_label;
+            if (parsed.item_label) cfg.item_label = parsed.item_label;
+          }
+        } catch (e) {}
+      }
+    }
+    if (!cfg.max_rows || cfg.max_rows < 1) cfg.max_rows = 20;
+    return cfg;
+  }
+
+  function buildRepeaterSubInput(fieldName, sub, rowIndex) {
+    var subName = sub.name;
+    var inputName = fieldName + '[' + rowIndex + '][' + subName + ']';
+    var type = sub.type || 'text';
+    var el;
+    if (type === 'textarea') {
+      el = document.createElement('textarea');
+      el.rows = Number((sub.attrs && sub.attrs.rows) || 3);
+    } else if (type === 'select') {
+      el = document.createElement('select');
+      var empty = document.createElement('option');
+      empty.value = '';
+      empty.textContent = sub.placeholder || '—';
+      el.appendChild(empty);
+      (sub.options || []).forEach(function (opt) {
+        if (!opt || typeof opt !== 'object') return;
+        var o = document.createElement('option');
+        o.value = opt.value;
+        o.textContent = opt.label || opt.value;
+        el.appendChild(o);
+      });
+    } else if (type === 'checkbox') {
+      el = document.createElement('input');
+      el.type = 'checkbox';
+      el.value = '1';
+    } else {
+      el = document.createElement('input');
+      el.type = type === 'number' ? 'number' : (type === 'email' ? 'email' : (type === 'date' ? 'date' : (type === 'url' ? 'url' : (type === 'tel' ? 'tel' : 'text'))));
+    }
+    el.name = inputName;
+    el.className = TW.control;
+    el.setAttribute('data-vforms-repeater-sub', subName);
+    if (sub.required) el.required = true;
+    if (sub.placeholder && el.placeholder !== undefined) el.placeholder = sub.placeholder;
+    return el;
+  }
+
+  function buildRepeaterRow(field, cfg, rowIndex) {
+    var row = document.createElement('div');
+    row.className = TW.repeaterRow;
+    row.setAttribute('data-vforms-repeater-row', String(rowIndex));
+
+    var head = document.createElement('div');
+    head.className = TW.repeaterRowHead;
+    var title = document.createElement('span');
+    title.className = TW.repeaterRowTitle;
+    title.setAttribute('data-vforms-repeater-row-title', '');
+    title.textContent = (cfg.item_label || 'Row') + ' ' + (rowIndex + 1);
+    head.appendChild(title);
+    var removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = TW.btnGhost + ' ' + TW.repeaterRemove;
+    removeBtn.setAttribute('data-vforms-repeater-remove', '');
+    removeBtn.textContent = 'Remove';
+    head.appendChild(removeBtn);
+    row.appendChild(head);
+
+    var grid = document.createElement('div');
+    grid.className = TW.repeaterSubgrid;
+    (cfg.subfields || []).forEach(function (sub) {
+      if (!sub || !sub.name) return;
+      var wrap = document.createElement('div');
+      wrap.className = TW.repeaterSubfield;
+      if (sub.type !== 'checkbox' && sub.type !== 'hidden') {
+        var lbl = document.createElement('label');
+        lbl.className = TW.label + ' text-sm';
+        lbl.textContent = sub.label || sub.name;
+        if (sub.required) {
+          var star = document.createElement('span');
+          star.className = TW.req;
+          star.textContent = ' *';
+          lbl.appendChild(star);
+        }
+        wrap.appendChild(lbl);
+      }
+      wrap.appendChild(buildRepeaterSubInput(field.name, sub, rowIndex));
+      grid.appendChild(wrap);
+    });
+    row.appendChild(grid);
+    return row;
+  }
+
+  function buildRepeater(field) {
+    var root = document.createElement('div');
+    root.className = TW.repeater;
+    root.setAttribute('data-vforms-repeater', field.name);
+    var cfg = parseRepeaterConfig(field, null);
+    root.setAttribute('data-vforms-repeater-config', JSON.stringify(cfg));
+
+    var rows = document.createElement('div');
+    rows.className = TW.repeaterRows;
+    rows.setAttribute('data-vforms-repeater-rows', '');
+    root.appendChild(rows);
+
+    var addBtn = document.createElement('button');
+    addBtn.type = 'button';
+    addBtn.className = TW.btnGhost + ' ' + TW.repeaterAdd;
+    addBtn.setAttribute('data-vforms-repeater-add', '');
+    addBtn.textContent = cfg.add_label || 'Add row';
+    root.appendChild(addBtn);
+
+    return root;
+  }
+
+  function collectRepeaterValue(root) {
+    var out = [];
+    root.querySelectorAll('[data-vforms-repeater-row]').forEach(function (row) {
+      var item = {};
+      row.querySelectorAll('[data-vforms-repeater-sub]').forEach(function (el) {
+        var key = el.getAttribute('data-vforms-repeater-sub');
+        if (!key) return;
+        if (el.type === 'checkbox') {
+          item[key] = !!el.checked;
+        } else {
+          item[key] = el.value;
+        }
+      });
+      if (Object.keys(item).length) out.push(item);
+    });
+    return out;
+  }
+
+  function evaluateCalculatedFormula(formula, context) {
+    if (!formula) return '';
+    var expr = String(formula);
+    expr = expr.replace(/\b(sum|min|max|age)\s*\(([^)]*)\)/gi, function (_, fn, argsRaw) {
+      var fnName = String(fn).toLowerCase();
+      var args = String(argsRaw).split(',').map(function (a) { return a.trim(); }).filter(Boolean);
+      if (fnName === 'age') {
+        var dVal = resolveToken(args[0] || '', context);
+        if (!dVal) return '0';
+        var d = new Date(String(dVal));
+        if (isNaN(d.getTime())) return '0';
+        var today = new Date();
+        var age = today.getFullYear() - d.getFullYear();
+        var m = today.getMonth() - d.getMonth();
+        if (m < 0 || (m === 0 && today.getDate() < d.getDate())) age -= 1;
+        return String(Math.max(0, age));
+      }
+      var nums = args.map(function (a) {
+        var v = resolveToken(a, context);
+        return isNaN(Number(v)) ? 0 : Number(v);
+      });
+      if (!nums.length) return '0';
+      if (fnName === 'sum') return String(nums.reduce(function (a, b) { return a + b; }, 0));
+      if (fnName === 'min') return String(Math.min.apply(null, nums));
+      if (fnName === 'max') return String(Math.max.apply(null, nums));
+      return '0';
+    });
+    expr = resolveToken(expr, context);
+    expr = String(expr).trim();
+    if (expr === '') return '';
+    if (/^[\d\s+\-*/().]+$/.test(expr)) {
+      try {
+        var tokens = [];
+        var i = 0;
+        while (i < expr.length) {
+          var ch = expr[i];
+          if ((ch >= '0' && ch <= '9') || ch === '.') {
+            var num = ch;
+            while (i + 1 < expr.length && ((expr[i + 1] >= '0' && expr[i + 1] <= '9') || expr[i + 1] === '.')) {
+              num += expr[++i];
+            }
+            tokens.push(num);
+          } else if ('+-*/()'.indexOf(ch) >= 0) {
+            tokens.push(ch);
+          }
+          i += 1;
+        }
+        var pos = 0;
+        function parsePrimary() {
+          if (tokens[pos] === '-') { pos += 1; return -parsePrimary(); }
+          if (tokens[pos] === '+') { pos += 1; return parsePrimary(); }
+          if (tokens[pos] === '(') {
+            pos += 1;
+            var v = parseAdd();
+            if (tokens[pos] === ')') pos += 1;
+            return v;
+          }
+          return Number(tokens[pos++]);
+        }
+        function parseMul() {
+          var v = parsePrimary();
+          while (pos < tokens.length && (tokens[pos] === '*' || tokens[pos] === '/')) {
+            var op = tokens[pos++];
+            var r = parsePrimary();
+            v = op === '*' ? v * r : v / r;
+          }
+          return v;
+        }
+        function parseAdd() {
+          var v = parseMul();
+          while (pos < tokens.length && (tokens[pos] === '+' || tokens[pos] === '-')) {
+            var op = tokens[pos++];
+            var r = parseMul();
+            v = op === '+' ? v + r : v - r;
+          }
+          return v;
+        }
+        var result = parseAdd();
+        if (!isFinite(result)) return '';
+        return String(Math.round(result * 10000) / 10000).replace(/\.?0+$/, function (m) { return m === '.' ? '' : m; });
+      } catch (e) {
+        return expr;
+      }
+    }
+    return expr;
+  }
+
+  function buildCalculated(field) {
+    var root = document.createElement('div');
+    root.className = TW.calculated;
+    root.setAttribute('data-vforms-calculated', field.name);
+    root.setAttribute('data-vforms-calculated-formula', String(field.formula || ''));
+    var display = document.createElement('span');
+    display.setAttribute('data-vforms-calculated-display', '');
+    display.textContent = '—';
+    var hidden = document.createElement('input');
+    hidden.type = 'hidden';
+    hidden.name = field.name;
+    hidden.value = '';
+    hidden.setAttribute('data-vforms-calculated-value', '');
+    root.appendChild(display);
+    root.appendChild(hidden);
+    return root;
+  }
+
   function buildTypeahead(field) {
     var root = document.createElement('div');
     root.className = TW.typeahead;
@@ -678,6 +943,28 @@
         clHelp.className = TW.help;
         clHelp.textContent = field.help;
         wrap.appendChild(clHelp);
+      }
+      return wrap;
+    }
+
+    if (type === 'repeater') {
+      wrap.appendChild(buildRepeater(field));
+      if (field.help) {
+        var repHelp = document.createElement('p');
+        repHelp.className = TW.help;
+        repHelp.textContent = field.help;
+        wrap.appendChild(repHelp);
+      }
+      return wrap;
+    }
+
+    if (type === 'calculated') {
+      wrap.appendChild(buildCalculated(field));
+      if (field.help) {
+        var calcHelp = document.createElement('p');
+        calcHelp.className = TW.help;
+        calcHelp.textContent = field.help;
+        wrap.appendChild(calcHelp);
       }
       return wrap;
     }
@@ -1024,6 +1311,16 @@
       form.appendChild(hp);
     }
 
+    var captcha = settings.captcha;
+    if (captcha && captcha.enabled && captcha.site_key) {
+      var captchaWrap = document.createElement('div');
+      captchaWrap.className = TW.fieldFull || 'vforms-form-field vforms-form-field--full';
+      captchaWrap.setAttribute('data-vforms-captcha', '');
+      captchaWrap.setAttribute('data-vforms-captcha-driver', captcha.driver || '');
+      captchaWrap.setAttribute('data-vforms-captcha-sitekey', captcha.site_key || '');
+      form.appendChild(captchaWrap);
+    }
+
     var msg = document.createElement('div');
     msg.className = TW.message;
     msg.hidden = true;
@@ -1183,7 +1480,7 @@
   }
 
 
-  function wireForm(form, schema, endpoints, lookupMeta) {
+  function wireForm(form, schema, endpoints, lookupMeta, prefill) {
     if (!form || form.dataset.vformsWired === '1') return;
     form.dataset.vformsWired = '1';
 
@@ -1192,6 +1489,7 @@
     var resultPanel = form.querySelector('[data-vforms-form-result]');
     var btn = form.querySelector('[data-vforms-form-submit]') || form.querySelector('button[type="submit"]');
     lookupMeta = lookupMeta || {};
+    prefill = prefill && typeof prefill === 'object' ? prefill : {};
     var defaultMinQuery = typeof lookupMeta.min_query_length === 'number' ? lookupMeta.min_query_length : 2;
     var defaultMaxLimit = typeof lookupMeta.max_limit === 'number' ? lookupMeta.max_limit : 25;
     var labels = uiLabels(schema);
@@ -1281,6 +1579,15 @@
     }, true);
 
     function fieldValue(name) {
+      var repeaterRoot = form.querySelector('[data-vforms-repeater="' + name + '"]');
+      if (repeaterRoot) {
+        return collectRepeaterValue(repeaterRoot);
+      }
+      var calcRoot = form.querySelector('[data-vforms-calculated="' + name + '"]');
+      if (calcRoot) {
+        var calcHidden = calcRoot.querySelector('[data-vforms-calculated-value]');
+        return calcHidden ? calcHidden.value : '';
+      }
       var tagsRoot = form.querySelector('[data-vforms-tags="' + name + '"]');
       if (tagsRoot) {
         return Array.prototype.map.call(
@@ -1691,7 +1998,153 @@
         if (field.type === 'heading' || field.type === 'html' || field.type === 'comparison_list') return;
         payload[field.name] = fieldValue(field.name);
       });
+      var captchaToken = readCaptchaResponse();
+      if (captchaToken) {
+        payload._captcha_response = captchaToken;
+      }
       return payload;
+    }
+
+    function readCaptchaResponse() {
+      var wrap = form.querySelector('[data-vforms-captcha]');
+      if (!wrap) return '';
+      var hidden = wrap.querySelector('input[name="_captcha_response"], input[name="cf-turnstile-response"], input[name="g-recaptcha-response"]');
+      if (hidden && hidden.value) return String(hidden.value);
+      var textarea = form.querySelector('textarea[name="g-recaptcha-response"]');
+      if (textarea && textarea.value) return String(textarea.value);
+      return '';
+    }
+
+    function ensureCaptchaHost() {
+      if (form.querySelector('[data-vforms-captcha]')) return;
+      var captcha = schema.settings && schema.settings.captcha;
+      if (!captcha || !captcha.enabled || !captcha.site_key) return;
+      var wrap = document.createElement('div');
+      wrap.className = TW.fieldFull || 'vforms-form-field vforms-form-field--full';
+      wrap.setAttribute('data-vforms-captcha', '');
+      wrap.setAttribute('data-vforms-captcha-driver', captcha.driver || '');
+      wrap.setAttribute('data-vforms-captcha-sitekey', captcha.site_key || '');
+      var actionsEl = form.querySelector('[data-vforms-form-actions]');
+      if (actionsEl && actionsEl.parentNode) {
+        actionsEl.parentNode.insertBefore(wrap, actionsEl);
+      } else {
+        form.appendChild(wrap);
+      }
+    }
+
+    function mountCaptchaWidget() {
+      var wrap = form.querySelector('[data-vforms-captcha]');
+      if (!wrap || wrap.getAttribute('data-vforms-captcha-ready') === '1') return;
+      var driver = wrap.getAttribute('data-vforms-captcha-driver') || '';
+      var siteKey = wrap.getAttribute('data-vforms-captcha-sitekey') || '';
+      if (!driver || !siteKey || driver === 'none') return;
+
+      var hidden = document.createElement('input');
+      hidden.type = 'hidden';
+      hidden.name = '_captcha_response';
+      hidden.value = '';
+      wrap.appendChild(hidden);
+
+      function setToken(token) {
+        hidden.value = token || '';
+      }
+
+      if (driver === 'turnstile') {
+        var script = document.querySelector('script[data-vforms-turnstile]');
+        if (!script) {
+          script = document.createElement('script');
+          script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+          script.async = true;
+          script.defer = true;
+          script.setAttribute('data-vforms-turnstile', '1');
+          document.head.appendChild(script);
+        }
+        var tryRender = function () {
+          if (!window.turnstile || typeof window.turnstile.render !== 'function') {
+            setTimeout(tryRender, 50);
+            return;
+          }
+          var slot = document.createElement('div');
+          wrap.appendChild(slot);
+          window.turnstile.render(slot, {
+            sitekey: siteKey,
+            callback: setToken,
+            'expired-callback': function () { setToken(''); },
+            'error-callback': function () { setToken(''); },
+          });
+          wrap.setAttribute('data-vforms-captcha-ready', '1');
+        };
+        tryRender();
+        return;
+      }
+
+      if (driver === 'recaptcha_v2' || driver === 'recaptcha_v3') {
+        var rcScript = document.querySelector('script[data-vforms-recaptcha]');
+        if (!rcScript) {
+          rcScript = document.createElement('script');
+          rcScript.src = 'https://www.google.com/recaptcha/api.js?render=' + (driver === 'recaptcha_v3' ? encodeURIComponent(siteKey) : 'explicit');
+          rcScript.async = true;
+          rcScript.defer = true;
+          rcScript.setAttribute('data-vforms-recaptcha', '1');
+          document.head.appendChild(rcScript);
+        }
+        if (driver === 'recaptcha_v2') {
+          var tryRc2 = function () {
+            if (!window.grecaptcha || typeof window.grecaptcha.render !== 'function') {
+              setTimeout(tryRc2, 50);
+              return;
+            }
+            var slot2 = document.createElement('div');
+            wrap.appendChild(slot2);
+            window.grecaptcha.render(slot2, {
+              sitekey: siteKey,
+              callback: setToken,
+              'expired-callback': function () { setToken(''); },
+            });
+            wrap.setAttribute('data-vforms-captcha-ready', '1');
+          };
+          tryRc2();
+        } else {
+          wrap.setAttribute('data-vforms-captcha-ready', '1');
+          wrap.setAttribute('data-vforms-captcha-v3', '1');
+          wrap.setAttribute('data-vforms-captcha-sitekey', siteKey);
+        }
+      }
+    }
+
+    async function ensureCaptchaToken() {
+      var wrap = form.querySelector('[data-vforms-captcha]');
+      if (!wrap || wrap.getAttribute('data-vforms-captcha-v3') !== '1') return;
+      var siteKey = wrap.getAttribute('data-vforms-captcha-sitekey') || '';
+      if (!siteKey || !window.grecaptcha || typeof window.grecaptcha.execute !== 'function') return;
+      try {
+        var token = await window.grecaptcha.execute(siteKey, { action: 'submit' });
+        var hidden = wrap.querySelector('input[name="_captcha_response"]');
+        if (hidden) hidden.value = token || '';
+      } catch (e) {}
+    }
+
+    function applyPrefillValues(values) {
+      if (!values || typeof values !== 'object') return;
+      Object.keys(values).forEach(function (name) {
+        var value = values[name];
+        if (value === null || value === undefined) return;
+        var el = form.querySelector('[name="' + name + '"]');
+        if (!el) return;
+        if (el.type === 'checkbox') {
+          el.checked = value === true || value === 1 || value === '1' || value === 'true';
+          return;
+        }
+        if (el.type === 'radio') {
+          form.querySelectorAll('input[type="radio"][name="' + name + '"]').forEach(function (radio) {
+            radio.checked = String(radio.value) === String(value);
+          });
+          return;
+        }
+        if (el.tagName === 'SELECT' || el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') {
+          el.value = String(value);
+        }
+      });
     }
 
     function mergeResolved(incoming) {
@@ -1841,6 +2294,101 @@
 
         table.appendChild(tbody);
         el.appendChild(table);
+      });
+    }
+
+    function reindexRepeaterRows(repeaterRoot) {
+      var rowsEl = repeaterRoot.querySelector('[data-vforms-repeater-rows]');
+      if (!rowsEl) return;
+      var fieldName = repeaterRoot.getAttribute('data-vforms-repeater') || '';
+      rowsEl.querySelectorAll('[data-vforms-repeater-row]').forEach(function (row, index) {
+        row.setAttribute('data-vforms-repeater-row', String(index));
+        var title = row.querySelector('[data-vforms-repeater-row-title]');
+        if (title) {
+          var cfg = parseRepeaterConfig(null, repeaterRoot);
+          title.textContent = (cfg.item_label || 'Row') + ' ' + (index + 1);
+        }
+        row.querySelectorAll('[data-vforms-repeater-sub]').forEach(function (el) {
+          var sub = el.getAttribute('data-vforms-repeater-sub');
+          if (sub) el.name = fieldName + '[' + index + '][' + sub + ']';
+        });
+      });
+    }
+
+    function initRepeaterField(repeaterRoot, field) {
+      if (!repeaterRoot || repeaterRoot.getAttribute('data-vforms-repeater-ready') === '1') return;
+      var cfg = parseRepeaterConfig(field, repeaterRoot);
+      var rowsEl = repeaterRoot.querySelector('[data-vforms-repeater-rows]');
+      var addBtn = repeaterRoot.querySelector('[data-vforms-repeater-add]');
+      if (!rowsEl || !addBtn) return;
+
+      function rowCount() {
+        return rowsEl.querySelectorAll('[data-vforms-repeater-row]').length;
+      }
+
+      function syncAddButton() {
+        addBtn.hidden = rowCount() >= cfg.max_rows;
+      }
+
+      function addRow() {
+        if (rowCount() >= cfg.max_rows) return;
+        var idx = rowCount();
+        var row = buildRepeaterRow(field || { name: repeaterRoot.getAttribute('data-vforms-repeater') }, cfg, idx);
+        rowsEl.appendChild(row);
+        syncAddButton();
+        updateCalculatedFields();
+      }
+
+      addBtn.addEventListener('click', function () { addRow(); });
+
+      repeaterRoot.addEventListener('click', function (e) {
+        var btn = e.target && e.target.closest ? e.target.closest('[data-vforms-repeater-remove]') : null;
+        if (!btn || !repeaterRoot.contains(btn)) return;
+        var row = btn.closest('[data-vforms-repeater-row]');
+        if (!row) return;
+        var min = cfg.min_rows || 0;
+        if (rowCount() <= min) return;
+        row.remove();
+        reindexRepeaterRows(repeaterRoot);
+        syncAddButton();
+        updateCalculatedFields();
+      });
+
+      repeaterRoot.addEventListener('input', function () { updateCalculatedFields(); });
+      repeaterRoot.addEventListener('change', function () { updateCalculatedFields(); });
+
+      var start = Math.max(cfg.min_rows || 0, rowCount() ? 0 : (cfg.min_rows > 0 ? cfg.min_rows : 1));
+      if (rowCount() === 0) {
+        for (var i = 0; i < start; i++) addRow();
+      }
+      syncAddButton();
+      repeaterRoot.setAttribute('data-vforms-repeater-ready', '1');
+    }
+
+    function initRepeaters() {
+      (schema.fields || []).forEach(function (field) {
+        if (!field || field.type !== 'repeater' || !field.name) return;
+        var root = form.querySelector('[data-vforms-repeater="' + field.name + '"]');
+        if (root) initRepeaterField(root, field);
+      });
+    }
+
+    function updateCalculatedFields() {
+      collectPayload().then(function (payload) {
+        var context = buildFormTokenContext();
+        context.fields = payload;
+        context.payload = payload;
+        (schema.fields || []).forEach(function (field) {
+          if (!field || field.type !== 'calculated' || !field.name) return;
+          var root = form.querySelector('[data-vforms-calculated="' + field.name + '"]');
+          if (!root) return;
+          var formula = field.formula || root.getAttribute('data-vforms-calculated-formula') || '';
+          var value = evaluateCalculatedFormula(formula, context);
+          var display = root.querySelector('[data-vforms-calculated-display]');
+          var hidden = root.querySelector('[data-vforms-calculated-value]');
+          if (display) display.textContent = value === '' ? '—' : String(value);
+          if (hidden) hidden.value = value === '' ? '' : String(value);
+        });
       });
     }
 
@@ -2043,6 +2591,14 @@
       (schema.fields || []).forEach(function (field) {
         if (!field || !field.name) return;
         if (field.type === 'heading' || field.type === 'html' || field.type === 'comparison_list') return;
+        var repeaterRoot = form.querySelector('[data-vforms-repeater="' + field.name + '"]');
+        if (repeaterRoot) {
+          repeaterRoot.removeAttribute('data-vforms-repeater-ready');
+          var rowsEl = repeaterRoot.querySelector('[data-vforms-repeater-rows]');
+          if (rowsEl) rowsEl.innerHTML = '';
+          initRepeaterField(repeaterRoot, field);
+          return;
+        }
         var tagsRoot = form.querySelector('[data-vforms-tags="' + field.name + '"]');
         if (tagsRoot) {
           var chipsEl = tagsRoot.querySelector('[data-vforms-tags-chips]');
@@ -2324,6 +2880,8 @@
     collectPayload().then(function (payload) {
       applyVisibility(payload);
       renderComparisonLists();
+      initRepeaters();
+      updateCalculatedFields();
     });
 
     form.addEventListener('change', function (e) {
@@ -2344,8 +2902,17 @@
       collectPayload().then(function (payload) {
         applyVisibility(payload);
         renderComparisonLists();
+        updateCalculatedFields();
       });
     });
+
+    form.addEventListener('input', function (e) {
+      if (form.dataset.vformsLocked === '1') return;
+      var t = e.target;
+      if (!t || !t.name) return;
+      if (t.closest && t.closest('[data-vforms-calculated]')) return;
+      updateCalculatedFields();
+    }, true);
     form.addEventListener('input', function (e) {
       collectPayload().then(applyVisibility);
       var t = e.target;
@@ -2925,6 +3492,7 @@
         return;
       }
       if (btn) btn.disabled = true;
+      await ensureCaptchaToken();
       var payload = await collectPayload();
       Object.assign(payload, runtimeTrackingMeta());
       var result = await api(endpoints.submit, payload);
@@ -2936,6 +3504,14 @@
           || (schema.settings && schema.settings.success_message)
           || 'OK';
         var strategy = (schema.settings && schema.settings.after_submit) || 'reset';
+        var redirectUrl = result.data.redirect_url
+          || (schema.settings && schema.settings.redirect_url)
+          || (schema.settings && schema.settings.thank_you_page)
+          || '';
+        if (strategy === 'redirect' && redirectUrl) {
+          window.location.assign(String(redirectUrl));
+          return;
+        }
         showSuccessResult(successText, strategy, result.data.submitted_at || null);
       } else {
         applyErrorPayload(Object.assign({}, result.data, { ok: false }), { keepSuccessMessage: true });
@@ -2991,6 +3567,9 @@
     form._vformsSetProgressionBlocked = setProgressionBlocked;
     form._vformsRefreshProgressionGate = refreshProgressionGate;
     refreshProgressionGate();
+    applyPrefillValues(prefill);
+    ensureCaptchaHost();
+    mountCaptchaWidget();
     autosizeInfoTextareas();
     if (typeof requestAnimationFrame === 'function') {
       requestAnimationFrame(autosizeInfoTextareas);
@@ -3070,7 +3649,7 @@
         }
         previewStepsOl.setAttribute('data-vforms-steps-style', previewStepsStyle);
       }
-      wireForm(previewForm, previewSchema, previewEndpoints, (previewEnvelope && previewEnvelope.meta) || {});
+      wireForm(previewForm, previewSchema, previewEndpoints, (previewEnvelope && previewEnvelope.meta) || {}, (previewEnvelope && previewEnvelope.prefill) || {});
       wireNavigation(previewForm);
       return;
     }
@@ -3143,7 +3722,7 @@
       }
     }
 
-    wireForm(form, schema, endpoints, lookupMeta);
+    wireForm(form, schema, endpoints, lookupMeta, envelope.prefill || {});
     wireNavigation(form);
   }
 

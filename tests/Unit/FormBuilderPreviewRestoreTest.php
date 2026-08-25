@@ -10,7 +10,7 @@ use Voodflow\Vforms\Support\FormBuilderPreview;
 
 final class FormBuilderPreviewRestoreTest extends TestCase
 {
-    public function test_restores_empty_fill_map_from_saved_record(): void
+    public function test_keeps_intentionally_cleared_fill_map_in_preview(): void
     {
         $record = new Form;
         $record->forceFill([
@@ -40,11 +40,39 @@ final class FormBuilderPreviewRestoreTest extends TestCase
             ],
         ], $record);
 
-        $this->assertSame(
-            [
-                'student_first_name' => 'first_name',
-                'student_email' => 'email',
+        $this->assertSame([], $schema['fields'][0]['fill_map']);
+    }
+
+    public function test_restores_fill_map_when_live_key_is_missing(): void
+    {
+        $record = new Form;
+        $record->forceFill([
+            'id' => '44444444-4444-4444-4444-444444444444',
+            'schema' => [
+                'fields' => [
+                    [
+                        'name' => 'student_matricola',
+                        'type' => 'verify',
+                        'fill_map' => [
+                            'student_first_name' => 'first_name',
+                        ],
+                    ],
+                ],
             ],
+        ]);
+        $record->exists = true;
+
+        $schema = FormBuilderPreview::restoreFieldConfigFromRecord([
+            'fields' => [
+                [
+                    'name' => 'student_matricola',
+                    'type' => 'verify',
+                ],
+            ],
+        ], $record);
+
+        $this->assertSame(
+            ['student_first_name' => 'first_name'],
             $schema['fields'][0]['fill_map'],
         );
     }

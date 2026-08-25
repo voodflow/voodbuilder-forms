@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Voodflow\Vforms\Support;
 
+use Voodflow\Voodbuilder\Voodbuilder;
+
 /**
  * Optional VoodBuilder page-editor companion.
  *
@@ -15,7 +17,7 @@ final class VoodbuilderIntegration
 {
     public static function available(): bool
     {
-        return class_exists(\Voodflow\Voodbuilder\Voodbuilder::class);
+        return class_exists(Voodbuilder::class);
     }
 
     public static function enabled(): bool

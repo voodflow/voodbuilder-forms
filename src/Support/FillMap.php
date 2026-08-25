@@ -72,4 +72,89 @@ final class FillMap
 
         return ! is_array($first);
     }
+
+    /**
+     * Suggest target ⇒ meta when the meta key forms a contiguous tail of the field name
+     * (segment-wise). E.g. student_first_name ← first_name, not last_name or bare name.
+     *
+     * @param  list<array<string, mixed>>  $fields
+     * @param  list<string>  $metaKeys
+     * @return array<string, string>
+     */
+    public static function suggestMappings(array $fields, array $metaKeys, ?string $excludeFieldName = null): array
+    {
+        $metaKeys = array_values(array_filter(array_map(
+            static fn (mixed $key): string => trim((string) $key),
+            $metaKeys,
+        ), static fn (string $key): bool => $key !== ''));
+
+        if ($metaKeys === []) {
+            return [];
+        }
+
+        usort($metaKeys, static function (string $a, string $b): int {
+            $segA = count(self::nameSegments($a));
+            $segB = count(self::nameSegments($b));
+            if ($segA !== $segB) {
+                return $segB <=> $segA;
+            }
+
+            return mb_strlen($b) <=> mb_strlen($a);
+        });
+
+        $out = [];
+        foreach ($fields as $field) {
+            if (! is_array($field)) {
+                continue;
+            }
+            $target = trim((string) ($field['name'] ?? ''));
+            if ($target === '' || ($excludeFieldName !== null && $target === $excludeFieldName)) {
+                continue;
+            }
+            if (isset($out[$target])) {
+                continue;
+            }
+
+            $targetSegments = self::nameSegments($target);
+            foreach ($metaKeys as $meta) {
+                if (self::metaMatchesFieldTail($targetSegments, self::nameSegments($meta))) {
+                    $out[$target] = $meta;
+                    break;
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function nameSegments(string $name): array
+    {
+        $parts = preg_split('/[._]+/', mb_strtolower(trim($name))) ?: [];
+
+        return array_values(array_filter(
+            $parts,
+            static fn (string $part): bool => $part !== '',
+        ));
+    }
+
+    /**
+     * Meta segments must equal the last N segments of the field (whole tokens, not substrings).
+     *
+     * @param  list<string>  $fieldSegments
+     * @param  list<string>  $metaSegments
+     */
+    private static function metaMatchesFieldTail(array $fieldSegments, array $metaSegments): bool
+    {
+        $metaCount = count($metaSegments);
+        $fieldCount = count($fieldSegments);
+
+        if ($metaCount === 0 || $metaCount > $fieldCount) {
+            return false;
+        }
+
+        return array_slice($fieldSegments, -$metaCount) === $metaSegments;
+    }
 }

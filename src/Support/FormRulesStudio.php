@@ -7,6 +7,7 @@ namespace Voodflow\Vforms\Support;
 use Filament\Schemas\Components\Utilities\Get;
 use Voodflow\Vforms\Filament\Resources\FormResource;
 use Voodflow\Vforms\Support\DataSources\DataSourceManager;
+use Voodflow\Vforms\Support\Rules\RuleActionRegistry;
 
 /**
  * View payload for the custom Tailwind rules studio (not Filament form chrome).
@@ -57,6 +58,7 @@ final class FormRulesStudio
             'schemaFields' => $fields,
             'stepOptions' => $stepOptions,
             'workflowOptions' => FormRuleWorkflowRunner::workflowSelectOptions(),
+            'customActionOptions' => self::customActionOptions(),
             'voodflowEnabled' => VoodflowIntegration::enabled(),
             'i18n' => self::i18n(),
             'statePath' => $statePath,
@@ -151,6 +153,12 @@ final class FormRulesStudio
             'effect_warn' => FormsLang::get('rules.preview_effect_warn', 'Warning'),
             'empty' => FormsLang::get('rules.preview_empty', 'Add IF conditions to preview this rule.'),
             'delete_rule' => FormsLang::get('rules.delete_rule', 'Delete'),
+            'delete_rule_heading' => FormsLang::get('rules.delete_rule_heading', 'Delete rule'),
+            'delete_rule_confirm' => FormsLang::get(
+                'rules.delete_rule_confirm',
+                'Delete this rule? This takes effect immediately in the editor; save the form to persist.',
+            ),
+            'delete_rule_cancel' => FormsLang::get('rules.delete_rule_cancel', 'Cancel'),
             'duplicate_rule' => FormsLang::get('rules.duplicate_rule', 'Duplicate'),
             'select_rule' => FormsLang::get('rules.select_rule', 'Select rule'),
             'no_rules' => FormsLang::get('rules.no_rules', 'No rules yet. Add one to get started.'),
@@ -347,5 +355,25 @@ final class FormRulesStudio
         }
 
         return null;
+    }
+
+    /**
+     * @return list<array{value: string, label: string}>
+     */
+    private static function customActionOptions(): array
+    {
+        if (! function_exists('app') || ! app()->bound(RuleActionRegistry::class)) {
+            return [];
+        }
+
+        $out = [];
+        foreach (app(RuleActionRegistry::class)->customOptions() as $value => $label) {
+            $out[] = [
+                'value' => (string) $value,
+                'label' => (string) $label,
+            ];
+        }
+
+        return $out;
     }
 }

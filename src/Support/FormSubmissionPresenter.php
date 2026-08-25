@@ -14,7 +14,7 @@ use Voodflow\Vforms\Models\FormSubmission;
 final class FormSubmissionPresenter
 {
     /**
-     * @return list<array{title: string, rows: list<array{label: string, value: string}>}>
+     * @return list<array{title: string, rows: list<array<string, mixed>>}>
      */
     public static function sections(FormSubmission $submission): array
     {
@@ -46,11 +46,9 @@ final class FormSubmissionPresenter
             }
 
             $name = (string) $field['name'];
-            $label = (string) ($field['label'] ?? $name);
-            $value = self::formatValue($field, $payload[$name] ?? null);
             $step = isset($field['step']) && filled($field['step']) ? (string) $field['step'] : null;
 
-            $row = ['label' => $label, 'value' => $value];
+            $row = self::presentField($field, $payload[$name] ?? null);
 
             if ($step !== null && isset($steps[$step])) {
                 $grouped[$step]['title'] = $steps[$step];
@@ -81,7 +79,7 @@ final class FormSubmissionPresenter
 
     /**
      * @param  array<string, mixed>  $payload
-     * @return list<array{label: string, value: string}>
+     * @return list<array<string, mixed>>
      */
     private static function fallbackRows(array $payload): array
     {
@@ -90,13 +88,167 @@ final class FormSubmissionPresenter
             if (! is_string($key)) {
                 continue;
             }
+
+            if (self::looksLikeRepeaterRows($value)) {
+                $rows[] = self::presentRepeater(['name' => $key, 'label' => $key, 'type' => 'repeater'], $value);
+
+                continue;
+            }
+
             $rows[] = [
                 'label' => $key,
+                'kind' => 'scalar',
                 'value' => self::stringify($value),
             ];
         }
 
         return $rows;
+    }
+
+    /**
+     * @param  array<string, mixed>  $field
+     * @return array<string, mixed>
+     */
+    private static function presentField(array $field, mixed $value): array
+    {
+        $name = (string) ($field['name'] ?? '');
+        $label = (string) ($field['label'] ?? $name);
+        $type = FormFieldType::tryFrom((string) ($field['type'] ?? 'text'));
+
+        if ($type === FormFieldType::Repeater || self::looksLikeRepeaterRows($value)) {
+            return self::presentRepeater($field, $value);
+        }
+
+        return [
+            'label' => $label,
+            'kind' => 'scalar',
+            'value' => self::formatValue($field, $value),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $field
+     * @return array{
+     *     label: string,
+     *     kind: 'repeater',
+     *     value: string,
+     *     items: list<array{title: string, cells: list<array{label: string, value: string}>}>
+     * }
+     */
+    private static function presentRepeater(array $field, mixed $value): array
+    {
+        $name = (string) ($field['name'] ?? '');
+        $label = (string) ($field['label'] ?? $name);
+        $rows = is_array($value) ? $value : [];
+        $items = self::formatRepeaterItems($field, $rows);
+
+        return [
+            'label' => $label,
+            'kind' => 'repeater',
+            'value' => $items === []
+                ? FormsLang::get('submissions.repeater_empty', 'No rows')
+                : '',
+            'items' => $items,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $field
+     * @param  list<mixed>  $rows
+     * @return list<array{title: string, cells: list<array{label: string, value: string}>}>
+     */
+    private static function formatRepeaterItems(array $field, array $rows): array
+    {
+        $subfields = RepeaterFieldSupport::subfields($field);
+        $labelMap = [];
+        foreach ($subfields as $sub) {
+            $subName = (string) $sub['name'];
+            $labelMap[$subName] = (string) ($sub['label'] ?? $subName);
+        }
+
+        $itemPrefix = trim((string) ($field['item_label'] ?? ''));
+        $items = [];
+        $index = 0;
+
+        foreach ($rows as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+
+            $index++;
+            $cells = [];
+
+            if ($subfields !== []) {
+                foreach ($subfields as $sub) {
+                    $subName = (string) $sub['name'];
+                    $cells[] = [
+                        'label' => $labelMap[$subName] ?? $subName,
+                        'value' => self::formatValue($sub, $row[$subName] ?? null),
+                    ];
+                }
+
+                foreach ($row as $key => $cellValue) {
+                    if (! is_string($key) || isset($labelMap[$key])) {
+                        continue;
+                    }
+                    $cells[] = [
+                        'label' => $key,
+                        'value' => self::stringify($cellValue),
+                    ];
+                }
+            } else {
+                foreach ($row as $key => $cellValue) {
+                    if (! is_string($key)) {
+                        continue;
+                    }
+                    $cells[] = [
+                        'label' => $key,
+                        'value' => self::stringify($cellValue),
+                    ];
+                }
+            }
+
+            if ($cells === []) {
+                continue;
+            }
+
+            $title = $itemPrefix !== ''
+                ? $itemPrefix.' '.$index
+                : FormsLang::get('submissions.repeater_row', 'Row :number', ['number' => $index]);
+
+            $items[] = [
+                'title' => $title,
+                'cells' => $cells,
+            ];
+        }
+
+        return $items;
+    }
+
+    /**
+     * Detect array-of-objects payload shape (list of associative arrays).
+     */
+    private static function looksLikeRepeaterRows(mixed $value): bool
+    {
+        if (! is_array($value) || $value === [] || ! array_is_list($value)) {
+            return false;
+        }
+
+        $sawAssocRow = false;
+        foreach ($value as $row) {
+            if (! is_array($row)) {
+                return false;
+            }
+            if ($row === []) {
+                continue;
+            }
+            if (array_is_list($row)) {
+                return false;
+            }
+            $sawAssocRow = true;
+        }
+
+        return $sawAssocRow;
     }
 
     /**
@@ -115,6 +267,10 @@ final class FormSubmissionPresenter
         }
 
         if (is_array($value)) {
+            if (self::looksLikeRepeaterRows($value)) {
+                return RepeaterFieldSupport::flattenForCsv($value, $field) ?: '—';
+            }
+
             $options = is_array($field['options'] ?? null) ? $field['options'] : [];
             $labels = [];
             foreach ($value as $item) {

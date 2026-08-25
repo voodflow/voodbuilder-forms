@@ -44,6 +44,7 @@ final class RuntimeSecurityTest extends TestCase
             'email' => 'a@b.c',
             'evil' => ['nested' => true],
             'labs' => ['LAB-A', 'LAB-B', ['nested' => 1]],
+            'guests' => [['name' => 'Guest', 'email' => 'g@example.com'], ['bad' => ['nested' => 1]]],
             'bad key' => 'nope',
             '<script>' => 'xss',
             'ok_field' => str_repeat('A', 50),
@@ -59,6 +60,9 @@ final class RuntimeSecurityTest extends TestCase
         $this->assertSame('a@b.c', $out['email']);
         $this->assertSame(['LAB-A', 'LAB-B'], $out['labs']);
         $this->assertSame(str_repeat('A', 50), $out['ok_field']);
+        $this->assertSame([
+            ['name' => 'Guest', 'email' => 'g@example.com'],
+        ], $out['guests']);
     }
 
     public function test_sanitize_input_truncates_oversized_strings_and_key_count(): void
@@ -176,7 +180,7 @@ final class RuntimeSecurityTest extends TestCase
 
         $formFillable = (new ReflectionClass(Form::class))->getDefaultProperties()['fillable'];
         $this->assertSame(
-            ['name', 'slug', 'description', 'enabled', 'schema', 'workflow_id'],
+            ['name', 'slug', 'locale', 'translation_group_id', 'description', 'enabled', 'schema', 'workflow_id'],
             $formFillable,
         );
     }

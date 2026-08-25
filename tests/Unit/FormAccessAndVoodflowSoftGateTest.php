@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Voodflow\Vforms\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
+use Voodflow\Vforms\Models\Form;
 use Voodflow\Vforms\Support\FormAccess;
 use Voodflow\Vforms\Support\FormSchemaDefaults;
 use Voodflow\Vforms\Support\VoodflowIntegration;
@@ -44,7 +45,7 @@ final class FormAccessAndVoodflowSoftGateTest extends TestCase
 
     public function test_form_access_helpers_read_settings(): void
     {
-        $form = new class extends \Voodflow\Vforms\Models\Form
+        $form = new class extends Form
         {
             public $enabled = true;
 

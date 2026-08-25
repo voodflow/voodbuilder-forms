@@ -10,6 +10,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasTable('vforms_submissions')) {
+            return;
+        }
+
         Schema::create('vforms_submissions', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('form_id')

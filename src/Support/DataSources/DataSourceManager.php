@@ -151,11 +151,20 @@ final class DataSourceManager
 
         // Field-level meta_paths remap from row.meta or raw — drivers already
         // populate meta from source config; field paths act as aliases.
+        // Skip null aliases so missing paths do not inject phantom nulls
+        // (is_false(null) would fire gates while is_not_null hides bypasses).
         return array_map(static function (array $row) use ($metaPaths): array {
             $meta = is_array($row['meta'] ?? null) ? $row['meta'] : [];
             foreach ($metaPaths as $key => $path) {
-                if (! array_key_exists((string) $key, $meta) && is_string($path)) {
-                    $meta[(string) $key] = data_get($row, $path) ?? data_get($meta, $path);
+                if (array_key_exists((string) $key, $meta) || ! is_string($path) || $path === '') {
+                    continue;
+                }
+                $value = data_get($row, $path);
+                if ($value === null) {
+                    $value = data_get($meta, $path);
+                }
+                if ($value !== null) {
+                    $meta[(string) $key] = $value;
                 }
             }
             $row['meta'] = $meta;

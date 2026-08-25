@@ -89,9 +89,102 @@ final class FormShareAccessAndPresenterTest extends TestCase
         $this->assertCount(2, $sections);
         $this->assertSame('Subscription', $sections[0]['title']);
         $this->assertSame('Maria', $sections[0]['rows'][0]['value']);
+        $this->assertSame('scalar', $sections[0]['rows'][0]['kind']);
         $this->assertSame('updates@company.org', $sections[0]['rows'][1]['value']);
         $this->assertSame('Address', $sections[1]['title']);
         $this->assertSame('—', $sections[1]['rows'][0]['value']);
+    }
+
+    public function test_submission_presenter_formats_repeater_with_subfield_labels(): void
+    {
+        $form = new Form([
+            'schema' => [
+                'fields' => [
+                    ['name' => 'company', 'label' => 'Company', 'type' => 'text'],
+                    [
+                        'name' => 'team_members',
+                        'label' => 'Additional contacts',
+                        'type' => 'repeater',
+                        'item_label' => 'Contact',
+                        'subfields' => [
+                            ['name' => 'name', 'type' => 'text', 'label' => 'Name'],
+                            ['name' => 'email', 'type' => 'email', 'label' => 'Email'],
+                            ['name' => 'role', 'type' => 'text', 'label' => 'Role'],
+                        ],
+                    ],
+                    [
+                        'name' => 'total',
+                        'label' => 'Estimated total',
+                        'type' => 'calculated',
+                        'formula' => '1',
+                    ],
+                ],
+                'settings' => FormSchemaDefaults::settings(),
+            ],
+        ]);
+
+        $submission = new FormSubmission([
+            'payload' => [
+                'company' => 'Acme',
+                'team_members' => [
+                    ['name' => 'pino', 'email' => 'pino@acme.com', 'role' => 'CEO'],
+                    ['name' => 'gina', 'email' => 'gina@acme.com', 'role' => 'CTO'],
+                ],
+                'total' => '42',
+            ],
+        ]);
+        $submission->setRelation('form', $form);
+
+        $sections = FormSubmissionPresenter::sections($submission);
+        $rows = $sections[0]['rows'];
+
+        $this->assertSame('scalar', $rows[0]['kind']);
+        $this->assertSame('Acme', $rows[0]['value']);
+
+        $this->assertSame('repeater', $rows[1]['kind']);
+        $this->assertSame('Additional contacts', $rows[1]['label']);
+        $this->assertCount(2, $rows[1]['items']);
+        $this->assertSame('Contact 1', $rows[1]['items'][0]['title']);
+        $this->assertSame('Name', $rows[1]['items'][0]['cells'][0]['label']);
+        $this->assertSame('pino', $rows[1]['items'][0]['cells'][0]['value']);
+        $this->assertSame('Email', $rows[1]['items'][0]['cells'][1]['label']);
+        $this->assertSame('pino@acme.com', $rows[1]['items'][0]['cells'][1]['value']);
+        $this->assertSame('', $rows[1]['value']);
+
+        $this->assertSame('scalar', $rows[2]['kind']);
+        $this->assertSame('42', $rows[2]['value']);
+    }
+
+    public function test_submission_presenter_empty_repeater_has_empty_state(): void
+    {
+        $form = new Form([
+            'schema' => [
+                'fields' => [
+                    [
+                        'name' => 'guests',
+                        'label' => 'Guests',
+                        'type' => 'repeater',
+                        'subfields' => [
+                            ['name' => 'name', 'type' => 'text', 'label' => 'Name'],
+                        ],
+                    ],
+                ],
+                'settings' => FormSchemaDefaults::settings(),
+            ],
+        ]);
+
+        $submission = new FormSubmission([
+            'payload' => [
+                'guests' => [],
+            ],
+        ]);
+        $submission->setRelation('form', $form);
+
+        $row = FormSubmissionPresenter::sections($submission)[0]['rows'][0];
+
+        $this->assertSame('repeater', $row['kind']);
+        $this->assertSame([], $row['items']);
+        $this->assertNotSame('', $row['value']);
     }
 
     public function test_analytics_format_duration(): void

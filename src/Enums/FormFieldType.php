@@ -29,6 +29,10 @@ enum FormFieldType: string
     case Html = 'html';
     /** Display-only: per-item comparison table from a tags/multi source field. */
     case ComparisonList = 'comparison_list';
+    /** Repeatable group of sub-fields (people, line items, …). */
+    case Repeater = 'repeater';
+    /** Read-only computed value from a formula (server re-validates on submit). */
+    case Calculated = 'calculated';
 
     /**
      * Field types that may bind a DataSource for options / lookup / search / verify.
@@ -118,6 +122,8 @@ enum FormFieldType: string
             self::Heading->value => 'Heading',
             self::Html->value => 'HTML block',
             self::ComparisonList->value => 'Comparison list (table)',
+            self::Repeater->value => 'Repeater (add rows)',
+            self::Calculated->value => 'Calculated (formula)',
         ];
 
         $out = [];

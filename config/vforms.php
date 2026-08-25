@@ -114,6 +114,50 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Outbound webhooks (native, no Voodflow)
+    |--------------------------------------------------------------------------
+    */
+    'webhooks' => [
+        'enabled' => (bool) env('FORMS_WEBHOOKS_ENABLED', true),
+        'timeout' => (int) env('FORMS_WEBHOOK_TIMEOUT', 10),
+        'connect_timeout' => (int) env('FORMS_WEBHOOK_CONNECT_TIMEOUT', 5),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Captcha drivers (site/secret keys — never store secrets in form schema)
+    |--------------------------------------------------------------------------
+    */
+    'captcha' => [
+        'enabled' => (bool) env('FORMS_CAPTCHA_ENABLED', true),
+        'drivers' => [
+            'turnstile' => [
+                'site_key' => env('FORMS_TURNSTILE_SITE_KEY', ''),
+                'secret_key' => env('FORMS_TURNSTILE_SECRET_KEY', ''),
+            ],
+            'recaptcha_v2' => [
+                'site_key' => env('FORMS_RECAPTCHA_V2_SITE_KEY', ''),
+                'secret_key' => env('FORMS_RECAPTCHA_V2_SECRET_KEY', ''),
+            ],
+            'recaptcha_v3' => [
+                'site_key' => env('FORMS_RECAPTCHA_V3_SITE_KEY', ''),
+                'secret_key' => env('FORMS_RECAPTCHA_V3_SECRET_KEY', ''),
+                'min_score' => (float) env('FORMS_RECAPTCHA_V3_MIN_SCORE', 0.5),
+            ],
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Prefill tokens
+    |--------------------------------------------------------------------------
+    */
+    'prefill' => [
+        'token_ttl' => (int) env('FORMS_PREFILL_TOKEN_TTL', 86400),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Analytics (form_events table)
     |--------------------------------------------------------------------------
     */

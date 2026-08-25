@@ -7,12 +7,17 @@ namespace Voodflow\Vforms\Support;
 use Voodflow\Vforms\Models\Form;
 use Voodflow\Vforms\Models\FormEvent;
 use Voodflow\Vforms\Models\FormSubmission;
+use Voodflow\Vforms\Support\Analytics\AnalyticsHooks;
 
 /**
  * Lightweight form analytics — opt-in via config.analytics.enabled.
  */
 final class AnalyticsTracker
 {
+    public function __construct(
+        private readonly AnalyticsHooks $hooks,
+    ) {}
+
     /**
      * @param  array<string, mixed>  $payload
      * @param  array<string, mixed>  $meta
@@ -47,6 +52,10 @@ final class AnalyticsTracker
             return;
         }
 
+        if (! $this->hooks->runBefore($form, $event, $submission, $payload, $meta)) {
+            return;
+        }
+
         FormEvent::query()->create([
             'form_id' => $form->getKey(),
             'submission_id' => $submission?->getKey(),
@@ -57,6 +66,8 @@ final class AnalyticsTracker
                 : (isset($meta['channel']) ? mb_substr((string) $meta['channel'], 0, 16) : null),
             'ip_hash' => isset($meta['ip']) ? hash('sha256', (string) $meta['ip']) : null,
         ]);
+
+        $this->hooks->runAfter($form, $event, $submission, $payload, $meta);
     }
 
     /**

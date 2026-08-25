@@ -1,0 +1,91 @@
+{
+  "id": "dummyjson-lead-capture",
+  "complexity": "medium",
+  "category": "Lead",
+  "icon": "o-user-plus",
+  "name": "Lead capture with budget total",
+  "description": "Sales lead form with quantity × unit price calculated total and optional team members repeater.",
+  "features": ["repeater", "calculated", "visibility"],
+  "apis": [],
+  "data_source_slugs": [],
+  "form": {
+    "slug": "tpl-dummyjson-lead",
+    "name": "Template — Lead capture",
+    "description": "Demo: calculated line total + repeater for additional contacts.",
+    "settings": {
+      "navigation": "none",
+      "fillable_in_admin": true,
+      "store_submissions": true,
+      "submit_label": "Submit lead",
+      "success_message": "Thank you — we received your lead.",
+      "after_submit": "reset",
+      "auto_reply": {
+        "enabled": false
+      }
+    },
+    "fields": [
+      {
+        "name": "company",
+        "type": "text",
+        "label": "Company",
+        "required": true,
+        "width": "half"
+      },
+      {
+        "name": "email",
+        "type": "email",
+        "label": "Work email",
+        "required": true,
+        "width": "half"
+      },
+      {
+        "name": "qty",
+        "type": "number",
+        "label": "Licenses (qty)",
+        "required": true,
+        "width": "third",
+        "default": "1"
+      },
+      {
+        "name": "unit_price",
+        "type": "number",
+        "label": "Unit price (€)",
+        "required": true,
+        "width": "third",
+        "default": "99"
+      },
+      {
+        "name": "line_total",
+        "type": "calculated",
+        "label": "Estimated total (€)",
+        "width": "third",
+        "formula": "{{fields.qty}} * {{fields.unit_price}}",
+        "help": "Recalculated live and verified on the server."
+      },
+      {
+        "name": "team_members",
+        "type": "repeater",
+        "label": "Additional contacts",
+        "width": "full",
+        "min_rows": 0,
+        "max_rows": 5,
+        "add_label": "Add contact",
+        "item_label": "Contact",
+        "subfields": [
+          { "name": "name", "type": "text", "label": "Name", "required": true },
+          { "name": "email", "type": "email", "label": "Email", "required": true },
+          { "name": "role", "type": "text", "label": "Role" }
+        ],
+        "help": "Optional colleagues to include on follow-up."
+      },
+      {
+        "name": "notes",
+        "type": "textarea",
+        "label": "Notes",
+        "width": "full",
+        "attrs": { "rows": "3" }
+      }
+    ],
+    "rules": []
+  }
+}

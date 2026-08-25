@@ -46,7 +46,6 @@ final class ChecksFlowCanvas
     }
 
     /**
-     * @param  mixed  $raw
      * @return array{version: int, nodes: list<array<string, mixed>>, edges: list<array<string, mixed>>, viewport?: array<string, mixed>}
      */
     public static function normalize(mixed $raw): array

@@ -19,13 +19,15 @@ final class FormTemplateCatalogTest extends TestCase
         $this->assertContains('dummyjson-http-ok', $slugs);
 
         $list = FormTemplateCatalog::list('dummyjson');
-        $this->assertGreaterThanOrEqual(4, count($list));
+        $this->assertGreaterThanOrEqual(6, count($list));
 
         $ids = array_column($list, 'id');
         $this->assertContains('dummyjson-contact-conditional', $ids);
         $this->assertContains('dummyjson-product-request', $ids);
         $this->assertContains('dummyjson-support-ticket', $ids);
         $this->assertContains('dummyjson-recipe-planner', $ids);
+        $this->assertContains('dummyjson-lead-capture', $ids);
+        $this->assertContains('dummyjson-event-rsvp', $ids);
 
         $this->assertSame('dummyjson-contact-conditional', $list[0]['id']);
 

@@ -6,15 +6,15 @@ namespace Voodflow\Voodbuilder\Modules\Forms;
 
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Route;
+use Voodflow\Vforms\Http\Controllers\FormRuntimeController;
+use Voodflow\Vforms\Http\Middleware\SetFormsRuntimeMode;
+use Voodflow\Vforms\Support\Editor\FormsEditorBlocks;
 use Voodflow\Voodbuilder\Contracts\RegistersBlocks;
 use Voodflow\Voodbuilder\Contracts\RegistersRoutes;
 use Voodflow\Voodbuilder\Modules\AbstractVoodBuilderModule;
 use Voodflow\Voodbuilder\Modules\ModuleContext;
 use Voodflow\Voodbuilder\Modules\ModuleRegistry;
 use Voodflow\Voodbuilder\Support\Editor\EditorBlockRegistry;
-use Voodflow\Vforms\Http\Controllers\FormRuntimeController;
-use Voodflow\Vforms\Http\Middleware\SetFormsRuntimeMode;
-use Voodflow\Vforms\Support\Editor\FormsEditorBlocks;
 
 /**
  * Forms admin, editor blocks, and public runtime endpoints.
@@ -23,7 +23,7 @@ use Voodflow\Vforms\Support\Editor\FormsEditorBlocks;
  * ModuleRegistry treats it like other extracted modules — without Core knowing
  * about Forms ahead of time.
  */
-final class FormsModule extends AbstractVoodBuilderModule implements RegistersRoutes, RegistersBlocks
+final class FormsModule extends AbstractVoodBuilderModule implements RegistersBlocks, RegistersRoutes
 {
     public const ID = 'forms';
 

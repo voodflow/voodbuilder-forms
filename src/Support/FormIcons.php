@@ -129,6 +129,8 @@ final class FormIcons
             FormFieldType::Heading => Heroicon::OutlinedH1,
             FormFieldType::Html => Heroicon::OutlinedCodeBracket,
             FormFieldType::ComparisonList => Heroicon::OutlinedTableCells,
+            FormFieldType::Repeater => Heroicon::OutlinedQueueList,
+            FormFieldType::Calculated => Heroicon::OutlinedHashtag,
             default => Heroicon::OutlinedSquares2x2,
         };
     }

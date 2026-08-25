@@ -352,6 +352,11 @@ final class FormRuleAstTest extends TestCase
         $this->assertStringContainsString('operatorGroups', $view);
         $this->assertStringContainsString('withinUpcoming', $view);
         $this->assertStringContainsString('duplicateRule', $view);
+        $this->assertStringContainsString('requestDeleteRule', $view);
+        $this->assertStringContainsString('confirmDeleteRule', $view);
+        $this->assertStringContainsString('persistNow', $view);
+        $this->assertStringContainsString('$set', $view);
+        $this->assertStringContainsString('$set(this.statePath, payload, false)', $view);
         $this->assertStringContainsString('get rule()', $view);
         $this->assertStringContainsString('checklist', $view);
         $this->assertStringContainsString('rendered_effect', $view);

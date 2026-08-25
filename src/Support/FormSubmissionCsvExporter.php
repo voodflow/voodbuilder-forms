@@ -16,10 +16,22 @@ final class FormSubmissionCsvExporter
 {
     /**
      * @param  Builder<FormSubmission>  $query
+     * @param  list<array<string, mixed>>  $schemaFields  Optional form fields for repeater CSV flattening
      */
-    public function download(Builder $query, string $filename = 'form-submissions.csv'): StreamedResponse
+    public function download(Builder $query, string $filename = 'form-submissions.csv', array $schemaFields = []): StreamedResponse
     {
         $query = (clone $query)->with(['form', 'embedToken'])->orderBy('created_at');
+
+        $repeaterFields = [];
+        foreach ($schemaFields as $field) {
+            if (! is_array($field) || (string) ($field['type'] ?? '') !== 'repeater') {
+                continue;
+            }
+            $name = (string) ($field['name'] ?? '');
+            if ($name !== '') {
+                $repeaterFields[$name] = $field;
+            }
+        }
 
         /** @var Collection<int, FormSubmission> $rows */
         $rows = $query->get();
@@ -50,7 +62,7 @@ final class FormSubmissionCsvExporter
             'created_at',
         ], $fieldColumns);
 
-        return response()->streamDownload(function () use ($rows, $headers, $fieldColumns): void {
+        return response()->streamDownload(function () use ($rows, $headers, $fieldColumns, $repeaterFields): void {
             $out = fopen('php://output', 'w');
             if ($out === false) {
                 return;
@@ -75,7 +87,7 @@ final class FormSubmissionCsvExporter
                 ];
 
                 foreach ($fieldColumns as $field) {
-                    $line[] = $this->stringify($payload[$field] ?? null);
+                    $line[] = $this->stringify($payload[$field] ?? null, $repeaterFields[$field] ?? null);
                 }
 
                 fputcsv($out, $line);
@@ -87,7 +99,10 @@ final class FormSubmissionCsvExporter
         ]);
     }
 
-    private function stringify(mixed $value): string
+    /**
+     * @param  array<string, mixed>|null  $repeaterField
+     */
+    private function stringify(mixed $value, ?array $repeaterField = null): string
     {
         if ($value === null) {
             return '';
@@ -102,6 +117,36 @@ final class FormSubmissionCsvExporter
         }
 
         if (is_array($value)) {
+            if ($repeaterField !== null && array_is_list($value)) {
+                return RepeaterFieldSupport::flattenForCsv($value, $repeaterField);
+            }
+
+            if (array_is_list($value) && $value !== [] && is_array($value[0] ?? null)) {
+                $parts = [];
+                $i = 0;
+                foreach ($value as $row) {
+                    if (! is_array($row)) {
+                        continue;
+                    }
+                    $i++;
+                    $cells = [];
+                    foreach ($row as $k => $v) {
+                        if (! is_string($k)) {
+                            continue;
+                        }
+                        if (is_bool($v)) {
+                            $v = $v ? '1' : '0';
+                        }
+                        $cells[] = $k.'='.(string) $v;
+                    }
+                    if ($cells !== []) {
+                        $parts[] = '#'.$i.' '.implode(', ', $cells);
+                    }
+                }
+
+                return implode(' | ', $parts);
+            }
+
             if (array_is_list($value) && $value === array_filter($value, static fn ($v): bool => is_scalar($v) || $v === null)) {
                 return implode(', ', array_map(static fn ($v): string => (string) $v, $value));
             }

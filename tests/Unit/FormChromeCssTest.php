@@ -50,6 +50,22 @@ final class FormChromeCssTest extends TestCase
         $this->assertStringContainsString('.vforms-comparison-result--pass', $css);
         $this->assertStringContainsString('.vforms-tags__chip', $css);
         $this->assertStringContainsString('--color-vp-gray-soft', $css);
+        $this->assertStringContainsString('.vforms-repeater', $css);
+        $this->assertStringContainsString('.vforms-repeater__row', $css);
+        $this->assertStringContainsString(
+            '.vforms-repeater__row{display:flex;flex-direction:column;gap:.75rem;width:100%;border:1px solid var(--vforms-divider)!important;border-radius:.5rem!important;background-color:var(--vforms-bg)!important;padding:.75rem}',
+            $css,
+        );
+        $this->assertStringContainsString('.vforms-calculated', $css);
+        $this->assertStringContainsString(
+            '.vforms-form-control[readonly],.vforms-form-control:disabled,.vforms-calculated{border-color:var(--vforms-divider)!important;background-color:var(--vforms-bg)!important',
+            $css,
+        );
+        $this->assertStringNotContainsString(
+            '.vforms-repeater__row{display:flex;flex-direction:column;gap:.75rem;width:100%;border:1px solid var(--vforms-divider)!important;border-radius:.5rem!important;background-color:var(--vforms-bg-muted)!important;padding:.75rem}',
+            $css,
+        );
+        $this->assertStringContainsString('.vforms-form .md\:grid-cols-2', $css);
         $this->assertStringContainsString('.vforms-form-verify-status[data-state="ok"],.vforms-form-field-error[data-state="ok"]{color:#15803d}', $css);
         $this->assertStringContainsString('.vforms-form-verify-status[data-state="error"]', $css);
     }
@@ -137,7 +153,7 @@ final class FormChromeCssTest extends TestCase
 
         $this->assertStringContainsString('panel.hidden = n !== idx', $js);
         $this->assertStringContainsString('wireNavigation(form)', $js);
-        $this->assertStringContainsString("data-vforms-form-mount", $js);
+        $this->assertStringContainsString('data-vforms-form-mount', $js);
         $this->assertStringContainsString('function boot(force)', $js);
     }
 
@@ -157,6 +173,14 @@ final class FormChromeCssTest extends TestCase
         $this->assertStringContainsString('border-solid', FormTailwind::CONTROL);
         $this->assertStringContainsString('border-vp-divider', FormTailwind::CONTROL);
         $this->assertStringContainsString('bg-vp-bg-elv', FormTailwind::CONTROL);
+        $this->assertStringContainsString('vforms-repeater', FormTailwind::REPEATER);
+        $this->assertStringContainsString('border-solid', FormTailwind::REPEATER_ROW);
+        $this->assertStringContainsString('bg-vp-bg-elv', FormTailwind::REPEATER_ROW);
+        $this->assertStringNotContainsString('bg-vp-bg-alt', FormTailwind::REPEATER_ROW);
+        $this->assertStringContainsString('vforms-form-control', FormTailwind::CALCULATED);
+        $this->assertStringContainsString('border-solid', FormTailwind::CALCULATED);
+        $this->assertStringContainsString('bg-vp-bg-elv', FormTailwind::CALCULATED);
+        $this->assertStringNotContainsString('border-dashed', FormTailwind::CALCULATED);
     }
 
     public function test_runtime_js_keeps_semantic_button_and_checkbox_hooks(): void
@@ -167,7 +191,7 @@ final class FormChromeCssTest extends TestCase
         $this->assertStringContainsString("checkRow: 'vforms-check-row", $js);
         $this->assertStringContainsString("verifyRow: 'vforms-form-verify", $js);
         $this->assertStringContainsString('setFieldVisibility', $js);
-        $this->assertStringContainsString("vforms-form-field--hidden", $js);
+        $this->assertStringContainsString('vforms-form-field--hidden', $js);
         $this->assertStringContainsString('resolveVisibilityActual', $js);
         $this->assertStringContainsString('visibilityRulesList', $js);
         $this->assertStringContainsString('results.length === 0 ? false', $js);
@@ -175,6 +199,12 @@ final class FormChromeCssTest extends TestCase
         $this->assertStringContainsString('stepDisplayLabel', $js);
         $this->assertStringContainsString('text-inherit leading-relaxed', $js);
         $this->assertStringContainsString('border-solid border-vp-divider', $js);
+        $this->assertStringContainsString("calculated: 'vforms-calculated vforms-form-control", $js);
+        $this->assertStringContainsString("repeaterRow: 'vforms-repeater__row", $js);
+        $this->assertStringContainsString('bg-vp-bg-elv p-3 flex flex-col gap-3', $js);
+        $this->assertStringNotContainsString("repeaterRow: 'vforms-repeater__row rounded-lg border border-solid border-vp-divider bg-vp-bg-alt", $js);
+        $this->assertStringContainsString('repeaterRemove:', $js);
+        $this->assertStringNotContainsString('border-dashed border-vp-divider bg-vp-gray-soft', $js);
         $this->assertStringContainsString('e.preventDefault()', $js);
         $this->assertStringContainsString('data-vforms-nestable', $js);
         $this->assertStringContainsString('rebootMountsIn', $js);
@@ -189,7 +219,7 @@ final class FormChromeCssTest extends TestCase
 
         $this->assertStringContainsString('bool $nestable = false', $src);
         $this->assertStringContainsString('data-vforms-nestable="1"', $src);
-        $this->assertStringContainsString("role=\"form\"", $src);
+        $this->assertStringContainsString('role="form"', $src);
         $this->assertStringContainsString(
             "\$submitType = \$nestable ? 'button' : 'submit'",
             $src,

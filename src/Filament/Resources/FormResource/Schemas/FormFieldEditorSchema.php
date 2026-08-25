@@ -84,7 +84,7 @@ final class FormFieldEditorSchema
     {
         return ! in_array((string) $type, [
             'checkbox', 'hidden', 'heading', 'html', 'comparison_list',
-            'file', 'signature', 'radio',
+            'file', 'signature', 'radio', 'calculated', 'repeater',
         ], true);
     }
 
@@ -125,6 +125,75 @@ final class FormFieldEditorSchema
         $type = (string) ($get('type') ?? '');
 
         return in_array($type, ['select', 'radio', 'tags'], true) && ! self::usesDataSourceUi($get);
+    }
+
+    private static function dataSourceMatchVisible(callable $get): bool
+    {
+        return self::usesDataSourceUi($get)
+            && filled($get('data_source'))
+            && in_array((string) $get('data_source_mode'), ['lookup', 'search'], true);
+    }
+
+    /**
+     * Other form fields that can receive a fill (exclude current verify/select field).
+     *
+     * @return array<string, string>
+     */
+    private static function fillMapTargetOptions(Get $get): array
+    {
+        $exclude = trim((string) ($get('../../name') ?? $get('../name') ?? $get('name') ?? ''));
+        $out = [];
+        foreach (FormResource::schemaFieldsFromGet($get) as $field) {
+            if (! is_array($field)) {
+                continue;
+            }
+            $name = trim((string) ($field['name'] ?? ''));
+            if ($name === '' || ($exclude !== '' && $name === $exclude)) {
+                continue;
+            }
+            $label = trim((string) ($field['label'] ?? ''));
+            $out[$name] = $label !== '' ? "{$label} ({$name})" : $name;
+        }
+
+        $current = $get('key');
+        if (is_string($current) && $current !== '' && ! array_key_exists($current, $out)) {
+            $out[$current] = $current;
+        }
+
+        return $out;
+    }
+
+    /**
+     * Meta keys from the field's data source (+ keep a custom current value).
+     *
+     * @return array<string, string>
+     */
+    private static function fillMapMetaOptions(Get $get): array
+    {
+        $source = trim((string) (
+            $get('../../data_source')
+            ?? $get('../data_source')
+            ?? $get('data_source')
+            ?? ''
+        ));
+        $keys = $source !== ''
+            ? app(DataSourceManager::class)->suggestMetaKeysForSource($source)
+            : [];
+
+        $out = [];
+        foreach ($keys as $key) {
+            $key = trim((string) $key);
+            if ($key !== '') {
+                $out[$key] = $key;
+            }
+        }
+
+        $current = $get('value');
+        if (is_string($current) && $current !== '' && ! array_key_exists($current, $out)) {
+            $out[$current] = $current;
+        }
+
+        return $out;
     }
 
     /**
@@ -389,6 +458,7 @@ final class FormFieldEditorSchema
                                 $set('fill_map', []);
                             }
 
+                            FormResource::refreshBuilderPreview($component);
                             $component->getContainer()->getParentComponent()?->partiallyRender();
                         })
                         ->visible(fn (callable $get): bool => $get('type') !== 'verify'
@@ -396,57 +466,65 @@ final class FormFieldEditorSchema
                             && app(FieldTypeRegistry::class)->supportsDataSource((string) $get('type')))
                         ->columnSpanFull(),
                     Group::make([
-                        Select::make('data_source')
-                            ->label(FormsLang::get('fields.data_source', 'Source'))
-                            ->options(fn (): array => FormDataSource::query()->orderBy('name')->pluck('name', 'slug')->all())
-                            ->searchable()
-                            ->nullable()
-                            ->native(false)
-                            ->live()
-                            ->inlineLabel(false)
-                            ->afterStateUpdated(function (?string $state, callable $set): void {
-                                if (blank($state)) {
-                                    $set('data_source_lookup_key', null);
-                                }
-                            })
-                            ->visible(fn (callable $get): bool => self::usesDataSourceUi($get))
-                            ->dehydratedWhenHidden()
-                            ->columnSpanFull(),
-                        Select::make('data_source_mode')
-                            ->label(FormsLang::get('fields.data_source_mode', 'Mode'))
-                            ->options(fn (callable $get): array => app(FieldTypeRegistry::class)->dataSourceModes((string) $get('type')))
-                            ->nullable()
-                            ->native(false)
-                            ->live()
-                            ->inlineLabel(false)
-                            ->visible(fn (callable $get): bool => self::usesDataSourceUi($get))
-                            ->dehydratedWhenHidden()
-                            ->columnSpanFull(),
-                        Select::make('data_source_lookup_key')
-                            ->label(FormsLang::get('fields.data_source_lookup_key', 'Match on'))
-                            ->helperText(FormsLang::get(
-                                'fields.data_source_lookup_key_help',
-                                'Exact lookup / search target. Value = primary key of the source. Or pick a meta key (e.g. email, professione).',
-                            ))
-                            ->options(function (callable $get): array {
-                                $source = trim((string) $get('data_source'));
-                                $meta = $source !== ''
-                                    ? app(DataSourceManager::class)->suggestMetaKeysForSource($source)
-                                    : [];
+                        Grid::make(12)->schema([
+                            Select::make('data_source')
+                                ->label(FormsLang::get('fields.data_source', 'Source'))
+                                ->options(fn (): array => FormDataSource::query()->orderBy('name')->pluck('name', 'slug')->all())
+                                ->searchable()
+                                ->nullable()
+                                ->native(false)
+                                ->live()
+                                ->inlineLabel(false)
+                                ->afterStateUpdated(function (?string $state, callable $set): void {
+                                    if (blank($state)) {
+                                        $set('data_source_lookup_key', null);
+                                    }
+                                })
+                                ->visible(fn (callable $get): bool => self::usesDataSourceUi($get))
+                                ->dehydratedWhenHidden()
+                                ->columnSpan(fn (callable $get): int => self::dataSourceMatchVisible($get) ? 4 : 6),
+                            Select::make('data_source_mode')
+                                ->label(FormsLang::get('fields.data_source_mode', 'Mode'))
+                                ->options(fn (callable $get): array => app(FieldTypeRegistry::class)->dataSourceModes((string) $get('type')))
+                                ->nullable()
+                                ->native(false)
+                                ->live()
+                                ->inlineLabel(false)
+                                ->visible(fn (callable $get): bool => self::usesDataSourceUi($get))
+                                ->dehydratedWhenHidden()
+                                ->columnSpan(fn (callable $get): int => self::dataSourceMatchVisible($get) ? 4 : 6),
+                            Select::make('data_source_lookup_key')
+                                ->label(FormsLang::get('fields.data_source_lookup_key', 'Match on'))
+                                ->options(function (callable $get): array {
+                                    $source = trim((string) $get('data_source'));
+                                    $meta = $source !== ''
+                                        ? app(DataSourceManager::class)->suggestMetaKeysForSource($source)
+                                        : [];
 
-                                return LookupMatch::selectOptions(
-                                    $meta,
-                                    FormsLang::get('fields.data_source_lookup_key_value', 'Value (primary)'),
-                                );
-                            })
-                            ->default(LookupMatch::VALUE)
-                            ->native(false)
-                            ->nullable()
-                            ->inlineLabel(false)
-                            ->visible(fn (callable $get): bool => self::usesDataSourceUi($get)
-                                && filled($get('data_source'))
-                                && in_array((string) $get('data_source_mode'), ['lookup', 'search'], true))
-                            ->dehydratedWhenHidden()
+                                    return LookupMatch::selectOptions(
+                                        $meta,
+                                        FormsLang::get('fields.data_source_lookup_key_value', 'Value (primary)'),
+                                    );
+                                })
+                                ->default(LookupMatch::VALUE)
+                                ->native(false)
+                                ->nullable()
+                                ->inlineLabel(false)
+                                ->visible(fn (callable $get): bool => self::dataSourceMatchVisible($get))
+                                ->dehydratedWhenHidden()
+                                ->columnSpan(4),
+                        ])->columnSpanFull(),
+                        Placeholder::make('data_source_lookup_key_hint')
+                            ->hiddenLabel()
+                            ->content(new HtmlString(
+                                '<p class="text-xs text-gray-500 dark:text-gray-400 -mt-1">'
+                                .e(FormsLang::get(
+                                    'fields.data_source_lookup_key_help',
+                                    'Exact lookup / search target. Value = primary key of the source. Or pick a meta key (e.g. email, professione).',
+                                ))
+                                .'</p>'
+                            ))
+                            ->visible(fn (callable $get): bool => self::dataSourceMatchVisible($get))
                             ->columnSpanFull(),
                     ])
                         ->key('vformsFieldDataSource')
@@ -491,26 +569,61 @@ final class FormFieldEditorSchema
                         ->label(FormsLang::get('fields.fill_map', 'Fill other fields'))
                         ->helperText(FormsLang::get(
                             'fields.fill_map_help',
-                            'After verify/select, copy source meta into other fields. Example: student_first_name ← first_name.',
+                            'After verify/select, copy source meta into other fields. Pick from the lists — or Suggest matches.',
                         ))
                         ->key('vformsFillMap')
                         ->defaultItems(0)
+                        ->live()
+                        ->afterStateUpdated(function (Repeater $component): void {
+                            FormResource::refreshBuilderPreview($component);
+                        })
                         ->compact()
                         ->collapsible(false)
                         ->reorderable()
                         ->schema([
-                            TextInput::make('key')
+                            Select::make('key')
                                 ->label(FormsLang::get('fields.fill_map_target', 'Target field'))
-                                ->placeholder('student_first_name')
+                                ->options(fn (Get $get): array => self::fillMapTargetOptions($get))
+                                ->getOptionLabelUsing(fn ($value): ?string => filled($value) ? (string) $value : null)
+                                ->searchable()
+                                ->native(false)
                                 ->required(fn (Get $get): bool => filled($get('value')) || filled($get('key')))
-                                ->columnSpanFull(),
-                            TextInput::make('value')
+                                ->columnSpan(6),
+                            Select::make('value')
                                 ->label(FormsLang::get('fields.fill_map_meta', 'Meta key'))
-                                ->placeholder('first_name')
+                                ->options(fn (Get $get): array => self::fillMapMetaOptions($get))
+                                ->getOptionLabelUsing(fn ($value): ?string => filled($value) ? (string) $value : null)
+                                ->searchable()
+                                ->native(false)
                                 ->required(fn (Get $get): bool => filled($get('key')) || filled($get('value')))
-                                ->columnSpanFull(),
+                                ->columnSpan(6),
                         ])
-                        ->columns(1)
+                        ->columns(12)
+                        ->hintActions([
+                            Action::make('suggestFillMap')
+                                ->label(FormsLang::get('actions.suggest_fills', 'Suggest matches'))
+                                ->icon(Heroicon::OutlinedSparkles)
+                                ->color('gray')
+                                ->action(function (Repeater $component, Get $get): void {
+                                    $source = trim((string) ($get('data_source') ?? ''));
+                                    $meta = $source !== ''
+                                        ? app(DataSourceManager::class)->suggestMetaKeysForSource($source)
+                                        : [];
+                                    $exclude = trim((string) ($get('name') ?? ''));
+                                    $suggested = FillMap::suggestMappings(
+                                        FormResource::schemaFieldsFromGet($get),
+                                        $meta,
+                                        $exclude !== '' ? $exclude : null,
+                                    );
+                                    if ($suggested === []) {
+                                        return;
+                                    }
+                                    $merged = array_merge($suggested, FillMap::toAssoc($component->getState()));
+                                    $component->state(FillMap::toRepeaterItems($merged));
+                                    $component->callAfterStateUpdated(shouldBubbleToParents: true);
+                                    FormResource::refreshBuilderPreview($component);
+                                }),
+                        ])
                         ->addActionLabel(FormsLang::get('actions.add_fill', 'Add fill'))
                         ->addAction(self::nestedRepeaterAddAction(...))
                         ->deleteAction(self::nestedRepeaterDeleteAction(...))
@@ -758,6 +871,89 @@ final class FormFieldEditorSchema
                         ->label(FormsLang::get('fields.empty_text', 'Empty state text'))
                         ->visible(fn (callable $get): bool => $get('type') === 'comparison_list')
                         ->columnSpanFull(),
+                    TextInput::make('min_rows')
+                        ->label(FormsLang::get('fields.repeater_min_rows', 'Minimum rows'))
+                        ->numeric()
+                        ->minValue(0)
+                        ->maxValue(100)
+                        ->default(0)
+                        ->visible(fn (callable $get): bool => $get('type') === 'repeater')
+                        ->columnSpan(3),
+                    TextInput::make('max_rows')
+                        ->label(FormsLang::get('fields.repeater_max_rows', 'Maximum rows'))
+                        ->numeric()
+                        ->minValue(1)
+                        ->maxValue(100)
+                        ->default(20)
+                        ->visible(fn (callable $get): bool => $get('type') === 'repeater')
+                        ->columnSpan(3),
+                    TextInput::make('add_label')
+                        ->label(FormsLang::get('fields.repeater_add_label', 'Add row button label'))
+                        ->default('Add row')
+                        ->visible(fn (callable $get): bool => $get('type') === 'repeater')
+                        ->columnSpan(3),
+                    TextInput::make('item_label')
+                        ->label(FormsLang::get('fields.repeater_item_label', 'Row label prefix'))
+                        ->default('Row')
+                        ->visible(fn (callable $get): bool => $get('type') === 'repeater')
+                        ->columnSpan(3),
+                    Repeater::make('subfields')
+                        ->label(FormsLang::get('fields.repeater_subfields', 'Sub-fields per row'))
+                        ->schema([
+                            TextInput::make('name')
+                                ->label(FormsLang::get('fields.name', 'Name'))
+                                ->required()
+                                ->regex('/^[a-z][a-z0-9_]*$/')
+                                ->columnSpan(4),
+                            TextInput::make('label')
+                                ->label(FormsLang::get('fields.label', 'Label'))
+                                ->columnSpan(4),
+                            Select::make('type')
+                                ->label(FormsLang::get('fields.type', 'Type'))
+                                ->options([
+                                    'text' => 'Text',
+                                    'email' => 'Email',
+                                    'number' => 'Number',
+                                    'textarea' => 'Textarea',
+                                    'select' => 'Select',
+                                    'checkbox' => 'Checkbox',
+                                    'date' => 'Date',
+                                    'tel' => 'Phone',
+                                    'url' => 'URL',
+                                ])
+                                ->default('text')
+                                ->native(false)
+                                ->columnSpan(4),
+                            Toggle::make('required')
+                                ->label(FormsLang::get('fields.required', 'Required'))
+                                ->inline(false)
+                                ->columnSpan(3),
+                            Repeater::make('options')
+                                ->label(FormsLang::get('fields.options', 'Options'))
+                                ->schema([
+                                    TextInput::make('value')->required(),
+                                    TextInput::make('label'),
+                                ])
+                                ->columns(2)
+                                ->visible(fn (Get $get): bool => (string) $get('type') === 'select')
+                                ->columnSpanFull(),
+                        ])
+                        ->columns(12)
+                        ->visible(fn (callable $get): bool => $get('type') === 'repeater')
+                        ->columnSpanFull()
+                        ->collapsible()
+                        ->defaultItems(1),
+                    self::withTokenPicker(
+                        TextInput::make('formula')
+                            ->label(FormsLang::get('fields.calculated_formula', 'Formula'))
+                            ->helperText(FormsLang::get(
+                                'fields.calculated_formula_help',
+                                'Use {{fields.name}} tokens, sum(a,b), age(date), or arithmetic: {{fields.qty}} * {{fields.price}}',
+                            ))
+                            ->visible(fn (callable $get): bool => $get('type') === 'calculated')
+                            ->columnSpanFull(),
+                        actionName: 'insert_calculated_formula_token',
+                    ),
                 ])
                     ->columns(12)
                     ->key('vformsFieldData')

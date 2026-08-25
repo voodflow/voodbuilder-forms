@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Voodflow\Vforms\Support;
 
 use Voodflow\Vforms\Models\Form;
+use Voodflow\Vforms\Support\Captcha\CaptchaVerifier;
+use Voodflow\Vforms\Support\Prefill\FormPrefill;
+use Voodflow\Vforms\Support\Rendering\RendererHooks;
 
 /**
  * Renders a managed form as HTML from its schema.
@@ -16,12 +19,19 @@ use Voodflow\Vforms\Models\Form;
  */
 final class FormRenderer
 {
+    public function __construct(
+        private readonly RendererHooks $hooks,
+        private readonly CaptchaVerifier $captcha,
+        private readonly FormPrefill $prefill,
+    ) {}
+
     /**
      * @param  array<string, mixed>|null  $schema
      * @param  'public'|'admin'  $channel
      * @param  bool  $nestable  Use a div[role=form] so the markup can live inside another <form> (Filament Builder preview).
+     * @param  array<string, mixed>|null  $prefillValues
      */
-    public function render(Form $form, ?array $schema = null, bool $forEditor = false, string $channel = 'public', bool $nestable = false): string
+    public function render(Form $form, ?array $schema = null, bool $forEditor = false, string $channel = 'public', bool $nestable = false, ?array $prefillValues = null): string
     {
         $schema ??= $form->normalizedSchema();
         $settings = is_array($schema['settings'] ?? null) ? $schema['settings'] : FormSchemaDefaults::settings();
@@ -33,6 +43,10 @@ final class FormRenderer
         if (! array_key_exists($stepsStyle, FormComposableArchitecture::stepsStyleOptions())) {
             $stepsStyle = FormComposableArchitecture::STEPS_STYLE_PROGRESS;
         }
+
+        $prefillValues ??= (! $forEditor && $channel === 'public')
+            ? $this->prefill->resolve($form)
+            : [];
 
         $prefixKey = $channel === 'admin' ? 'runtime.admin_route_prefix' : 'runtime.route_prefix';
         $prefixDefault = $channel === 'admin' ? 'forms-admin' : 'forms';
@@ -46,6 +60,13 @@ final class FormRenderer
         $stepsStyleAttr = e($stepsStyle);
         $channelAttr = e($channel);
 
+        $formContext = $this->hooks->formContext($form, $schema, [
+            'for_editor' => $forEditor,
+            'channel' => $channel,
+            'nestable' => $nestable,
+            'prefill' => $prefillValues,
+        ]);
+
         $parts = [];
         // Editor canvas: never embed FormChromeCss in markup — Grapes/LightningCSS
         // expands `background:var(...)!important` into empty longhands stored in
@@ -57,6 +78,11 @@ final class FormRenderer
             if ($customCss !== '') {
                 $parts[] = FormChromeCss::customStyleTag($customCss);
             }
+        }
+
+        $beforeForm = $this->hooks->run(RendererHooks::BEFORE_FORM, $formContext);
+        if ($beforeForm !== '') {
+            $parts[] = $beforeForm;
         }
 
         $formNameAttr = e((string) $form->name);
@@ -72,14 +98,14 @@ final class FormRenderer
         }
 
         if (in_array($navigation, [FormComposableArchitecture::NAV_STEPS, FormComposableArchitecture::NAV_TABS], true) && $steps !== []) {
-            $parts[] = $this->renderNavigatedFields($fields, $steps, $navigation, $forEditor, $stepsStyle, $nestable);
+            $parts[] = $this->renderNavigatedFields($form, $schema, $fields, $steps, $navigation, $forEditor, $stepsStyle, $nestable, $prefillValues);
         } else {
             $parts[] = '<div class="'.FormTailwind::GRID.'" data-vforms-form-grid>';
             foreach ($fields as $field) {
                 if (! is_array($field) || empty($field['name'])) {
                     continue;
                 }
-                $parts[] = $this->renderField($field, $forEditor, $nestable);
+                $parts[] = $this->renderField($form, $schema, $field, $forEditor, $nestable, $prefillValues);
             }
             $parts[] = '</div>';
         }
@@ -89,8 +115,19 @@ final class FormRenderer
             $parts[] = '<input type="text" name="'.$hp.'" value="" tabindex="-1" autocomplete="off" aria-hidden="true" class="'.FormTailwind::HONEYPOT.'" data-vforms-honeypot />';
         }
 
+        $captchaConfig = $this->captcha->publicConfig($settings);
+        if ($captchaConfig !== null && ! $forEditor) {
+            $parts[] = '<div class="'.FormTailwind::FIELD_FULL.'" data-vforms-captcha data-vforms-captcha-driver="'.e($captchaConfig['driver']).'" data-vforms-captcha-sitekey="'.e($captchaConfig['site_key']).'"></div>';
+        }
+
         $parts[] = '<div class="'.FormTailwind::MESSAGE.'" data-vforms-form-message hidden></div>';
         $parts[] = $this->renderResultPanel();
+
+        $beforeActions = $this->hooks->run(RendererHooks::BEFORE_ACTIONS, $formContext);
+        if ($beforeActions !== '') {
+            $parts[] = $beforeActions;
+        }
+
         $parts[] = '<div class="'.FormTailwind::ACTIONS.'" data-vforms-form-actions>';
         foreach ($actions as $formAction) {
             if (! is_array($formAction) || empty($formAction['id'])) {
@@ -112,12 +149,22 @@ final class FormRenderer
         $parts[] = '<button type="'.$submitType.'" class="'.FormTailwind::BTN_PRIMARY.'" data-vforms-form-submit'.($multiPanel ? ' hidden' : '').'>'.$submitLabel.'</button>';
         $parts[] = '</div>';
 
+        $afterActions = $this->hooks->run(RendererHooks::AFTER_ACTIONS, $formContext);
+        if ($afterActions !== '') {
+            $parts[] = $afterActions;
+        }
+
         $outro = trim((string) ($settings['outro_text'] ?? ''));
         if ($outro !== '') {
             $parts[] = '<div class="'.FormTailwind::OUTRO.'" data-vforms-form-outro>'.nl2br(e($outro)).'</div>';
         }
 
         $parts[] = $nestable ? '</div>' : '</form>';
+
+        $afterForm = $this->hooks->run(RendererHooks::AFTER_FORM, $formContext);
+        if ($afterForm !== '') {
+            $parts[] = $afterForm;
+        }
 
         return implode("\n", $parts);
     }
@@ -149,9 +196,20 @@ final class FormRenderer
     /**
      * @param  list<array<string, mixed>>  $fields
      * @param  list<array<string, mixed>>  $steps
+     * @param  array<string, mixed>  $schema
+     * @param  array<string, mixed>  $prefillValues
      */
-    private function renderNavigatedFields(array $fields, array $steps, string $navigation, bool $forEditor, string $stepsStyle = FormComposableArchitecture::STEPS_STYLE_PROGRESS, bool $nestable = false): string
-    {
+    private function renderNavigatedFields(
+        Form $form,
+        array $schema,
+        array $fields,
+        array $steps,
+        string $navigation,
+        bool $forEditor,
+        string $stepsStyle = FormComposableArchitecture::STEPS_STYLE_PROGRESS,
+        bool $nestable = false,
+        array $prefillValues = [],
+    ): string {
         $isTabs = $navigation === FormComposableArchitecture::NAV_TABS;
         $html = [];
 
@@ -208,7 +266,7 @@ final class FormRenderer
                 if ((string) ($field['step'] ?? '') !== $stepId) {
                     continue;
                 }
-                $html[] = $this->renderField($field, $forEditor, $nestable);
+                $html[] = $this->renderField($form, $schema, $field, $forEditor, $nestable, $prefillValues);
             }
             $html[] = '</div>';
         }
@@ -221,7 +279,7 @@ final class FormRenderer
             $html[] = '<div class="'.FormTailwind::PANEL.' '.FormTailwind::GRID.'" data-vforms-form-panel="__default__">';
             foreach ($orphans as $field) {
                 /** @var array<string, mixed> $field */
-                $html[] = $this->renderField($field, $forEditor, $nestable);
+                $html[] = $this->renderField($form, $schema, $field, $forEditor, $nestable, $prefillValues);
             }
             $html[] = '</div>';
         }
@@ -231,9 +289,17 @@ final class FormRenderer
 
     /**
      * @param  array<string, mixed>  $field
+     * @param  array<string, mixed>  $schema
+     * @param  array<string, mixed>  $prefillValues
      */
-    private function renderField(array $field, bool $forEditor, bool $nestable = false): string
-    {
+    private function renderField(
+        Form $form,
+        array $schema,
+        array $field,
+        bool $forEditor,
+        bool $nestable = false,
+        array $prefillValues = [],
+    ): string {
         $name = (string) $field['name'];
         $safeName = e($name);
         $id = 'vforms-form-'.$safeName;
@@ -257,11 +323,26 @@ final class FormRenderer
         $fieldAttrs = is_array($field['attrs'] ?? null) ? $field['attrs'] : [];
         $attrsHtml = $this->htmlAttrs($fieldAttrs, skip: ['rows', 'class']);
 
+        $fieldContext = $this->hooks->fieldContext($form, $field, $schema, [
+            'for_editor' => $forEditor,
+            'nestable' => $nestable,
+            'prefill' => $prefillValues,
+        ]);
+        $beforeField = $this->hooks->run(RendererHooks::BEFORE_FIELD, $fieldContext);
+
+        $prefillRaw = $prefillValues[$name] ?? $field['default'] ?? null;
+        $prefillValue = is_scalar($prefillRaw) || $prefillRaw === null
+            ? (string) ($prefillRaw ?? '')
+            : '';
+        $valueAttr = $prefillValue !== '' ? ' value="'.e($prefillValue).'"' : '';
+
         if ($type === 'heading') {
-            return '<div class="'.$wrapClass.'" data-vforms-field="'.$safeName.'" data-vforms-field-type="heading">'
+            $html = '<div class="'.$wrapClass.'" data-vforms-field="'.$safeName.'" data-vforms-field-type="heading">'
                 .'<h3 class="'.FormTailwind::HEADING.'">'.$label.'</h3>'
                 .($help !== '' ? '<p class="'.FormTailwind::HELP.'">'.e($help).'</p>' : '')
                 .'</div>';
+
+            return $beforeField.$html.$this->hooks->run(RendererHooks::AFTER_FIELD, $fieldContext);
         }
 
         if ($type === 'html') {
@@ -273,8 +354,10 @@ final class FormRenderer
                 )).'</p>';
             }
 
-            return '<div class="'.$wrapClass.'" data-vforms-field="'.$safeName.'" data-vforms-field-type="html">'
+            $html = '<div class="'.$wrapClass.'" data-vforms-field="'.$safeName.'" data-vforms-field-type="html">'
                 .'<div class="'.FormTailwind::HTML_BLOCK.'">'.$content.'</div></div>';
+
+            return $beforeField.$html.$this->hooks->run(RendererHooks::AFTER_FIELD, $fieldContext);
         }
 
         if ($type === 'comparison_list') {
@@ -315,7 +398,7 @@ final class FormRenderer
             );
             $config = str_replace("'", '&#39;', $config);
 
-            return '<div class="'.$wrapClass.'" data-vforms-field="'.$safeName.'" data-vforms-field-type="comparison_list" data-vforms-field-step="'.e((string) ($field['step'] ?? '')).'">'
+            $html = '<div class="'.$wrapClass.'" data-vforms-field="'.$safeName.'" data-vforms-field-type="comparison_list" data-vforms-field-step="'.e((string) ($field['step'] ?? '')).'">'
                 .'<label class="'.FormTailwind::LABEL.'">'.$label.'</label>'
                 .'<div class="'.FormTailwind::COMPARISON_LIST.'" data-vforms-comparison-list="'.$safeName.'" data-vforms-comparison-config=\''.$config.'\'>'
                 .'<p class="'.FormTailwind::COMPARISON_EMPTY.'">'.$empty.'</p>'
@@ -329,22 +412,36 @@ final class FormRenderer
                 .'</div>'
                 .($help !== '' ? '<p class="'.FormTailwind::HELP.'">'.e($help).'</p>' : '')
                 .'</div>';
+
+            return $beforeField.$html.$this->hooks->run(RendererHooks::AFTER_FIELD, $fieldContext);
+        }
+
+        if ($type === 'repeater') {
+            $html = $this->renderRepeater($safeName, $field, $label, $help, $wrapClass, $requiredMark);
+
+            return $beforeField.$html.$this->hooks->run(RendererHooks::AFTER_FIELD, $fieldContext);
+        }
+
+        if ($type === 'calculated') {
+            $html = $this->renderCalculated($safeName, $field, $label, $help, $wrapClass, $requiredMark);
+
+            return $beforeField.$html.$this->hooks->run(RendererHooks::AFTER_FIELD, $fieldContext);
         }
 
         $control = match ($type) {
-            'textarea' => '<textarea id="'.$id.'" name="'.$safeName.'" rows="'.e((string) (($fieldAttrs['rows'] ?? null) ?: ($isInfoUi ? '1' : '4'))).'" class="'.$controlClass.'" placeholder="'.$placeholder.'"'.$requiredAttr.$attrsHtml.'></textarea>',
-            'select' => $this->renderSelect($id, $safeName, $field, $requiredAttr),
+            'textarea' => '<textarea id="'.$id.'" name="'.$safeName.'" rows="'.e((string) (($fieldAttrs['rows'] ?? null) ?: ($isInfoUi ? '1' : '4'))).'" class="'.$controlClass.'" placeholder="'.$placeholder.'"'.$requiredAttr.$attrsHtml.'>'.e($prefillValue).'</textarea>',
+            'select' => $this->renderSelect($id, $safeName, $field, $requiredAttr, $prefillValue),
             'tags' => $this->renderTags($id, $safeName, $field, $requiredAttr),
-            'search' => $this->renderTypeahead($id, $safeName, $field, $placeholder, $requiredAttr),
-            'radio' => $this->renderRadio($safeName, $field, $requiredAttr),
-            'checkbox' => $this->renderCheckbox($id, $safeName, $label, $help, $requiredAttr, $requiredMark),
-            'verify' => $this->renderVerify($id, $safeName, $field, $placeholder, $requiredAttr),
+            'search' => $this->renderTypeahead($id, $safeName, $field, $placeholder, $requiredAttr, $prefillValue),
+            'radio' => $this->renderRadio($safeName, $field, $requiredAttr, $prefillValue),
+            'checkbox' => $this->renderCheckbox($id, $safeName, $label, $help, $requiredAttr, $requiredMark, $prefillValue === '1' || $prefillValue === 'true' || $prefillRaw === true || $prefillRaw === 1),
+            'verify' => $this->renderVerify($id, $safeName, $field, $placeholder, $requiredAttr, $prefillValue),
             'file' => '<input id="'.$id.'" type="file" name="'.$safeName.'" class="'.$controlClass.'"'.$requiredAttr.$attrsHtml.' />',
             'signature' => '<div class="'.FormTailwind::SIGNATURE.'" data-vforms-signature="'.$safeName.'"><canvas class="'.FormTailwind::SIGNATURE_CANVAS.'" width="400" height="140"></canvas>'
                 .'<input type="hidden" name="'.$safeName.'" value="" />'
                 .'<button type="button" class="'.FormTailwind::BTN_GHOST.'" data-vforms-signature-clear>Clear</button></div>',
-            'hidden' => '<input id="'.$id.'" type="hidden" name="'.$safeName.'" value="'.e((string) ($field['default'] ?? '')).'" />',
-            default => '<input id="'.$id.'" type="'.e($this->inputType($type)).'" name="'.$safeName.'" class="'.$controlClass.'" placeholder="'.$placeholder.'"'.$requiredAttr.$attrsHtml.' />',
+            'hidden' => '<input id="'.$id.'" type="hidden" name="'.$safeName.'" value="'.e($prefillValue !== '' ? $prefillValue : (string) ($field['default'] ?? '')).'" />',
+            default => '<input id="'.$id.'" type="'.e($this->inputType($type)).'" name="'.$safeName.'" class="'.$controlClass.'" placeholder="'.$placeholder.'"'.$requiredAttr.$attrsHtml.$valueAttr.' />',
         };
 
         $labelHtml = in_array($type, ['checkbox', 'hidden'], true)
@@ -405,14 +502,16 @@ final class FormRenderer
                 .' data-vforms-display-template-b64="'.e(base64_encode($displayTemplate)).'"';
         }
 
-        return '<div class="'.$wrapClass.'" data-vforms-field="'.$safeName.'" data-vforms-field-type="'.e($type).'" data-vforms-field-step="'.e((string) ($field['step'] ?? '')).'" data-vforms-data-source="'.e((string) ($field['data_source'] ?? '')).'" data-vforms-data-source-mode="'.e((string) ($field['data_source_mode'] ?? '')).'"'.($isInfoUi ? ' data-vforms-ui="info"' : '').' data-vforms-visibility-mode="'.$visMode.'" data-vforms-visibility=\''.$visJson.'\''.$fillMapAttr.$displayTemplateAttr.'>'
+        return $beforeField
+            .'<div class="'.$wrapClass.'" data-vforms-field="'.$safeName.'" data-vforms-field-type="'.e($type).'" data-vforms-field-step="'.e((string) ($field['step'] ?? '')).'" data-vforms-data-source="'.e((string) ($field['data_source'] ?? '')).'" data-vforms-data-source-mode="'.e((string) ($field['data_source_mode'] ?? '')).'"'.($isInfoUi ? ' data-vforms-ui="info"' : '').' data-vforms-visibility-mode="'.$visMode.'" data-vforms-visibility=\''.$visJson.'\''.$fillMapAttr.$displayTemplateAttr.'>'
             .$labelHtml
             .$control
             .$statusHtml
             .$errorHtml
             .$helpHtml
             .$editorHint
-            .'</div>';
+            .'</div>'
+            .$this->hooks->run(RendererHooks::AFTER_FIELD, $fieldContext);
     }
 
     /**
@@ -427,12 +526,14 @@ final class FormRenderer
         string $help,
         string $requiredAttr,
         string $requiredMark,
+        bool $checked = false,
     ): string {
         $describedBy = $help !== '' ? ' aria-describedby="'.$id.'-description"' : '';
+        $checkedAttr = $checked ? ' checked' : '';
 
         $html = '<div class="'.FormTailwind::CHECK_ROW.'">'
             .'<div class="'.FormTailwind::CHECK_CONTROL.'">'
-            .'<input id="'.$id.'" type="checkbox" name="'.$name.'" value="1" class="'.FormTailwind::CHECKBOX_INPUT.'"'.$requiredAttr.$describedBy.' />'
+            .'<input id="'.$id.'" type="checkbox" name="'.$name.'" value="1" class="'.FormTailwind::CHECKBOX_INPUT.'"'.$requiredAttr.$describedBy.$checkedAttr.' />'
             .'</div>'
             .'<div class="'.FormTailwind::CHECK_COPY.'">'
             .'<label for="'.$id.'" class="'.FormTailwind::CHECK_LABEL.'">'.$label.$requiredMark.'</label>';
@@ -449,13 +550,14 @@ final class FormRenderer
     /**
      * @param  array<string, mixed>  $field
      */
-    private function renderVerify(string $id, string $name, array $field, string $placeholder, string $requiredAttr): string
+    private function renderVerify(string $id, string $name, array $field, string $placeholder, string $requiredAttr, string $prefillValue = ''): string
     {
         $btn = e((string) ($field['verify_label'] ?? 'Check'));
         $runChecks = ($field['verify_run_checks'] ?? true) ? '1' : '0';
+        $valueAttr = $prefillValue !== '' ? ' value="'.e($prefillValue).'"' : '';
 
         return '<div class="'.FormTailwind::VERIFY_ROW.'">'
-            .'<input id="'.$id.'" type="text" name="'.$name.'" class="'.FormTailwind::CONTROL.' min-w-0 flex-1" placeholder="'.$placeholder.'"'.$requiredAttr.' autocomplete="off" />'
+            .'<input id="'.$id.'" type="text" name="'.$name.'" class="'.FormTailwind::CONTROL.' min-w-0 flex-1" placeholder="'.$placeholder.'"'.$requiredAttr.$valueAttr.' autocomplete="off" />'
             .'<button type="button" class="'.FormTailwind::BTN_GHOST.' shrink-0 whitespace-nowrap" data-vforms-verify-field="'.$name.'" data-vforms-verify-run-checks="'.$runChecks.'">'.$btn.'</button>'
             .'</div>';
     }
@@ -463,7 +565,7 @@ final class FormRenderer
     /**
      * @param  array<string, mixed>  $field
      */
-    private function renderRadio(string $name, array $field, string $requiredAttr): string
+    private function renderRadio(string $name, array $field, string $requiredAttr, string $prefillValue = ''): string
     {
         $options = is_array($field['options'] ?? null) ? $field['options'] : [];
         $html = '<div class="'.FormTailwind::RADIOS.'" role="radiogroup">';
@@ -474,9 +576,10 @@ final class FormRenderer
             $value = e((string) ($option['value'] ?? ''));
             $label = e((string) ($option['label'] ?? $option['value'] ?? ''));
             $oid = 'vforms-form-'.$name.'-'.$i;
+            $checked = $prefillValue !== '' && $prefillValue === (string) ($option['value'] ?? '') ? ' checked' : '';
             $html .= '<label class="'.FormTailwind::CHECK_ROW.'" for="'.$oid.'">'
                 .'<div class="'.FormTailwind::CHECK_CONTROL.'">'
-                .'<input id="'.$oid.'" type="radio" name="'.$name.'" value="'.$value.'" class="'.FormTailwind::RADIO_INPUT.'"'.$requiredAttr.' />'
+                .'<input id="'.$oid.'" type="radio" name="'.$name.'" value="'.$value.'" class="'.FormTailwind::RADIO_INPUT.'"'.$requiredAttr.$checked.' />'
                 .'</div>'
                 .'<div class="'.FormTailwind::CHECK_COPY.'">'
                 .'<span class="'.FormTailwind::CHECK_LABEL.'">'.$label.'</span>'
@@ -490,14 +593,15 @@ final class FormRenderer
     /**
      * @param  array<string, mixed>  $field
      */
-    private function renderTypeahead(string $id, string $name, array $field, string $placeholder, string $requiredAttr): string
+    private function renderTypeahead(string $id, string $name, array $field, string $placeholder, string $requiredAttr, string $prefillValue = ''): string
     {
         $listId = $id.'-list';
+        $valueAttr = $prefillValue !== '' ? ' value="'.e($prefillValue).'"' : '';
 
         return '<div class="'.FormTailwind::TYPEAHEAD.'" data-vforms-typeahead="'.$name.'">'
             .'<input id="'.$id.'" type="search" class="'.FormTailwind::CONTROL.'" placeholder="'.$placeholder.'"'.$requiredAttr
             .' autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="'.$listId.'" data-vforms-typeahead-query />'
-            .'<input type="hidden" name="'.$name.'" value="" data-vforms-typeahead-value />'
+            .'<input type="hidden" name="'.$name.'"'.$valueAttr.' data-vforms-typeahead-value />'
             .'<ul id="'.$listId.'" class="'.FormTailwind::TYPEAHEAD_LIST.'" role="listbox" hidden></ul>'
             .'</div>';
     }
@@ -535,7 +639,7 @@ final class FormRenderer
     /**
      * @param  array<string, mixed>  $field
      */
-    private function renderSelect(string $id, string $name, array $field, string $requiredAttr): string
+    private function renderSelect(string $id, string $name, array $field, string $requiredAttr, string $prefillValue = ''): string
     {
         $options = is_array($field['options'] ?? null) ? $field['options'] : [];
         $html = '<select id="'.$id.'" name="'.$name.'" class="'.FormTailwind::CONTROL.'"'.$requiredAttr.'>';
@@ -547,7 +651,8 @@ final class FormRenderer
             }
             $value = e((string) ($option['value'] ?? ''));
             $label = e((string) ($option['label'] ?? $option['value'] ?? ''));
-            $html .= '<option value="'.$value.'">'.$label.'</option>';
+            $selected = $prefillValue !== '' && $prefillValue === (string) ($option['value'] ?? '') ? ' selected' : '';
+            $html .= '<option value="'.$value.'"'.$selected.'>'.$label.'</option>';
         }
 
         $html .= '</select>';
@@ -589,5 +694,67 @@ final class FormRenderer
         }
 
         return $html;
+    }
+
+    /**
+     * @param  array<string, mixed>  $field
+     */
+    private function renderRepeater(
+        string $safeName,
+        array $field,
+        string $label,
+        string $help,
+        string $wrapClass,
+        string $requiredMark,
+    ): string {
+        $subfields = RepeaterFieldSupport::subfields($field);
+        $config = htmlspecialchars(
+            json_encode([
+                'subfields' => $subfields,
+                'min_rows' => RepeaterFieldSupport::minRows($field),
+                'max_rows' => RepeaterFieldSupport::maxRows($field),
+                'add_label' => (string) ($field['add_label'] ?? 'Add row'),
+                'item_label' => (string) ($field['item_label'] ?? 'Row'),
+            ], JSON_UNESCAPED_UNICODE) ?: '{}',
+            ENT_NOQUOTES | ENT_SUBSTITUTE | ENT_HTML5,
+            'UTF-8',
+        );
+        $config = str_replace("'", '&#39;', $config);
+
+        $html = '<div class="'.$wrapClass.'" data-vforms-field="'.$safeName.'" data-vforms-field-type="repeater" data-vforms-field-step="'.e((string) ($field['step'] ?? '')).'">'
+            .'<label class="'.FormTailwind::LABEL.'">'.$label.$requiredMark.'</label>'
+            .'<div class="'.FormTailwind::REPEATER.'" data-vforms-repeater="'.$safeName.'" data-vforms-repeater-config=\''.$config.'\'>'
+            .'<div class="'.FormTailwind::REPEATER_ROWS.'" data-vforms-repeater-rows></div>'
+            .'<button type="button" class="'.FormTailwind::BTN_GHOST.' '.FormTailwind::REPEATER_ADD.'" data-vforms-repeater-add>'
+            .e((string) ($field['add_label'] ?? 'Add row'))
+            .'</button>'
+            .'</div>'
+            .($help !== '' ? '<p class="'.FormTailwind::HELP.'">'.e($help).'</p>' : '')
+            .'</div>';
+
+        return $html;
+    }
+
+    /**
+     * @param  array<string, mixed>  $field
+     */
+    private function renderCalculated(
+        string $safeName,
+        array $field,
+        string $label,
+        string $help,
+        string $wrapClass,
+        string $requiredMark,
+    ): string {
+        $formula = e((string) ($field['formula'] ?? ''));
+
+        return '<div class="'.$wrapClass.'" data-vforms-field="'.$safeName.'" data-vforms-field-type="calculated" data-vforms-field-step="'.e((string) ($field['step'] ?? '')).'">'
+            .'<label class="'.FormTailwind::LABEL.'">'.$label.$requiredMark.'</label>'
+            .'<div class="'.FormTailwind::CALCULATED.'" data-vforms-calculated="'.$safeName.'" data-vforms-calculated-formula="'.$formula.'">'
+            .'<span data-vforms-calculated-display>—</span>'
+            .'<input type="hidden" name="'.$safeName.'" value="" data-vforms-calculated-value />'
+            .'</div>'
+            .($help !== '' ? '<p class="'.FormTailwind::HELP.'">'.e($help).'</p>' : '')
+            .'</div>';
     }
 }

@@ -10,6 +10,7 @@
         'schemaFields' => $schemaFields ?? [],
         'stepOptions' => $stepOptions ?? [],
         'workflowOptions' => $workflowOptions ?? [],
+        'customActionOptions' => $customActionOptions ?? [],
         'voodflowEnabled' => (bool) ($voodflowEnabled ?? false),
         'i18n' => $i18n ?? [],
         'statePath' => $statePath ?? 'data.schema.rules',
@@ -42,7 +43,7 @@
         </div>
         <div class="flex flex-wrap items-center gap-2">
             <button type="button" class="vrs-btn-ghost" x-show="rule" @click="duplicateRule()" x-text="i18n.duplicate_rule"></button>
-            <button type="button" class="vrs-btn-ghost text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-400/10" x-show="rule" @click="removeSelectedRule()" x-text="i18n.delete_rule"></button>
+            <button type="button" class="vrs-btn-ghost text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-400/10" x-show="rule" @click="requestDeleteRule()" x-text="i18n.delete_rule"></button>
             <button type="button" class="vrs-btn-primary" @click="addRule()">
                 <span aria-hidden="true">+</span>
                 <span x-text="i18n.add_rule"></span>
@@ -51,6 +52,28 @@
     </div>
 
     <p class="mb-4 text-sm text-gray-500 dark:text-gray-400" x-show="!rules.length" x-text="i18n.no_rules"></p>
+
+    {{-- Delete confirmation --}}
+    <div
+        x-show="deleteConfirmOpen"
+        x-cloak
+        class="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/50 p-4"
+        @keydown.escape.window="cancelDeleteRule()"
+    >
+        <div
+            role="dialog"
+            aria-modal="true"
+            class="w-full max-w-md rounded-xl border border-gray-200 bg-white p-5 shadow-xl dark:border-white/10 dark:bg-gray-900"
+            @click.outside="cancelDeleteRule()"
+        >
+            <h3 class="text-base font-semibold text-gray-950 dark:text-white" x-text="i18n.delete_rule_heading"></h3>
+            <p class="mt-2 text-sm text-gray-600 dark:text-gray-300" x-text="i18n.delete_rule_confirm"></p>
+            <div class="mt-5 flex flex-wrap justify-end gap-2">
+                <button type="button" class="vrs-btn-ghost" @click="cancelDeleteRule()" x-text="i18n.delete_rule_cancel"></button>
+                <button type="button" class="vrs-btn-danger" @click="confirmDeleteRule()" x-text="i18n.delete_rule"></button>
+            </div>
+        </div>
+    </div>
 
     <template x-if="rule">
         <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-white/10 dark:bg-gray-900">
@@ -468,6 +491,15 @@ select.vrs-select {
 .dark .vrs-btn-ghost { color: rgb(209 213 219); }
 .vrs-btn-ghost:hover { background: rgb(243 244 246); }
 .dark .vrs-btn-ghost:hover { background: rgb(255 255 255 / 0.06); }
+.vrs-btn-danger {
+    border-radius: 0.5rem;
+    background: rgb(225 29 72);
+    padding: 0.45rem 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #fff;
+}
+.vrs-btn-danger:hover { filter: brightness(1.05); }
 [x-cloak] { display: none !important; }
 </style>
 
@@ -605,6 +637,8 @@ window.vformsRulesStudio = window.vformsRulesStudio || function (cfg) {
           severity = 'pass'
         }
         workflowId = String(a.workflow_id || '')
+      } else if ((cfg.customActionOptions || []).some(function (o) { return o.value === a.type })) {
+        if (severity === 'block') severity = 'pass'
       } else if (a.type === 'block') {
         severity = 'block'
       }
@@ -636,11 +670,13 @@ window.vformsRulesStudio = window.vformsRulesStudio || function (cfg) {
     return rule
   }
 
-  const rules = (Array.isArray(cfg.rules) ? cfg.rules : []).map((r) => ensureActions(structuredClone(r)))
+  const cloneRule = (rule) => JSON.parse(JSON.stringify(rule ?? {}))
+  const rules = (Array.isArray(cfg.rules) ? cfg.rules : []).map((r) => ensureActions(cloneRule(r)))
 
   return {
     rules,
     openId: rules[0]?.id ?? null,
+    deleteConfirmOpen: false,
     fieldOptions: cfg.fieldOptions || [],
     operatorOptions: cfg.operatorOptions || [],
     operatorGroups: cfg.operatorGroups || [],
@@ -700,18 +736,30 @@ window.vformsRulesStudio = window.vformsRulesStudio || function (cfg) {
     },
     queuePersist() {
       clearTimeout(this._persistTimer)
-      this._persistTimer = setTimeout(() => this.persist(), 120)
+      this._persistTimer = setTimeout(() => this.persistNow(), 120)
+    },
+    rulesPayload() {
+      return JSON.parse(JSON.stringify(this.rules)).map((r) => {
+        if (r.step === '') r.step = null
+        return r
+      })
+    },
+    persistNow() {
+      try {
+        const wire = window.Livewire?.find(this.livewireId)
+        if (!wire) return
+        const payload = this.rulesPayload()
+        if (typeof wire.$set === 'function') {
+          wire.$set(this.statePath, payload, false)
+        } else if (typeof wire.set === 'function') {
+          wire.set(this.statePath, payload)
+        }
+      } catch (e) {
+        console.warn('[vforms rules-studio] persist failed', e)
+      }
     },
     persist() {
-      try {
-        const component = window.Livewire?.find(this.livewireId)
-        if (!component?.set) return
-        const payload = JSON.parse(JSON.stringify(this.rules)).map((r) => {
-          if (r.step === '') r.step = null
-          return r
-        })
-        component.set(this.statePath, payload)
-      } catch (e) {}
+      this.persistNow()
     },
     needsRight(op) { return !noRight.has(String(op || '')) },
     valueLabel(op) {
@@ -765,12 +813,13 @@ window.vformsRulesStudio = window.vformsRulesStudio || function (cfg) {
       this.rules.push(rule)
       this.openId = id
       this.ensurePreviewValues(rule)
+      this.persistNow()
     },
     duplicateRule() {
       const src = this.rule
       if (!src) return
       const id = 'rule_' + Math.random().toString(16).slice(2, 10)
-      const copy = ensureActions(structuredClone(src))
+      const copy = ensureActions(cloneRule(src))
       copy.id = id
       copy.name = (src.name || src.id) + ' (copy)'
       copy.step = copy.step ?? ''
@@ -778,6 +827,18 @@ window.vformsRulesStudio = window.vformsRulesStudio || function (cfg) {
       this.openId = id
       this.ensurePreviewValues(copy)
       this.runPreview(copy)
+      this.persistNow()
+    },
+    requestDeleteRule() {
+      if (!this.rule) return
+      this.deleteConfirmOpen = true
+    },
+    cancelDeleteRule() {
+      this.deleteConfirmOpen = false
+    },
+    confirmDeleteRule() {
+      this.deleteConfirmOpen = false
+      this.removeSelectedRule()
     },
     removeSelectedRule() {
       const idx = this.rules.findIndex((r) => r.id === this.openId)
@@ -789,6 +850,7 @@ window.vformsRulesStudio = window.vformsRulesStudio || function (cfg) {
         this.ensurePreviewValues(next)
         this.runPreview(next)
       }
+      this.persistNow()
     },
     removeRule(index) {
       const id = this.rules[index]?.id
@@ -803,11 +865,16 @@ window.vformsRulesStudio = window.vformsRulesStudio || function (cfg) {
       if (this.voodflowEnabled) {
         opts.push({ value: 'trigger_workflow', label: i18n.trigger_workflow || 'Trigger workflow' })
       }
+      ;(cfg.customActionOptions || []).forEach(function (opt) {
+        if (opt && opt.value) opts.push({ value: opt.value, label: opt.label || opt.value })
+      })
       return opts
     },
     actionSummary(action) {
       if (!action) return i18n.block || 'block'
       if (action.type === 'warn') return i18n.warn || 'warn'
+      const custom = (cfg.customActionOptions || []).find(function (o) { return o.value === action.type })
+      if (custom) return custom.label || action.type
       if (action.type === 'trigger_workflow') {
         const wf = this.workflowOptions.find((o) => String(o.value) === String(action.workflow_id || ''))
         const name = wf?.label || action.workflow_id || '…'

@@ -35,17 +35,19 @@ final class FormTypeValidationDefaultsTest extends TestCase
         $this->assertLessThan($overview, $general);
     }
 
-    public function test_checks_trigger_fields_follow_when_and_hide_unless_on_change(): void
+    public function test_rules_studio_replaces_legacy_checks_editor_fields(): void
     {
-        $src = (string) file_get_contents(
+        $schemaSrc = (string) file_get_contents(
             dirname(__DIR__, 2).'/src/Filament/Resources/FormResource/Schemas/FormChecksEditorSchema.php',
         );
-        $when = strpos($src, "Select::make('when')");
-        $trigger = strpos($src, "Select::make('trigger_fields')");
-        $this->assertNotFalse($when);
-        $this->assertNotFalse($trigger);
-        $this->assertLessThan($trigger, $when);
-        $this->assertStringContainsString('CheckTrigger::OnChange->value', $src);
-        $this->assertStringContainsString('dehydratedWhenHidden()', $src);
+        $studioSrc = (string) file_get_contents(
+            dirname(__DIR__, 2).'/resources/views/filament/rules-studio.blade.php',
+        );
+
+        $this->assertStringContainsString("Hidden::make('schema.rules')", $schemaSrc);
+        $this->assertStringContainsString('rules-studio', $schemaSrc);
+        $this->assertStringNotContainsString("Select::make('when')", $schemaSrc);
+        $this->assertStringContainsString('evaluate_on', $studioSrc);
+        $this->assertStringContainsString('on_change', $studioSrc);
     }
 }

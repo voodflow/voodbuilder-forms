@@ -58,9 +58,16 @@ Configure: data source + mode `lookup`, button label, “run checks after verify
 
 ## Field types
 
-text, email, number, textarea, select, search, checkbox, radio, hidden, tel, url, date, datetime, **verify**, file, signature, heading, html.
+text, email, number, textarea, select, tags, search, checkbox, radio, hidden, tel, url, date, datetime, **verify**, file, signature, heading, html, comparison_list, **repeater**, **calculated**.
 
 Host apps can register more via `FieldTypeRegistry::register()`.
+
+### Repeater & calculated
+
+- **`repeater`** — repeatable rows of sub-fields (`subfields`, `min_rows`, `max_rows`); payload is an array of objects.
+- **`calculated`** — read-only formula field (`formula` with `{{fields.x}}`, `sum()`, `age()`, arithmetic); server recomputes on submit.
+
+Templates: `lead-capture.json`, `event-rsvp.json` in `resources/templates/dummyjson/`.
 
 ## Conditional visibility
 

@@ -57,6 +57,7 @@ final class FormChromeCss
 .vforms-form-grid,.vforms-form .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:1.25rem;margin:0;width:100%}
 .vforms-form .grid-cols-1{grid-template-columns:minmax(0,1fr)}
 .vforms-form .gap-0{gap:0}
+.vforms-form .gap-1,.vforms-form .gap-y-1{gap:.25rem}
 .vforms-form .gap-1\.5,.vforms-form .gap-y-1\.5{gap:.375rem}
 .vforms-form .gap-2{gap:.5rem}
 .vforms-form .gap-3,.vforms-form .gap-x-3{gap:.75rem}
@@ -65,6 +66,7 @@ final class FormChromeCss
 .vforms-form .col-span-1{grid-column:span 1 / span 1}
 @media (min-width:768px){
   .vforms-form-grid,.vforms-form .md\:grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .vforms-form .md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
   .vforms-form .md\:col-span-2{grid-column:span 2 / span 2}
   .vforms-form .md\:col-span-3{grid-column:span 3 / span 3}
   .vforms-form .md\:col-span-4{grid-column:span 4 / span 4}
@@ -91,9 +93,11 @@ final class FormChromeCss
 .vforms-form-req{color:#ef4444}
 .vforms-form-control{display:block;width:100%;min-height:2.75em;border:1px solid var(--vforms-divider)!important;border-radius:.5rem!important;background-color:var(--vforms-bg)!important;padding:.55em .75em;font:inherit;color:var(--vforms-text)!important}
 .vforms-form-control:focus{outline:2px solid color-mix(in srgb,var(--vforms-brand) 55%,transparent);outline-offset:1px;border-color:var(--vforms-brand)!important}
-.vforms-form-control[readonly],.vforms-form-control:disabled{border-color:var(--vforms-tint-border)!important;background-color:var(--vforms-tint)!important;color:var(--vforms-text)!important;font-weight:500;cursor:default}
+.vforms-form-control[readonly],.vforms-form-control:disabled,.vforms-calculated{border-color:var(--vforms-divider)!important;background-color:var(--vforms-bg)!important;color:var(--vforms-text)!important;font-weight:500;cursor:default}
 .vforms-form-control--info{border-color:var(--vforms-tint-border-strong)!important;background-color:var(--vforms-tint-strong)!important;color:var(--vforms-brand-strong)!important;font-weight:600;resize:none;cursor:default;overflow:hidden;field-sizing:content;min-height:2.75em;height:auto;white-space:pre-wrap;overflow-wrap:anywhere}
-.vforms-form-control--info:focus,.vforms-form-control[readonly]:focus{outline:none;border-color:var(--vforms-tint-border-strong)!important}
+.vforms-form-control--info:focus,.vforms-form-control[readonly]:focus,.vforms-calculated:focus{outline:none;border-color:var(--vforms-divider)!important}
+.vforms-calculated{display:flex;align-items:center;width:100%;min-height:2.75em;border:1px solid var(--vforms-divider)!important;border-radius:.5rem!important;background-color:var(--vforms-bg)!important;padding:.55em .75em;font:inherit;line-height:1.35}
+.vforms-calculated [data-vforms-calculated-display]{flex:1;min-width:0}
 textarea.vforms-form-control--info{line-height:1.45}
 /* Native <select>: background-color alone hides UA chevrons — paint an explicit indicator (light + dark). */
 .vforms-form select.vforms-form-control,.vforms-form-control:is(select){
@@ -239,6 +243,18 @@ html.dark .vforms-form select.vforms-form-control,html.dark .vforms-form-control
 .vforms-comparison-result--fail{font-weight:600;color:#991b1b}
 .vforms-comparison-result--bypass{font-weight:600;color:#92400e}
 .vforms-comparison-empty{margin:0;padding:.85em 1em;border-radius:.5rem;border:1px solid #bfdbfe;background:#eff6ff;color:#1e40af;font:inherit;line-height:1.45}
+.vforms-repeater{display:flex;flex-direction:column;gap:.75rem;width:100%}
+.vforms-repeater__rows{display:flex;flex-direction:column;gap:.75rem;width:100%}
+.vforms-repeater__row{display:flex;flex-direction:column;gap:.75rem;width:100%;border:1px solid var(--vforms-divider)!important;border-radius:.5rem!important;background-color:var(--vforms-bg)!important;padding:.75rem}
+.vforms-repeater__row-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;width:100%}
+.vforms-repeater__row-title{margin:0;font:inherit;font-size:.875em;font-weight:600;color:var(--vforms-text);line-height:1.35}
+.vforms-repeater__subgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem;width:100%}
+@media (min-width:768px){
+  .vforms-repeater__subgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.vforms-repeater__subfield{display:flex;flex-direction:column;gap:.25rem;min-width:0;width:100%}
+.vforms-repeater__add{align-self:flex-start}
+.vforms-repeater__row-head .vforms-form-btn,.vforms-repeater__remove{padding:.4em .85em;font-size:.875em;line-height:1.25}
 </style>
 CSS
         );
@@ -285,7 +301,6 @@ CSS
 
         return '<style data-vforms-steps-css>'.$css.'</style>';
     }
-
 
     /**
      * Per-form CSS authored in Settings (after chrome). Strips style/script breakouts.

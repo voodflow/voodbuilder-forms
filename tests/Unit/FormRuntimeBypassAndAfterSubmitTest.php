@@ -93,6 +93,7 @@ final class FormRuntimeBypassAndAfterSubmitTest extends TestCase
         $this->assertSame(FormComposableArchitecture::AFTER_SUBMIT_RESET, $settings['after_submit']);
         $this->assertSame('reset', FormComposableArchitecture::AFTER_SUBMIT_RESET);
         $this->assertSame('lock', FormComposableArchitecture::AFTER_SUBMIT_LOCK);
+        $this->assertSame('redirect', FormComposableArchitecture::AFTER_SUBMIT_REDIRECT);
     }
 
     public function test_visibility_keeps_bypass_applicable_with_resolved_meta(): void

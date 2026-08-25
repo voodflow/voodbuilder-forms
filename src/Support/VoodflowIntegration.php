@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Voodflow\Vforms\Support;
 
+use Voodflow\Voodflow\Voodflow;
+
 /**
  * Optional Voodflow workflow integration (plugin nodes under src/Nodes).
  *
@@ -14,7 +16,7 @@ final class VoodflowIntegration
 {
     public static function available(): bool
     {
-        return class_exists(\Voodflow\Voodflow\Voodflow::class);
+        return class_exists(Voodflow::class);
     }
 
     public static function enabled(): bool

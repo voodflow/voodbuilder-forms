@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace Voodflow\Vforms\Support;
 
+use Voodflow\Vforms\Support\Captcha\CaptchaVerifier;
+use Voodflow\Vforms\Support\Mail\AutoReplyDispatcher;
+use Voodflow\Vforms\Support\Prefill\FormPrefill;
+use Voodflow\Vforms\Support\Webhooks\FormWebhookDispatcher;
+
 /**
  * Canonical empty schema + documented shape for Form::$schema.
  *
@@ -85,12 +90,18 @@ final class FormSchemaDefaults
             'blocked_message' => 'You cannot continue with the current values.',
             /**
              * After a successful submit (pro-form style):
-             *   reset — show success result panel; “Submit another” clears and reopens the form
-             *   lock  — show success result panel and keep the form locked (no further edits)
+             *   reset    — show success result panel; “Submit another” clears and reopens the form
+             *   lock     — show success result panel and keep the form locked (no further edits)
+             *   redirect — navigate to redirect_url or thank_you_page
              *
              * @see FormComposableArchitecture::AFTER_SUBMIT_*
+             * @see AfterSubmitRedirect
              */
             'after_submit' => FormComposableArchitecture::AFTER_SUBMIT_RESET,
+            /** Absolute http(s) URL or same-origin path (/thanks). Used when after_submit=redirect. */
+            'redirect_url' => '',
+            /** Optional path/slug fallback when redirect_url is empty (e.g. /thank-you). */
+            'thank_you_page' => '',
             'submit_label' => 'Submit',
             /**
              * Optional form icon (Heroicon enum value, e.g. o-clipboard-document-list).
@@ -164,6 +175,51 @@ final class FormSchemaDefaults
                 'to' => [],
                 'subject' => null,
                 'reply_to' => null,
+            ],
+            /**
+             * Auto-reply to submitter (email field + optional double-opt-in note).
+             *
+             * @see AutoReplyDispatcher
+             */
+            'auto_reply' => [
+                'enabled' => false,
+                'email_field' => 'email',
+                'subject' => null,
+                'body' => null,
+                'double_opt_in' => false,
+            ],
+            /**
+             * Outbound webhook on successful submit (standalone — no Voodflow).
+             *
+             * @see FormWebhookDispatcher
+             */
+            'webhook' => [
+                'enabled' => false,
+                'url' => '',
+                'secret' => '',
+                'timeout' => 10,
+            ],
+            /**
+             * Captcha widget (secrets in config/vforms.php, not schema).
+             *
+             * @see CaptchaVerifier
+             */
+            'captcha' => [
+                'enabled' => false,
+                'driver' => 'none',
+            ],
+            /**
+             * Prefill from query string, logged-in user, or signed token.
+             *
+             * @see FormPrefill
+             */
+            'prefill' => [
+                'enabled' => false,
+                'from_query' => true,
+                'from_auth' => true,
+                'from_token' => true,
+                'query_map' => [],
+                'auth_map' => [],
             ],
         ];
     }
@@ -265,7 +321,28 @@ final class FormSchemaDefaults
             'row_fail' => '{{item.label}} — Fail',
             'row_bypass' => '{{item.label}} — Override',
             'empty_text' => 'Select at least one item to see results.',
+            /**
+             * repeater: inline sub-fields repeated as rows.
+             *
+             * @var list<array<string, mixed>>
+             */
+            'subfields' => [],
+            'min_rows' => 0,
+            'max_rows' => 20,
+            'add_label' => 'Add row',
+            'item_label' => 'Row',
+            /**
+             * calculated: formula with {{fields.x}} tokens and sum/age/min/max().
+             */
+            'formula' => '',
         ];
+
+        if ($type === 'repeater') {
+            $base['min_rows'] = 1;
+            $base['subfields'] = [
+                self::field('item', 'text'),
+            ];
+        }
 
         // Verify button: required for type=verify; optional on tags (set verify_label to show).
         if ($type === 'verify' || $type === 'tags') {

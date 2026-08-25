@@ -7,6 +7,7 @@ namespace Voodflow\Vforms\Models;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Foundation\Auth\User;
 use Voodflow\Vforms\Enums\SubmissionSource;
 use Voodflow\Vforms\Enums\SubmissionStatus;
 
@@ -61,11 +62,11 @@ class FormSubmission extends Model
     /**
      * Authenticated submitter when the request had a logged-in user.
      *
-     * @return BelongsTo<\Illuminate\Foundation\Auth\User, $this>
+     * @return BelongsTo<User, $this>
      */
     public function user(): BelongsTo
     {
-        $userModel = config('auth.providers.users.model', \Illuminate\Foundation\Auth\User::class);
+        $userModel = config('auth.providers.users.model', User::class);
 
         return $this->belongsTo($userModel, 'user_id');
     }

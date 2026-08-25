@@ -23,7 +23,7 @@ class FormAnalyticsStatsWidget extends StatsOverviewWidget
 
     protected static bool $isLazy = false;
 
-    protected int | string | array $columnSpan = 'full';
+    protected int|string|array $columnSpan = 'full';
 
     protected function getHeading(): ?string
     {

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Voodflow\Vforms\Support;
 
+use Illuminate\Support\Str;
+
 /**
  * Nest / flatten form schema for the Filament Builder studio UI.
  *
@@ -232,7 +234,7 @@ final class FormBuilderComposition
             $label = trim((string) ($section['label'] ?? ''));
             $id = trim((string) ($section['id'] ?? ''));
             if ($id === '' && $label !== '') {
-                $id = \Illuminate\Support\Str::slug($label);
+                $id = Str::slug($label);
             }
             if ($id === '') {
                 $id = 'step-'.(count($steps) + 1);

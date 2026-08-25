@@ -64,6 +64,55 @@ final class FillMapTest extends TestCase
         );
     }
 
+    public function test_suggest_mappings_by_name_suffix(): void
+    {
+        $fields = [
+            ['name' => 'student_matricola', 'label' => 'Verify'],
+            ['name' => 'student_first_name', 'label' => 'Nome'],
+            ['name' => 'student_last_name', 'label' => 'Cognome'],
+            ['name' => 'student_email', 'label' => 'Email'],
+            ['name' => 'unrelated', 'label' => 'X'],
+        ];
+        $meta = ['first_name', 'last_name', 'email', 'name', 'training_level'];
+
+        $this->assertSame(
+            [
+                'student_first_name' => 'first_name',
+                'student_last_name' => 'last_name',
+                'student_email' => 'email',
+            ],
+            FillMap::suggestMappings($fields, $meta, 'student_matricola'),
+        );
+    }
+
+    public function test_suggest_does_not_cross_match_first_and_last_name(): void
+    {
+        $fields = [
+            ['name' => 'student_first_name'],
+            ['name' => 'student_last_name'],
+        ];
+        $meta = ['first_name', 'last_name'];
+
+        $suggested = FillMap::suggestMappings($fields, $meta);
+
+        $this->assertSame('first_name', $suggested['student_first_name'] ?? null);
+        $this->assertSame('last_name', $suggested['student_last_name'] ?? null);
+        $this->assertNotSame('last_name', $suggested['student_first_name'] ?? null);
+        $this->assertNotSame('first_name', $suggested['student_last_name'] ?? null);
+    }
+
+    public function test_suggest_prefers_longer_meta_tail_over_bare_name(): void
+    {
+        $fields = [
+            ['name' => 'student_first_name'],
+        ];
+
+        $this->assertSame(
+            ['student_first_name' => 'first_name'],
+            FillMap::suggestMappings($fields, ['name', 'first_name']),
+        );
+    }
+
     public function test_preview_normalizes_repeater_shaped_fill_map(): void
     {
         $schema = FormBuilderPreview::normalizeFillMaps([

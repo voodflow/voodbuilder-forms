@@ -215,10 +215,27 @@ final class FormBuilderPreview
                 $live = $field[$key] ?? null;
                 $db = $fromDb[$key] ?? null;
 
-                if (in_array($key, ['fill_map', 'meta_paths', 'bypass_fields', 'extra_columns'], true)) {
-                    $liveAssoc = $key === 'fill_map' ? FillMap::toAssoc($live) : (
-                        is_array($live) ? $live : []
-                    );
+                if ($key === 'fill_map') {
+                    if (FillMap::toAssoc($live) !== []) {
+                        continue;
+                    }
+
+                    if (! is_array($db) || $db === []) {
+                        continue;
+                    }
+
+                    // Keep intentional clears (live []) in preview; restore only when Livewire dropped nested rows.
+                    if (array_key_exists('fill_map', $field) && ! self::fillMapLiveLooksLost($live)) {
+                        continue;
+                    }
+
+                    $fields[$i][$key] = $db;
+
+                    continue;
+                }
+
+                if (in_array($key, ['meta_paths', 'bypass_fields', 'extra_columns'], true)) {
+                    $liveAssoc = is_array($live) ? $live : [];
                     if (($liveAssoc === []) && is_array($db) && $db !== []) {
                         $fields[$i][$key] = $db;
                     }
@@ -268,5 +285,23 @@ final class FormBuilderPreview
         $schema['fields'] = array_values($fields);
 
         return $schema;
+    }
+
+    /**
+     * Repeater UUID rows with blank key/value — Livewire lost hydrated fill_map, not a user clear.
+     */
+    private static function fillMapLiveLooksLost(mixed $live): bool
+    {
+        if (! is_array($live) || $live === []) {
+            return false;
+        }
+
+        foreach ($live as $item) {
+            if (is_array($item) && (filled($item['key'] ?? null) || filled($item['value'] ?? null))) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

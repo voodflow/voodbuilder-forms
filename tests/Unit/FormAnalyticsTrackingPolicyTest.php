@@ -66,6 +66,6 @@ final class FormAnalyticsTrackingPolicyTest extends TestCase
 
         $this->assertStringContainsString('isDuplicateSessionEvent', $source);
         $this->assertStringContainsString('session_dedupe_hours', $source);
-        $this->assertStringContainsString("payload->session", $source);
+        $this->assertStringContainsString('payload->session', $source);
     }
 }

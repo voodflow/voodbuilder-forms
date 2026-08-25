@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Voodflow\Vforms\Tests\Unit;
 
+use Carbon\Carbon;
 use PHPUnit\Framework\TestCase;
 use Voodflow\Vforms\Support\Comparison;
 
@@ -91,7 +92,7 @@ final class ComparisonTest extends TestCase
 
     public function test_date_and_within_operators(): void
     {
-        $today = \Carbon\Carbon::now()->startOfDay();
+        $today = Carbon::now()->startOfDay();
         $inTenDays = $today->copy()->addDays(10)->toDateString();
         $inFortyDays = $today->copy()->addDays(40)->toDateString();
         $yesterday = $today->copy()->subDay()->toDateString();

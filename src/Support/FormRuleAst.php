@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Voodflow\Vforms\Support;
 
+use Voodflow\Vforms\Support\Rules\RuleActionRegistry;
+
 /**
  * Form rules AST — single source of truth for gates (replaces schema.checks).
  *
@@ -27,6 +29,15 @@ namespace Voodflow\Vforms\Support;
 final class FormRuleAst
 {
     public const SCHEMA_KEY = 'rules';
+
+    private static function actionRegistry(): ?RuleActionRegistry
+    {
+        if (! function_exists('app') || ! app()->bound(RuleActionRegistry::class)) {
+            return null;
+        }
+
+        return app(RuleActionRegistry::class);
+    }
 
     /**
      * @return array{
@@ -361,6 +372,8 @@ final class FormRuleAst
         if (! is_array($actions)) {
             return 'block';
         }
+
+        $registry = self::actionRegistry();
         $sawPass = false;
         foreach ($actions as $action) {
             if (! is_array($action)) {
@@ -375,6 +388,18 @@ final class FormRuleAst
             }
             if ($type === 'trigger_workflow') {
                 $sawPass = true;
+            }
+            if ($registry?->isCustom($type)) {
+                $customSeverity = $registry->severity($type);
+                if ($customSeverity === 'block') {
+                    return 'block';
+                }
+                if ($customSeverity === 'warn') {
+                    return 'warn';
+                }
+                if ($customSeverity === 'pass') {
+                    $sawPass = true;
+                }
             }
         }
 
@@ -451,6 +476,7 @@ final class FormRuleAst
      *
      * Legacy multi-row (block/warn + show_message) collapses into a single severity row.
      * trigger_workflow keeps workflow_id; may stand alone (non-blocking) or follow block/warn.
+     * Custom actions registered via {@see RuleActionRegistry} are preserved after built-ins.
      *
      * @param  list<mixed>  $rawActions
      * @param  array<string, mixed>  $rule
@@ -461,6 +487,8 @@ final class FormRuleAst
         $severity = null;
         $message = '';
         $workflowId = '';
+        $custom = [];
+        $registry = self::actionRegistry();
 
         foreach ($rawActions as $action) {
             if (! is_array($action)) {
@@ -479,6 +507,14 @@ final class FormRuleAst
                 if ($severity === null) {
                     $severity = 'pass';
                 }
+            } elseif ($registry?->isCustom($type)) {
+                $row = ['type' => $type];
+                foreach (['message', 'workflow_id', 'url', 'payload'] as $key) {
+                    if (array_key_exists($key, $action)) {
+                        $row[$key] = $action[$key];
+                    }
+                }
+                $custom[] = $row;
             }
 
             if (in_array($type, ['show_message', 'block', 'warn', 'trigger_workflow'], true)) {
@@ -489,6 +525,10 @@ final class FormRuleAst
             }
         }
 
+        if ($severity === null && $custom !== []) {
+            $severity = 'pass';
+        }
+
         if ($severity === null) {
             $severity = strtolower((string) ($rule['on_fail'] ?? 'block')) === 'warn' ? 'warn' : 'block';
             if ($message === '') {
@@ -497,13 +537,22 @@ final class FormRuleAst
         }
 
         if ($severity === 'pass') {
-            $row = [
-                'type' => 'trigger_workflow',
-                'workflow_id' => $workflowId,
-                'message' => $message,
-            ];
+            $out = [];
+            if ($workflowId !== '') {
+                $out[] = [
+                    'type' => 'trigger_workflow',
+                    'workflow_id' => $workflowId,
+                    'message' => $message,
+                ];
+            } elseif ($message !== '') {
+                $out[] = [
+                    'type' => 'trigger_workflow',
+                    'workflow_id' => '',
+                    'message' => $message,
+                ];
+            }
 
-            return [$row];
+            return array_values(array_merge($out, $custom));
         }
 
         $out = [[
@@ -518,7 +567,7 @@ final class FormRuleAst
             ];
         }
 
-        return $out;
+        return array_values(array_merge($out, $custom));
     }
 
     /**

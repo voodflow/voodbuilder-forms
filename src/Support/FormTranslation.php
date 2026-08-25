@@ -93,6 +93,49 @@ final class FormTranslation
     }
 
     /**
+     * Keep editor/admin visibility flags aligned across locale siblings.
+     *
+     * Public runtime requires available_in_editor; a locale copy left "off"
+     * while another is "on" produces a visible but non-functional embed.
+     */
+    public static function syncAccessSettingsToSiblings(Form $form): void
+    {
+        if (blank($form->translation_group_id)) {
+            return;
+        }
+
+        $settings = $form->settings();
+        $availableInEditor = (bool) ($settings['available_in_editor'] ?? true);
+        $fillableInAdmin = (bool) ($settings['fillable_in_admin'] ?? false);
+
+        Form::query()
+            ->where('translation_group_id', $form->translation_group_id)
+            ->whereKeyNot($form->getKey())
+            ->get()
+            ->each(function (Form $sibling) use ($availableInEditor, $fillableInAdmin): void {
+                $schema = $sibling->schema;
+                if (! is_array($schema)) {
+                    $schema = [];
+                }
+                if (! isset($schema['settings']) || ! is_array($schema['settings'])) {
+                    $schema['settings'] = [];
+                }
+
+                $currentEditor = (bool) ($schema['settings']['available_in_editor'] ?? true);
+                $currentAdmin = (bool) ($schema['settings']['fillable_in_admin'] ?? false);
+
+                if ($currentEditor === $availableInEditor && $currentAdmin === $fillableInAdmin) {
+                    return;
+                }
+
+                $schema['settings']['available_in_editor'] = $availableInEditor;
+                $schema['settings']['fillable_in_admin'] = $fillableInAdmin;
+                $sibling->schema = $schema;
+                $sibling->saveQuietly();
+            });
+    }
+
+    /**
      * Prefer keeping the same slug when free for the target locale; otherwise suffix.
      */
     protected static function uniqueSlugForLocale(string $baseSlug, string $locale): string

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Voodflow\Vforms;
 
+use Voodflow\Vforms\Support\VformsEditorLabels;
 use Voodflow\Voodbuilder\Modules\Forms\FormsModule;
 use Voodflow\Voodbuilder\Support\Editor\EditorGate;
 use Voodflow\Voodbuilder\Voodbuilder;
-use Voodflow\Vforms\Support\VformsEditorLabels;
 
 /**
  * Runtime activation for the Filament plugin.

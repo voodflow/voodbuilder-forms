@@ -20,6 +20,8 @@ final class FieldTypeAndVisibilityTest extends TestCase
         $this->assertTrue(FormFieldType::ComparisonList->isDisplayOnly());
         $this->assertArrayHasKey('verify', FormFieldType::options());
         $this->assertArrayHasKey('comparison_list', FormFieldType::options());
+        $this->assertArrayHasKey('repeater', FormFieldType::options());
+        $this->assertArrayHasKey('calculated', FormFieldType::options());
     }
 
     public function test_data_source_modes_depend_on_field_type(): void
@@ -124,6 +126,12 @@ final class FieldTypeAndVisibilityTest extends TestCase
         $this->assertStringContainsString("Repeater::make('options')", $source);
         $this->assertStringContainsString('->defaultItems(0)', $source);
         $this->assertStringContainsString("Repeater::make('fill_map')", $source);
+        $this->assertStringContainsString("Select::make('key')", $source);
+        $this->assertStringContainsString('fillMapTargetOptions', $source);
+        $this->assertStringContainsString('fillMapMetaOptions', $source);
+        $this->assertStringContainsString('suggestFillMap', $source);
+        $this->assertStringContainsString('dataSourceMatchVisible', $source);
+        $this->assertStringContainsString('Grid::make(12)', $source);
         $this->assertStringNotContainsString("KeyValue::make('fill_map')", $source);
         $this->assertStringContainsString('->columnSpanFull()', $source);
         $this->assertStringContainsString("\$set('options', [])", $source);
