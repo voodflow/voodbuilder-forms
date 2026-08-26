@@ -90,9 +90,11 @@ final class FormWebhookDispatcher
         }
 
         try {
+            // Disable redirects so a public webhook URL cannot bounce to an internal host.
             $response = Http::withHeaders($headers)
                 ->timeout($timeout)
                 ->connectTimeout($connectTimeout)
+                ->withoutRedirecting()
                 ->withBody($json, 'application/json')
                 ->post($url);
 

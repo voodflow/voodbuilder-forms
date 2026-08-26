@@ -362,18 +362,15 @@ final class FormRuleAstTest extends TestCase
         $this->assertStringContainsString('rendered_effect', $view);
     }
 
-    public function test_field_gate_tab_partially_renders_on_toggle(): void
+    public function test_field_editor_omits_when_this_changes_tab(): void
     {
         $schema = (string) file_get_contents(
             dirname(__DIR__, 2).'/src/Filament/Resources/FormResource/Schemas/FormFieldEditorSchema.php',
         );
 
-        $this->assertStringContainsString('vformsFieldGate', $schema);
-        $this->assertStringContainsString("Toggle::make('enabled')", $schema);
-        $this->assertMatchesRegularExpression(
-            "/Toggle::make\\('enabled'\\)[\\s\\S]*?partiallyRender\\(\\)/",
-            $schema,
-        );
+        $this->assertStringNotContainsString('self::gatesTab()', $schema);
+        $this->assertStringNotContainsString('vformsFieldGate', $schema);
+        $this->assertStringNotContainsString("statePath('gate')", $schema);
     }
 
     public function test_field_gate_merge_skips_when_left_empty(): void

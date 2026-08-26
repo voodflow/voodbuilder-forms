@@ -27,6 +27,10 @@ final class RuntimeSecurityTest extends TestCase
         $this->assertFalse(RuntimeSecurity::isSafeHttpUrl("http://example.com/path\0evil"));
         $this->assertFalse(RuntimeSecurity::isSafeHttpUrl('ftp://example.com/file'));
         $this->assertFalse(RuntimeSecurity::isSafeHttpUrl('javascript:alert(1)'));
+        $this->assertFalse(RuntimeSecurity::isSafeHttpUrl('https://user:pass@example.com/api'));
+        $this->assertFalse(RuntimeSecurity::isSafeHttpUrl('http://evil@127.0.0.1/'));
+        $this->assertFalse(RuntimeSecurity::isSafeHttpUrl('http://metadata.google.internal/'));
+        $this->assertFalse(RuntimeSecurity::isSafeHttpUrl('http://svc.internal/health'));
     }
 
     public function test_allows_public_https(): void

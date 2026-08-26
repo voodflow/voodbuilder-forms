@@ -29,7 +29,6 @@ use Voodflow\Vforms\Support\Fields\FieldTypeRegistry;
 use Voodflow\Vforms\Support\FieldValueOptions;
 use Voodflow\Vforms\Support\FillMap;
 use Voodflow\Vforms\Support\FormComposableArchitecture;
-use Voodflow\Vforms\Support\FormGatePresets;
 use Voodflow\Vforms\Support\FormIcons;
 use Voodflow\Vforms\Support\FormsLang;
 
@@ -52,7 +51,6 @@ final class FormFieldEditorSchema
                     self::validationTab(),
                     self::dataTab(),
                     self::visibilityTab(),
-                    self::gatesTab(),
                     self::designTab($nestedInSection),
                 ]),
         ];
@@ -1149,146 +1147,6 @@ final class FormFieldEditorSchema
             'fields.visibility_rule_value_help',
             'Leave empty for is true / is false / is null…',
         );
-    }
-
-    /**
-     * When this field changes — attach a no-code gate (merged into schema.rules on save).
-     * Nested under field.gate via Group statePath; Toggle must partiallyRender the group
-     * so sibling visible() fields appear (same pattern as Visibility).
-     */
-    private static function gatesTab(): Tab
-    {
-        $supportsGate = fn (Get $get): bool => in_array((string) $get('type'), [
-            'verify', 'select', 'tags', 'radio', 'checkbox', 'number',
-        ], true);
-
-        return Tab::make(FormsLang::get('field_tabs.gates', 'When this changes'))
-            ->icon(Heroicon::OutlinedShieldCheck)
-            ->schema([
-                Placeholder::make('gate_unsupported')
-                    ->hiddenLabel()
-                    ->content(new HtmlString(
-                        '<p class="text-sm text-gray-500">'
-                        .e(FormsLang::get(
-                            'gates.field_unsupported',
-                            'Gates on this field type are optional. Prefer verify / select / tags for “when this changes” rules.',
-                        ))
-                        .'</p>'
-                    ))
-                    ->visible(fn (Get $get): bool => ! $supportsGate($get)),
-                Group::make([
-                    Toggle::make('enabled')
-                        ->label(FormsLang::get(
-                            'gates.field_enabled',
-                            'Must be valid to continue',
-                        ))
-                        ->helperText(FormsLang::get(
-                            'gates.field_enabled_help',
-                            'Turn on, pick what to check below, then save. Creates an IF→THEN rule (Form rules tab).',
-                        ))
-                        ->default(false)
-                        ->live()
-                        ->inline(false)
-                        ->afterStateUpdated(function (Toggle $component): void {
-                            // Same nested-Repeater issue as Visibility: siblings with visible()
-                            // stay hidden until this group is partially re-rendered.
-                            $component->getContainer()->getParentComponent()?->partiallyRender();
-                        }),
-                    Select::make('preset')
-                        ->label(FormsLang::get('gates.preset', 'Preset'))
-                        ->options(fn (): array => FormGatePresets::options())
-                        ->default('must_be_true')
-                        ->live()
-                        ->native(false)
-                        ->visible(fn (Get $get): bool => (bool) $get('enabled'))
-                        ->dehydratedWhenHidden()
-                        ->afterStateUpdated(function (Select $component): void {
-                            $component->getContainer()->getParentComponent()?->partiallyRender();
-                        }),
-                    Select::make('left')
-                        ->label(FormsLang::get('gates.left', 'Value to check'))
-                        ->searchable()
-                        ->native(false)
-                        ->required(fn (Get $get): bool => (bool) $get('enabled'))
-                        ->options(fn (Get $get, mixed $state): array => FormResource::checkOperandSelectOptions($get, $state))
-                        ->visible(fn (Get $get): bool => (bool) $get('enabled'))
-                        ->dehydratedWhenHidden()
-                        ->helperText(FormsLang::get(
-                            'gates.field_left_help',
-                            'Usually a lookup meta after verify, e.g. training_level. Without this, save creates no rule.',
-                        )),
-                    Select::make('right')
-                        ->label(FormsLang::get('fields.check_right', 'Compare to'))
-                        ->searchable()
-                        ->native(false)
-                        ->options(fn (Get $get, mixed $state): array => FormResource::checkRightSelectOptions(
-                            $get,
-                            match ((string) $get('preset')) {
-                                'must_be_gte' => 'gte',
-                                'covers_all' => 'gte_all',
-                                'not_expiring_soon' => 'within_days',
-                                default => 'eq',
-                            },
-                            $state,
-                        ))
-                        ->visible(fn (Get $get): bool => (bool) $get('enabled')
-                            && FormGatePresets::requiresRight((string) $get('preset')))
-                        ->dehydratedWhenHidden(),
-                    Select::make('on_fail')
-                        ->label(FormsLang::get('gates.on_fail', 'If it fails'))
-                        ->options([
-                            'block' => FormsLang::get('gates.on_fail_block', 'Block — cannot continue'),
-                            'warn' => FormsLang::get('gates.on_fail_warn', 'Warn — show message, allow continue'),
-                        ])
-                        ->default('block')
-                        ->native(false)
-                        ->visible(fn (Get $get): bool => (bool) $get('enabled'))
-                        ->dehydratedWhenHidden(),
-                    TextInput::make('message')
-                        ->label(FormsLang::get('fields.check_message', 'Message'))
-                        ->visible(fn (Get $get): bool => (bool) $get('enabled'))
-                        ->dehydratedWhenHidden(),
-                    Select::make('bypass_field')
-                        ->label(FormsLang::get('gates.bypass_field', 'Except if this checkbox is checked'))
-                        ->options(fn (Get $get): array => self::checkboxBypassOptions($get))
-                        ->searchable()
-                        ->native(false)
-                        ->visible(fn (Get $get): bool => (bool) $get('enabled'))
-                        ->dehydratedWhenHidden(),
-                    TextInput::make('label')
-                        ->label(FormsLang::get('fields.check_label', 'Label'))
-                        ->visible(fn (Get $get): bool => (bool) $get('enabled'))
-                        ->dehydratedWhenHidden(),
-                ])
-                    ->key('vformsFieldGate')
-                    ->statePath('gate')
-                    ->visible($supportsGate)
-                    ->columnSpanFull(),
-            ]);
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    private static function checkboxBypassOptions(Get $get): array
-    {
-        $out = ['' => FormsLang::get('gates.bypass_none', '— None —')];
-        foreach (FormResource::schemaFieldsFromGet($get) as $field) {
-            if (! is_array($field)) {
-                continue;
-            }
-            if ((string) ($field['type'] ?? '') !== 'checkbox') {
-                continue;
-            }
-            $name = trim((string) ($field['name'] ?? ''));
-            if ($name === '') {
-                continue;
-            }
-            $label = trim((string) ($field['label'] ?? ''));
-            $out[$name] = $label !== '' ? $label : $name;
-        }
-
-        return $out;
     }
 
     private static function designTab(bool $nestedInSection = false): Tab

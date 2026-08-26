@@ -146,6 +146,10 @@ final class RuntimeSecurity
 
     /**
      * Block SSRF targets (loopback, link-local, private, metadata).
+     *
+     * Callers that perform HTTP must also disable redirect following
+     * ({@see HttpDataSourceDriver}, {@see FormWebhookDispatcher}) so a public
+     * URL cannot bounce to an internal host after this check.
      */
     public static function isSafeHttpUrl(string $url): bool
     {
@@ -158,17 +162,32 @@ final class RuntimeSecurity
             return false;
         }
 
+        // userinfo@host can confuse intermediaries and is never needed for datasources/webhooks.
+        if (isset($parts['user']) || isset($parts['pass'])) {
+            return false;
+        }
+
         $scheme = Str::lower((string) $parts['scheme']);
         if (! in_array($scheme, ['http', 'https'], true)) {
             return false;
         }
 
         $host = Str::lower((string) $parts['host']);
-        if (in_array($host, ['localhost', 'metadata.google.internal', 'metadata'], true)) {
+        if (in_array($host, [
+            'localhost',
+            'metadata.google.internal',
+            'metadata',
+            'metadata.aws.internal',
+            'instance-data',
+        ], true)) {
             return false;
         }
 
-        if (str_ends_with($host, '.localhost') || str_ends_with($host, '.local')) {
+        if (str_ends_with($host, '.localhost')
+            || str_ends_with($host, '.local')
+            || str_ends_with($host, '.internal')
+            || str_ends_with($host, '.lan')
+        ) {
             return false;
         }
 

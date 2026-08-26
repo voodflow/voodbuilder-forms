@@ -81,8 +81,10 @@ final class HttpDataSourceDriver implements DataSourceDriverInterface, SuggestsM
         $timeout = (int) config('vforms.http.timeout', 10);
         $connectTimeout = (int) config('vforms.http.connect_timeout', 5);
 
+        // Never follow redirects: a public URL can 302 to loopback/metadata after SSRF checks.
         $pending = Http::timeout($timeout)
             ->connectTimeout($connectTimeout)
+            ->withoutRedirecting()
             ->withHeaders($headers)
             ->acceptJson();
 

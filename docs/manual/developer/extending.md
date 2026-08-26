@@ -47,9 +47,11 @@ $analytics->after(function ($form, string $event, $submission, array $payload, a
 
 ## Data sources
 
-- **http** — absolute URLs, SSRF-checked
+- **http** — absolute URLs, SSRF-checked (`isSafeHttpUrl`), **redirects disabled**
 - **eloquent** (UI: Model integration) — selects a **Vforms** Model Integration (`vforms_model_integrations`); value/label/search/meta come from its essential fields. No dependency on voodflow. Legacy FQCN + `eloquent_allowlist` still works if `model_integration_id` is absent.
 - **callback** — named callables from `config('vforms.callbacks')` or `DataSourceManager::registerCallback()`
+
+Register custom drivers with `DataSourceManager::registerDriver($name, $driver)`. See [Companion integration](../../developer/companion-integration.md).
 
 ### Declaring meta keys for Checks autocomplete
 

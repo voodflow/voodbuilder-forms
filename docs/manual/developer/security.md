@@ -14,7 +14,7 @@ Vforms treats the browser as untrusted.
 | Mass assignment | Explicit `$fillable` on models; runtime uses sanitized input keys only |
 | XSS | Server HTML uses `e()` / Blade escaping; public schema strips internals |
 | Uploads | Extension allow-list, size cap, ULID paths, signature data-URL PNG/JPEG only |
-| SSRF | `RuntimeSecurity::isSafeHttpUrl()` blocks private/link-local/metadata |
+| SSRF | `RuntimeSecurity::isSafeHttpUrl()` blocks private/link-local/metadata/userinfo; HTTP datasources and webhooks use `withoutRedirecting()` |
 | Injection | No raw SQL from payloads; eloquent driver allow-list; callback map only |
 | Rate limits | Separate throttles for submit, lookup, upload, admin |
 | Client meta | `_resolved` / nested objects stripped; server re-resolves lookups |
