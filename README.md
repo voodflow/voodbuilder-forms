@@ -20,10 +20,11 @@ Admin resources live in their own Filament navigation group (**Forms**), not und
 
 ```bash
 composer require voodflow/vforms
-php artisan vendor:publish --tag=vforms-migrations
 php artisan migrate
 php artisan vendor:publish --tag=vforms-assets
 ```
+
+Migrations load automatically from the package (`runsMigrations()`). **Do not** publish `vforms-migrations` unless you intend to fork schema files into the host app — publishing on top of auto-loaded migrations creates duplicate `vforms_*` migrations and breaks `migrate:fresh`.
 
 ```php
 ->plugins([

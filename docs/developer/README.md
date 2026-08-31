@@ -31,10 +31,11 @@ Technical entry point for host apps and third-party / companion packages.
 
 ```bash
 php artisan vendor:publish --tag=vforms-config
-php artisan vendor:publish --tag=vforms-migrations
 php artisan vendor:publish --tag=vforms-assets
 php artisan vendor:publish --tag=vforms-views   # only if you must override Blade
 ```
+
+Optional: `--tag=vforms-migrations` only when forking schema into the host app. With the default package install, migrations already run via `VformsServiceProvider::runsMigrations()` — publishing duplicates them and breaks clean installs.
 
 Assets land under `public/vendor/vforms/` (`form-runtime.js`, editor plugin, checks-flow, bridge CSS).
 
@@ -58,6 +59,7 @@ Assets land under `public/vendor/vforms/` (`form-runtime.js`, editor plugin, che
 **Don’t**
 
 - Hard-require `voodflow/voodbuilder` or `voodflow/voodflow` from Vforms
+- Publish `vforms-migrations` when the package already runs migrations (duplicate timestamps → `migrate:fresh` fails or skips columns like `deleted_at`)
 - Patch Filament or Livewire internals for form chrome
 - Follow HTTP redirects from user-configured URLs without re-validating the target
 - Expose webhook secrets, workflow ids, or embed allowlists in the public schema

@@ -7,10 +7,11 @@ description: Install Vforms in a Laravel + Filament 5 host.
 
 ```bash
 composer require voodflow/vforms
-php artisan vendor:publish --tag=vforms-migrations
 php artisan migrate
 php artisan vendor:publish --tag=vforms-assets
 ```
+
+The service provider registers package migrations automatically. Skip `vendor:publish --tag=vforms-migrations` in normal installs (path repo or Composer vendor). Publishing copies the same migrations into `database/migrations/` with new timestamps, so Laravel runs them twice on `migrate:fresh` — the second batch fails or leaves columns missing if entries were faked manually.
 
 Register the plugin on your Filament panel:
 
