@@ -20,5 +20,13 @@
     "javascript": {
         "component": "VoodflowNode_FormSaveSubmissionNode",
         "bundle": "dist/form-save-submission-node.js"
+    },
+    "weaver": {
+        "summary": "Create or update a Forms submission (e.g. mark processed after mail/document)",
+        "connections": { "accepts_input": true, "provides_output": true },
+        "notes": [
+            "Use submission id from Form Submitted trigger context.",
+            "Place after notification/mail nodes to persist workflow outcome."
+        ]
     }
 }

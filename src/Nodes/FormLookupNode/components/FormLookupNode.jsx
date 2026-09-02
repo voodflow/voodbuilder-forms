@@ -189,7 +189,7 @@ const FormLookupNode = ({ id, data, selected }) => {
                             readOnly={configReadOnly}
                         />
 
-                        <div className="px-4 pb-4 border-t border-slate-100 dark:border-slate-800 pt-4 space-y-3">
+                        <div className="p-4 space-y-3">
                             <div className="space-y-1">
                                 <FieldLabel required>Data source slug or id</FieldLabel>
                                 <TextInput

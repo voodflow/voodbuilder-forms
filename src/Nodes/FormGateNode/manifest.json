@@ -20,5 +20,17 @@
     "javascript": {
         "component": "VoodflowNode_FormGateNode",
         "bundle": "dist/form-gate-node.js"
+    },
+    "weaver": {
+        "summary": "Branch on form payload / resolved lookup meta (access-level gates, etc.)",
+        "connections": { "accepts_input": true, "provides_output": true },
+        "handles": [
+            { "id": "true", "label": "Pass" },
+            { "id": "false", "label": "Fail" }
+        ],
+        "notes": [
+            "Use after Form Submitted trigger — tokens: {{payload}}, {{fields}}, {{resolved.*}}.",
+            "Wire true/false handles like If node."
+        ]
     }
 }

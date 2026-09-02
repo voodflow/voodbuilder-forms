@@ -20,5 +20,13 @@
     "javascript": {
         "component": "VoodflowNode_FormLookupNode",
         "bundle": "dist/form-lookup-node.js"
+    },
+    "weaver": {
+        "summary": "Resolve a Forms data source (HTTP / Eloquent / callback) inside a workflow",
+        "connections": { "accepts_input": true, "provides_output": true },
+        "notes": [
+            "Typically follows Form Submitted trigger — enriches context with resolved lookup data.",
+            "Downstream nodes use {{resolved.*}} tags from lookup results."
+        ]
     }
 }
