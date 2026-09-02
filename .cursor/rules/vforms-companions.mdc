@@ -1,0 +1,14 @@
+---
+description: Vforms companion soft-gates with VoodBuilder and Voodflow
+globs: packages/voodflow/vforms/src/{Support/Vood*.php,Modules/**,Nodes/**,Support/Editor/**,FormsVoodflowServiceProvider.php,Vforms.php}
+alwaysApply: false
+---
+
+# Vforms — companion APIs
+
+- VoodBuilder: `VoodbuilderIntegration::enabled()` before module/blocks/view composers
+- Register module via `Voodbuilder::registerModule()` / `FormsModule` — never edit VoodBuilder core
+- Editor customizations: `resources/js/editor/plugin.js` + published assets; do not patch GrapesJS `node_modules`
+- Voodflow: `FormsVoodflowServiceProvider` + `Voodflow::nodePath()` only when `VoodflowIntegration::enabled()`
+- Host extensions: registries in ServiceProvider — see `docs/developer/companion-integration.md`
+- Do not hard-fail boot when a companion package is missing

@@ -1,0 +1,17 @@
+---
+description: Vforms submissions, runtime authz, webhooks, and public schema safety
+globs: packages/voodflow/vforms/src/{Support/FormSubmission*,Support/Webhooks/**,Http/**,Livewire/**,Support/RuntimeSecurity.php}
+alwaysApply: false
+---
+
+# Vforms — submissions & runtime security
+
+- Pipeline owner: `FormSubmissionService` (validate → checks → persist → notify → webhook → auto-reply → events)
+- Public vs admin: `SetFormsRuntimeMode`; admin routes require `auth`
+- Sanitize with `RuntimeSecurity::sanitizeInput()`; strip `_resolved`, nested spoof keys
+- Public schema via `RuntimeSecurity::publicSchema()` — never leak webhook secrets, workflow ids, embed allowlists, honeypot names
+- Webhooks: `FormWebhookDispatcher` — SSRF check + `withoutRedirecting()` + optional HMAC
+- Uploads: `UploadGuard` / `FormUploadService` allowlists only
+- XSS: escape Blade/runtime HTML; do not echo raw field HTML from payload
+- Emit domain events (`FormSubmitted`, …) for companions — do not couple to Voodflow classes in the core submit path
+- Docs: `docs/developer/companion-integration.md`, `docs/RELEASE_CHECKLIST.md`

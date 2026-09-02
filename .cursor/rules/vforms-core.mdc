@@ -1,0 +1,16 @@
+---
+description: Vforms namespaces, Filament 5/Livewire 4 patterns, and package layout
+globs: packages/voodflow/vforms/**/*.{php,blade.php,js,css}
+alwaysApply: false
+---
+
+# Vforms — core conventions
+
+- Namespace root: `Voodflow\Vforms\`
+- Views: `vforms::…` · Lang: `vforms::…` · Config: `config('vforms.*')`
+- Filament plugin: `VformsPlugin` · SP: `VformsServiceProvider`
+- Livewire public embed: `vforms.public-form` → `Livewire\PublicForm`
+- Stack: PHP 8.4, Laravel 13, Filament **5**, Livewire **4** — use Filament 5 namespaces (`Filament\Schemas\Components\…`, `Filament\Actions\…`, not legacy `Tables\Actions`)
+- Prefer existing Support services (`FormSubmissionService`, `DataSourceManager`, `RuntimeSecurity`) over new ad-hoc controllers
+- Soft-gate companions: never `composer require` VoodBuilder/Voodflow from this package; use `VoodbuilderIntegration` / `VoodflowIntegration`
+- Docs: `docs/README.md`, companions `docs/developer/companion-integration.md`, manuals under `docs/manual/`

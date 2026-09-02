@@ -1,0 +1,16 @@
+---
+description: Vforms DataSourceManager, HTTP SSRF hardening, and driver extension
+globs: packages/voodflow/vforms/src/Support/DataSources/**/*.php
+alwaysApply: false
+---
+
+# Vforms — data sources & SSRF
+
+- Resolve options **only** via `DataSourceManager` (`resolve` / `resolveForField`)
+- Drivers: `http`, `eloquent`, `static`, `callback` — extend with `registerDriver()` / `registerCallback()`
+- HTTP: call `RuntimeSecurity::isSafeHttpUrl()` **and** `Http::…->withoutRedirecting()` — never follow redirects to unchecked hosts
+- Reject relative URLs unless `vforms.http.allow_relative_urls` is explicitly enabled
+- Eloquent: prefer Model Integrations; legacy FQCN must be on `vforms.eloquent_allowlist`
+- Implement `SuggestsMetaKeys` for Checks autocomplete — do not hardcode app meta keys into core
+- Do not trust client `_resolved` / nested objects; server re-resolves lookups
+- Docs: `docs/manual/developer/extending.md`, `docs/manual/developer/security.md`
