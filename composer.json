@@ -3,7 +3,14 @@
     "description": "Vforms — FilamentPHP 5 managed forms plugin: schema builder, API-driven fields, submission analytics, and optional Voodflow nodes.",
     "type": "library",
     "license": "proprietary",
-    "keywords": ["laravel", "filament", "filamentphp", "vforms", "forms", "voodflow"],
+    "keywords": [
+        "laravel",
+        "filament",
+        "filamentphp",
+        "vforms",
+        "forms",
+        "voodflow"
+    ],
     "homepage": "https://voodflow.com",
     "authors": [
         {
@@ -28,7 +35,7 @@
     "autoload": {
         "psr-4": {
             "Voodflow\\Vforms\\": "src/",
-            "Voodflow\\Voodbuilder\\Modules\\Forms\\": "src/Modules/Forms/"
+            "Voodflow\\Voodbuilder\\": "src-voodbuilder/"
         }
     },
     "autoload-dev": {
