@@ -23,7 +23,7 @@ Vforms registers its own routes under `forms` and `forms-admin` (configurable). 
 
 ### Filament Fill forms theme (recommended)
 
-Rendered forms inject scoped chrome CSS so verify/action buttons stay visible. For full Tailwind utility parity in the admin panel, also scan Vforms in your Filament Vite theme:
+Rendered forms inject scoped chrome CSS so verify/action buttons stay visible. For full Tailwind utility parity in the admin panel, also scan Vforms in your Filament Vite theme (same pattern as other Voodflow plugins — see `voodflow/vpopups` [filament-theme.md](../../../../vpopups/docs/developer/filament-theme.md) when that package is present):
 
 ```css
 @source '../../vendor/voodflow/vforms/src/Support/FormTailwind.php';
