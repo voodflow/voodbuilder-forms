@@ -43,7 +43,7 @@ use Voodflow\Vforms\Support\VoodbuilderIntegration;
 use Voodflow\Vforms\Support\VoodbuilderThemeBridge;
 use Voodflow\Vforms\Support\VoodflowIntegration;
 use Voodflow\Vforms\Support\Webhooks\FormWebhookDispatcher;
-use Voodflow\Vmedia\Support\Integration\PluginVaultRootBootstrap;
+use Voodflow\Vmedia\Support\Integration\RegistersPluginVault;
 use Voodflow\Voodbuilder\Support\VoodbuilderPaths;
 
 class VformsServiceProvider extends PackageServiceProvider
@@ -116,9 +116,14 @@ class VformsServiceProvider extends PackageServiceProvider
         Gate::policy(Form::class, FormPolicy::class);
         Gate::policy(FormSubmission::class, FormSubmissionPolicy::class);
 
-        $this->app->booted(fn (): mixed => class_exists(PluginVaultRootBootstrap::class)
-            ? PluginVaultRootBootstrap::ensureFor('vforms')
-            : null);
+        if (class_exists(RegistersPluginVault::class)) {
+            RegistersPluginVault::register(
+                'vforms',
+                'vforms',
+                fn (): string => (string) __('vmedia::admin.plugin_roots.vforms'),
+            );
+            RegistersPluginVault::ensureOnBoot($this->app, 'vforms');
+        }
 
         $this->registerPublicRuntimeRoutes();
         $this->registerPublicRuntimeScript();
