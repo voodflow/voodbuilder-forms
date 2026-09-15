@@ -46,7 +46,7 @@ final class FormBuilderComposition
                     }
                     unset($field['step']);
 
-                    return $field;
+                    return self::fillMapForAdmin($field);
                 },
                 $fields,
             );
@@ -75,7 +75,10 @@ final class FormBuilderComposition
             if (array_key_exists('builder_sections', $schema) && is_array($schema['builder_sections'])) {
                 [$steps, $fields] = self::flattenSections(array_values($schema['builder_sections']));
                 $schema['steps'] = $steps;
-                $schema['fields'] = $fields;
+                $schema['fields'] = array_map(
+                    self::fillMapForStorage(...),
+                    $fields,
+                );
             }
             // else: keep existing flat steps/fields (programmatic save / tests)
         } elseif (array_key_exists('builder_fields', $schema) && is_array($schema['builder_fields'])) {
@@ -87,7 +90,7 @@ final class FormBuilderComposition
                     }
                     unset($field['step']);
 
-                    return $field;
+                    return self::fillMapForStorage($field);
                 },
                 array_values($schema['builder_fields']),
             );
@@ -101,7 +104,7 @@ final class FormBuilderComposition
                         }
                         unset($field['step']);
 
-                        return $field;
+                        return self::fillMapForStorage($field);
                     },
                     array_values($schema['fields']),
                 );
@@ -179,7 +182,7 @@ final class FormBuilderComposition
                 }
                 $copy = $field;
                 unset($copy['step']);
-                $sectionFields[] = $copy;
+                $sectionFields[] = self::fillMapForAdmin($copy);
                 $claimed[$index] = true;
             }
 
@@ -198,7 +201,7 @@ final class FormBuilderComposition
             }
             $copy = $field;
             unset($copy['step']);
-            $orphans[] = $copy;
+            $orphans[] = self::fillMapForAdmin($copy);
         }
 
         if ($sections === []) {
@@ -259,5 +262,42 @@ final class FormBuilderComposition
         }
 
         return [$steps, $fields];
+    }
+
+    /**
+     * Filament Repeater items must be arrays. Stored fill_map is target⇒meta (string values);
+     * leaving that shape in Livewire makes getItemLabel crash with getRawState() TypeError.
+     *
+     * @param  array<string, mixed>  $field
+     * @return array<string, mixed>
+     */
+    private static function fillMapForAdmin(array $field): array
+    {
+        if (! array_key_exists('fill_map', $field)) {
+            return $field;
+        }
+
+        if (FillMap::looksLikeAssoc($field['fill_map'])) {
+            $field['fill_map'] = FillMap::toRepeaterItems($field['fill_map']);
+        }
+
+        return $field;
+    }
+
+    /**
+     * Persist fill_map as target⇒meta regardless of Repeater UUID / list row shape.
+     *
+     * @param  array<string, mixed>  $field
+     * @return array<string, mixed>
+     */
+    private static function fillMapForStorage(array $field): array
+    {
+        if (! array_key_exists('fill_map', $field)) {
+            return $field;
+        }
+
+        $field['fill_map'] = FillMap::toAssoc($field['fill_map']);
+
+        return $field;
     }
 }

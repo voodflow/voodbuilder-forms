@@ -221,6 +221,29 @@ final class FormFieldEditorSchema
     }
 
     /**
+     * Assoc fill_map (target⇒meta) must become Repeater rows before Filament renders items.
+     */
+    private static function normalizeFillMapRepeaterState(Repeater $component): void
+    {
+        $raw = data_get($component->getLivewire(), $component->getStatePath());
+        if ($raw === null || $raw === '') {
+            $component->rawState([]);
+
+            return;
+        }
+
+        if (! is_array($raw)) {
+            $component->rawState([]);
+
+            return;
+        }
+
+        if (FillMap::looksLikeAssoc($raw)) {
+            $component->rawState(FillMap::toRepeaterItems($raw));
+        }
+    }
+
+    /**
      * Nested Repeaters: delete without bubbling to the parent fields Repeater.
      */
     private static function nestedRepeaterDeleteAction(Action $action): Action
@@ -572,9 +595,6 @@ final class FormFieldEditorSchema
                         ->key('vformsFillMap')
                         ->defaultItems(0)
                         ->live()
-                        ->afterStateUpdated(function (Repeater $component): void {
-                            FormResource::refreshBuilderPreview($component);
-                        })
                         ->compact()
                         ->collapsible(false)
                         ->reorderable()
@@ -626,11 +646,13 @@ final class FormFieldEditorSchema
                         ->addAction(self::nestedRepeaterAddAction(...))
                         ->deleteAction(self::nestedRepeaterDeleteAction(...))
                         ->afterStateHydrated(function (Repeater $component): void {
-                            $raw = $component->getRawState();
-                            if (FillMap::looksLikeAssoc($raw)) {
-                                $component->rawState(FillMap::toRepeaterItems($raw));
-                            }
+                            self::normalizeFillMapRepeaterState($component);
                             self::hydrateNestedRepeater($component, ['key', 'value']);
+                        })
+                        ->afterStateUpdated(function (Repeater $component): void {
+                            // Templates / $set('schema') can inject assoc fill_map after mount.
+                            self::normalizeFillMapRepeaterState($component);
+                            FormResource::refreshBuilderPreview($component);
                         })
                         ->mutateDehydratedStateUsing(function (Repeater $component, ?array $state): array {
                             return FillMap::toAssoc(self::dehydrateNestedRepeaterItems($component, $state, ['key', 'value']));

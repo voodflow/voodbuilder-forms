@@ -1,4 +1,6 @@
-# voodflow/vforms
+# VoodForms (`voodflow/vforms`)
+
+<img class="filament-hidden" src="docs/images/promo.png" alt="VoodForms — Filament Forms Builder by VoodFlow" />
 
 FilamentPHP 5 plugin for **managed forms**: schema builder, API-driven fields, mid-form gates, uploads, notifications, analytics, public runtime, and optional companions.
 

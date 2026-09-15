@@ -107,4 +107,74 @@ final class FormBuilderCompositionTest extends TestCase
 
         $this->assertSame('x', $fields[0]['name']);
     }
+
+    public function test_nest_converts_assoc_fill_map_to_repeater_rows(): void
+    {
+        $schema = [
+            'settings' => [
+                'navigation' => FormComposableArchitecture::NAV_NONE,
+            ],
+            'fields' => [
+                [
+                    'name' => 'product_id',
+                    'type' => 'verify',
+                    'fill_map' => [
+                        'product_title' => 'title',
+                        'product_price' => 'price',
+                    ],
+                ],
+            ],
+        ];
+
+        $nested = FormBuilderComposition::nestForAdmin($schema);
+
+        $this->assertSame(
+            [
+                ['key' => 'product_title', 'value' => 'title'],
+                ['key' => 'product_price', 'value' => 'price'],
+            ],
+            $nested['builder_fields'][0]['fill_map'],
+        );
+
+        $flat = FormBuilderComposition::flattenFromAdmin($nested);
+
+        $this->assertSame(
+            [
+                'product_title' => 'title',
+                'product_price' => 'price',
+            ],
+            $flat['fields'][0]['fill_map'],
+        );
+    }
+
+    public function test_nest_sections_converts_assoc_fill_map(): void
+    {
+        $schema = [
+            'settings' => [
+                'navigation' => FormComposableArchitecture::NAV_STEPS,
+            ],
+            'steps' => [
+                ['id' => 'one', 'label' => 'One'],
+            ],
+            'fields' => [
+                [
+                    'name' => 'sku',
+                    'type' => 'verify',
+                    'step' => 'one',
+                    'fill_map' => [
+                        'title' => 'title',
+                    ],
+                ],
+            ],
+        ];
+
+        $nested = FormBuilderComposition::nestForAdmin($schema);
+
+        $this->assertSame(
+            [
+                ['key' => 'title', 'value' => 'title'],
+            ],
+            $nested['builder_sections'][0]['fields'][0]['fill_map'],
+        );
+    }
 }
