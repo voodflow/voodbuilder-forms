@@ -50,6 +50,7 @@ final class FormFieldEditorSchema
                     self::generalTab(),
                     self::validationTab(),
                     self::dataTab(),
+                    self::privacyTab(),
                     self::visibilityTab(),
                     self::designTab($nestedInSection),
                 ]),
@@ -388,6 +389,73 @@ final class FormFieldEditorSchema
                             }
                         })
                         ->columnSpan(4),
+                ]),
+            ]);
+    }
+
+    private static function privacyTab(): Tab
+    {
+        return Tab::make(FormsLang::get('field_tabs.privacy', 'Privacy'))
+            ->icon('heroicon-o-lock-closed')
+            ->schema([
+                Grid::make(12)->schema([
+                    Toggle::make('contains_personal_data')
+                        ->label(FormsLang::get('fields.contains_personal_data', 'Contains personal data'))
+                        ->helperText(FormsLang::get(
+                            'fields.contains_personal_data_help',
+                            'Mark when this field stores personal data (name, email, phone, …). Optional privacy tooling can read this flag.',
+                        ))
+                        ->inline(false)
+                        ->default(false)
+                        ->live()
+                        ->columnSpan(4)
+                        ->visible(fn (Get $get): bool => ! in_array((string) $get('type'), ['heading', 'html', 'comparison_list'], true)),
+                    Select::make('personal_data_category')
+                        ->label(FormsLang::get('fields.personal_data_category', 'Data category'))
+                        ->helperText(FormsLang::get(
+                            'fields.personal_data_category_help',
+                            'Optional classification for inventories / subject-access tooling.',
+                        ))
+                        ->options([
+                            'contact' => FormsLang::get('fields.personal_data_categories.contact', 'Contact'),
+                            'identity' => FormsLang::get('fields.personal_data_categories.identity', 'Identity'),
+                            'financial' => FormsLang::get('fields.personal_data_categories.financial', 'Financial'),
+                            'health' => FormsLang::get('fields.personal_data_categories.health', 'Health'),
+                            'location' => FormsLang::get('fields.personal_data_categories.location', 'Location'),
+                            'other' => FormsLang::get('fields.personal_data_categories.other', 'Other'),
+                        ])
+                        ->native(false)
+                        ->searchable()
+                        ->columnSpan(4)
+                        ->visible(fn (Get $get): bool => ! in_array((string) $get('type'), ['heading', 'html', 'comparison_list'], true)
+                            && (
+                                (bool) $get('contains_personal_data')
+                                || (bool) $get('special_category_data')
+                                || filled($get('personal_data_category'))
+                            )),
+                    Toggle::make('special_category_data')
+                        ->label(FormsLang::get('fields.special_category_data', 'Special category data'))
+                        ->helperText(FormsLang::get(
+                            'fields.special_category_data_help',
+                            'Sensitive / special-category personal data (e.g. health, biometric).',
+                        ))
+                        ->inline(false)
+                        ->default(false)
+                        ->live()
+                        ->columnSpan(4)
+                        ->visible(fn (Get $get): bool => ! in_array((string) $get('type'), ['heading', 'html', 'comparison_list'], true)),
+                    Placeholder::make('privacy_hint')
+                        ->label('')
+                        ->content(new HtmlString(
+                            '<p class="text-sm text-gray-500 dark:text-gray-400">'
+                            .e(FormsLang::get(
+                                'fields.privacy_hint',
+                                'These flags live on the form definition only. Forms does not require a privacy plugin; companions may use them when present.',
+                            ))
+                            .'</p>'
+                        ))
+                        ->columnSpanFull()
+                        ->visible(fn (Get $get): bool => ! in_array((string) $get('type'), ['heading', 'html', 'comparison_list'], true)),
                 ]),
             ]);
     }

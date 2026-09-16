@@ -123,6 +123,10 @@ final class FieldTypeAndVisibilityTest extends TestCase
         $this->assertStringContainsString("Select::make('value')", $source);
         $this->assertStringContainsString('visibilityValueOptions', $source);
         $this->assertStringContainsString("Toggle::make('dynamic_enabled')", $source);
+        $this->assertStringContainsString("Toggle::make('contains_personal_data')", $source);
+        $this->assertStringContainsString("Select::make('personal_data_category')", $source);
+        $this->assertStringContainsString("Toggle::make('special_category_data')", $source);
+        $this->assertStringContainsString('privacyTab()', $source);
         $this->assertStringContainsString("Repeater::make('options')", $source);
         $this->assertStringContainsString('->defaultItems(0)', $source);
         $this->assertStringContainsString("Repeater::make('fill_map')", $source);
