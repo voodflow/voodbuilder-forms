@@ -1,6 +1,6 @@
 {
     "name": "voodflow/vforms",
-    "description": "Vforms — FilamentPHP 5 managed forms plugin: schema builder, API-driven fields, submission analytics, and optional Voodflow nodes.",
+    "description": "Vforms \u2014 FilamentPHP 5 managed forms plugin: schema builder, API-driven fields, submission analytics, and optional Voodflow nodes.",
     "type": "library",
     "license": "proprietary",
     "keywords": [
@@ -51,5 +51,6 @@
         }
     },
     "minimum-stability": "dev",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "version": "0.0.2"
 }
