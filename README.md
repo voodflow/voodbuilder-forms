@@ -142,4 +142,3 @@ See `config/vforms.php`: `enabled`, `standalone`, `voodflow.enabled`, `uploads.*
 
 ## License
 
-Proprietary commercial software — see [LICENSE](LICENSE).
