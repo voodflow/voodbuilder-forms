@@ -19,7 +19,7 @@ import {
  * Form Lookup — resolve options/records via a Forms data source.
  */
 const FormLookupNode = ({ id, data, selected }) => {
-    const nodeColor = data.color || 'sky';
+    const nodeColor = data.color || 'emerald';
     const { configReadOnly, canShowDeleteButton } = useNodeAccessUi(data);
     const { ConfirmModal, SimpleAddButton, VoodflowLogo } = window.VoodflowCommon || {};
     const { setNodes, getEdges } = useReactFlow();

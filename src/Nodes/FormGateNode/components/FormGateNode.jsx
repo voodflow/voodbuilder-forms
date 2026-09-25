@@ -20,7 +20,7 @@ import {
  * Form Gate — branch on form payload / resolved lookup meta.
  */
 const FormGateNode = ({ id, data, selected }) => {
-    const nodeColor = data.color || 'amber';
+    const nodeColor = data.color || 'emerald';
     const { configReadOnly, canShowDeleteButton } = useNodeAccessUi(data);
     const { ConfirmModal, SimpleAddButton, VoodflowLogo } = window.VoodflowCommon || {};
     const { setNodes, getEdges } = useReactFlow();

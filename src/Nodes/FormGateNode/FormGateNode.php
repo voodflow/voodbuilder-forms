@@ -39,7 +39,7 @@ class FormGateNode extends AbstractNode
             'author' => 'Voodbuilder Forms',
             'version' => '1.0.0',
             'tier' => 'PLUGIN',
-            'color' => 'amber',
+            'color' => 'emerald',
             'icon' => 'heroicon-o-shield-check',
             'group' => 'Integrations',
             'category' => 'integration',

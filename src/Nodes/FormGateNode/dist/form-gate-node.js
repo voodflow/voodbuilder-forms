@@ -34,7 +34,7 @@ var VoodflowNode_FormGateNode = (() => {
   ));
   var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-  // ../voodbuilder-forms/src/Nodes/FormGateNode/components/FormGateNode.jsx
+  // ../vforms/src/Nodes/FormGateNode/components/FormGateNode.jsx
   var FormGateNode_exports = {};
   __export(FormGateNode_exports, {
     default: () => FormGateNode_default
@@ -46,6 +46,12 @@ var VoodflowNode_FormGateNode = (() => {
   var import_react2 = __toESM(__require("react"), 1);
 
   // resources/js/constants/uiStyles.js
+  var NODE_DIVIDER = {
+    /** Primary HR below NodeConfigFields (Node Title + Description). */
+    AFTER_CONFIG: "border-b border-slate-100 dark:border-slate-800",
+    /** Optional HR between sections inside the expanded body (e.g. collapsed summary). */
+    SECTION: "border-t border-slate-100 dark:border-slate-800/50"
+  };
   var TYPOGRAPHY = {
     // Labels for input fields, selects, etc.
     LABEL: {
@@ -129,7 +135,7 @@ var VoodflowNode_FormGateNode = (() => {
     DELETE_BUTTON: "nodrag w-6 h-6 flex items-center justify-center rounded-lg hover:bg-rose-500/20 text-white/70 hover:text-rose-200 transition-all"
   };
   var COLLAPSED_NODE_STYLES = {
-    CONTAINER: "p-4 bg-slate-50/50 dark:bg-slate-800/20 rounded-b-xl border-t border-slate-100 dark:border-slate-800/50 overflow-hidden",
+    CONTAINER: `p-4 bg-slate-50/50 dark:bg-slate-800/20 rounded-b-xl ${NODE_DIVIDER.SECTION} overflow-hidden`,
     DESCRIPTION: "text-slate-500 dark:text-slate-400 text-xs italic font-medium leading-relaxed",
     PLACEHOLDER: "text-slate-400 dark:text-slate-500 italic text-sm text-center",
     CONNECT_MESSAGE: "flex flex-col items-center justify-center py-4 gap-3",
@@ -336,9 +342,9 @@ var VoodflowNode_FormGateNode = (() => {
     if (summary) {
       if (typeof summary !== "string") {
         if (noPadding) {
-          return /* @__PURE__ */ import_react6.default.createElement("div", { className: "bg-slate-50/50 dark:bg-slate-800/20 rounded-b-xl border-t border-slate-100 dark:border-slate-800/50" }, summary);
+          return /* @__PURE__ */ import_react6.default.createElement("div", { className: `bg-slate-50/50 dark:bg-slate-800/20 rounded-b-xl ${NODE_DIVIDER.SECTION}` }, summary);
         }
-        return /* @__PURE__ */ import_react6.default.createElement("div", { className: "bg-slate-50/50 dark:bg-slate-800/20 rounded-b-xl border-t border-slate-100 dark:border-slate-800/50 p-4" }, summary);
+        return /* @__PURE__ */ import_react6.default.createElement("div", { className: `bg-slate-50/50 dark:bg-slate-800/20 rounded-b-xl ${NODE_DIVIDER.SECTION} p-4` }, summary);
       }
       return /* @__PURE__ */ import_react6.default.createElement("div", { className: COLLAPSED_NODE_STYLES.CONTAINER }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "text-center space-y-1" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: COLLAPSED_NODE_STYLES.DESCRIPTION }, summary)));
     }
@@ -559,7 +565,7 @@ var VoodflowNode_FormGateNode = (() => {
         ...props
       },
       placeholder && /* @__PURE__ */ import_react10.default.createElement("option", { value: "" }, placeholder),
-      options.map((opt) => /* @__PURE__ */ import_react10.default.createElement("option", { key: opt.value, value: opt.value }, opt.label))
+      options.filter((opt) => !(placeholder && String(opt?.value ?? "") === "")).map((opt) => /* @__PURE__ */ import_react10.default.createElement("option", { key: String(opt.value), value: opt.value }, opt.label))
     );
   };
   var NodeConfigFields = ({
@@ -572,7 +578,7 @@ var VoodflowNode_FormGateNode = (() => {
     color = "slate",
     readOnly = false
   }) => {
-    return /* @__PURE__ */ import_react10.default.createElement("div", { className: "p-4 space-y-4 border-b border-slate-100 dark:border-slate-800" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "grid grid-cols-2 gap-3" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: SPACING.FIELD_GAP }, /* @__PURE__ */ import_react10.default.createElement(FieldLabel, null, "Node Title"), /* @__PURE__ */ import_react10.default.createElement(
+    return /* @__PURE__ */ import_react10.default.createElement("div", { className: `p-4 space-y-4 ${NODE_DIVIDER.AFTER_CONFIG}` }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "grid grid-cols-2 gap-3" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: SPACING.FIELD_GAP }, /* @__PURE__ */ import_react10.default.createElement(FieldLabel, null, "Node Title"), /* @__PURE__ */ import_react10.default.createElement(
       TextInput,
       {
         value: label,
@@ -748,9 +754,9 @@ var VoodflowNode_FormGateNode = (() => {
     };
   };
 
-  // ../voodbuilder-forms/src/Nodes/FormGateNode/components/FormGateNode.jsx
+  // ../vforms/src/Nodes/FormGateNode/components/FormGateNode.jsx
   var FormGateNode = ({ id, data, selected }) => {
-    const nodeColor = data.color || "amber";
+    const nodeColor = data.color || "emerald";
     const { configReadOnly, canShowDeleteButton } = useNodeAccessUi(data);
     const { ConfirmModal, SimpleAddButton, VoodflowLogo } = window.VoodflowCommon || {};
     const { setNodes, getEdges } = (0, import_react19.useReactFlow)();
@@ -889,7 +895,7 @@ var VoodflowNode_FormGateNode = (() => {
           color: nodeColor,
           readOnly: configReadOnly
         }
-      ), /* @__PURE__ */ import_react18.default.createElement("div", { className: "px-4 pb-4 border-t border-slate-100 dark:border-slate-800 pt-4 space-y-3" }, /* @__PURE__ */ import_react18.default.createElement("div", { className: "space-y-1" }, /* @__PURE__ */ import_react18.default.createElement(FieldLabel, { required: true }, "Left"), /* @__PURE__ */ import_react18.default.createElement(
+      ), /* @__PURE__ */ import_react18.default.createElement("div", { className: "p-4 space-y-3" }, /* @__PURE__ */ import_react18.default.createElement("div", { className: "space-y-1" }, /* @__PURE__ */ import_react18.default.createElement(FieldLabel, { required: true }, "Left"), /* @__PURE__ */ import_react18.default.createElement(
         TextInput,
         {
           value: left,

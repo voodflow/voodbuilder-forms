@@ -36,7 +36,7 @@ class FormLookupNode extends AbstractNode
             'author' => 'Voodbuilder Forms',
             'version' => '1.0.0',
             'tier' => 'PLUGIN',
-            'color' => 'sky',
+            'color' => 'emerald',
             'icon' => 'heroicon-o-magnifying-glass',
             'group' => 'Integrations',
             'category' => 'integration',
