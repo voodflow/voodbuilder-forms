@@ -28,7 +28,7 @@ class LabAccessDemoSeeder extends Seeder
 
     private function fixturesPath(string $file): string
     {
-        return dirname(__DIR__, 3).'/resources/demo/lab-access/'.$file;
+        return dirname(__DIR__, 3) . '/resources/demo/lab-access/' . $file;
     }
 
     /**
@@ -38,7 +38,7 @@ class LabAccessDemoSeeder extends Seeder
     {
         $path = $this->fixturesPath($file);
         if (! File::isFile($path)) {
-            $this->command?->warn('Lab-access fixture missing: '.$path);
+            $this->command?->warn('Lab-access fixture missing: ' . $path);
 
             return [];
         }
@@ -65,8 +65,8 @@ class LabAccessDemoSeeder extends Seeder
             }
             $first = (string) ($row['first_name'] ?? '');
             $last = (string) ($row['last_name'] ?? '');
-            $label = trim($matricola.' — '.$first.' '.$last);
-            if (trim($label) === '—' || $label === $matricola.' —') {
+            $label = trim($matricola . ' — ' . $first . ' ' . $last);
+            if (trim($label) === '—' || $label === $matricola . ' —') {
                 $label = $matricola;
             }
 
@@ -481,7 +481,7 @@ TPL;
                 'result_fail' => 'studente non può accedere',
                 'result_bypass' => 'garantito manualmente',
                 'bypass_fields' => ['continue_anyway_labs'],
-                'empty_text' => 'Seleziona almeno un locale per vedere l'esito.',
+                'empty_text' => 'Seleziona almeno un locale per vedere l\'esito.',
                 'visibility' => [
                     'mode' => 'when',
                     'logic' => 'and',
@@ -558,7 +558,7 @@ TPL;
                 ['slug' => $variantSlug],
                 [
                     'name' => $meta['name'],
-                    'description' => 'Demo (stesso contenuto di "'.$slug.'", navigation='.$meta['navigation'].').',
+                    'description' => 'Demo (stesso contenuto di "' . $slug . '", navigation=' . $meta['navigation'] . ').',
                     'enabled' => true,
                     'schema' => $variantSchema,
                 ],
@@ -695,12 +695,12 @@ TPL;
                 ['field' => '{{resolved.student_matricola.meta.training_level}}', 'operator' => 'not_gte_all', 'value' => '{{resolved.labs.meta.required_level}}'],
                 ['field' => '{{fields.continue_anyway}}', 'operator' => 'is_false'],
                 ['field' => '{{fields.continue_anyway_labs}}', 'operator' => 'is_false'],
-            ], 'Lo studente non ha il livello richiesto per uno o più locali selezionati. Spunta "Continua comunque" in questo passaggio per garantire l'accesso manualmente.'),
+            ], 'Lo studente non ha il livello richiesto per uno o più locali selezionati. Spunta "Continua comunque" in questo passaggio per garantire l\'accesso manualmente.'),
             $block('labs_teacher_level', 'Locali — livello docente (o bypass)', [
                 ['field' => '{{resolved.teacher_matricola.meta.training_level}}', 'operator' => 'not_gte_all', 'value' => '{{resolved.labs.meta.required_level}}'],
                 ['field' => '{{fields.continue_anyway_teacher}}', 'operator' => 'is_false'],
                 ['field' => '{{fields.continue_anyway_labs}}', 'operator' => 'is_false'],
-            ], 'Il docente non ha il livello richiesto per uno o più locali. Spunta "Continua comunque" in questo passaggio per garantire l'accesso manualmente.'),
+            ], 'Il docente non ha il livello richiesto per uno o più locali. Spunta "Continua comunque" in questo passaggio per garantire l\'accesso manualmente.'),
         ];
     }
 }
