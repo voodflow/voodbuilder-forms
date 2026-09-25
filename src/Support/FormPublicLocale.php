@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\App;
 /**
  * Whitelist locale for public /view and /embed (?lang= / ?locale=).
  *
- * Only codes published by the host are accepted (no path traversal / invented locales).
+ * Only codes published by the host are accepted (no path traversal / invented locales):
+ * APP_LOCALES / APP_LOCALE in .env via config('app.locales') / config('app.default_locale').
  * Schema field labels stay as authored unless the form itself stores translations.
  */
 final class FormPublicLocale
@@ -22,22 +23,14 @@ final class FormPublicLocale
      */
     public static function options(): array
     {
-        foreach ([
-            self::configGet('vforms.locales'),
-            self::configGet('cosmolab.locales'),
-            self::configGet('app.available_locales'),
-            self::configGet('app.locales'),
-        ] as $candidate) {
-            $normalized = self::normalize($candidate);
-            if ($normalized !== []) {
-                return $normalized;
-            }
+        $normalized = self::normalize(self::configGet('app.locales'));
+        if ($normalized !== []) {
+            return $normalized;
         }
 
-        return [
-            'en' => 'English',
-            'it' => 'Italiano',
-        ];
+        $fallback = self::canonicalize((string) (self::configGet('app.default_locale') ?? self::configGet('app.fallback_locale') ?? 'en'));
+
+        return [$fallback => self::labelFor($fallback)];
     }
 
     /** @return list<string> */
@@ -49,9 +42,7 @@ final class FormPublicLocale
     public static function default(): string
     {
         foreach ([
-            self::configGet('vforms.default_locale'),
-            self::configGet('cosmolab.default_locale'),
-            self::configGet('app.locale'),
+            self::configGet('app.default_locale'),
             self::configGet('app.fallback_locale'),
         ] as $candidate) {
             if (is_string($candidate) && self::isValid($candidate)) {
@@ -191,6 +182,10 @@ final class FormPublicLocale
      */
     private static function normalize(mixed $configured): array
     {
+        if (is_string($configured)) {
+            $configured = array_map('trim', explode(',', $configured));
+        }
+
         if (! is_array($configured) || $configured === []) {
             return [];
         }

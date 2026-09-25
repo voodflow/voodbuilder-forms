@@ -4,11 +4,31 @@ declare(strict_types=1);
 
 namespace Voodflow\Vforms\Tests\Unit;
 
+use Illuminate\Config\Repository;
+use Illuminate\Container\Container;
 use PHPUnit\Framework\TestCase;
 use Voodflow\Vforms\Support\FormPublicLocale;
 
 final class FormPublicLocaleTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $container = new Container;
+        $container->instance('config', new Repository([
+            'app' => ['locales' => 'en,it', 'default_locale' => 'en'],
+        ]));
+        Container::setInstance($container);
+    }
+
+    protected function tearDown(): void
+    {
+        Container::setInstance(null);
+
+        parent::tearDown();
+    }
+
     public function test_sanitize_accepts_whitelisted_codes(): void
     {
         $this->assertSame('en', FormPublicLocale::sanitize('en'));
@@ -30,7 +50,7 @@ final class FormPublicLocaleTest extends TestCase
 
     public function test_sanitize_rejects_unknown_but_shaped_codes(): void
     {
-        // zz is shaped correctly but not in host whitelist (en/it default).
+        // zz is shaped correctly but not in the host whitelist (APP_LOCALES=en,it).
         $this->assertNull(FormPublicLocale::sanitize('zz'));
     }
 

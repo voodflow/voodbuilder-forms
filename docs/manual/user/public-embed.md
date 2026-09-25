@@ -73,7 +73,7 @@ Rejected entries: `*`, `null`, `javascript:`, `data:`, paths, wildcards.
 ></iframe>
 ```
 
-Optional locale: `?lang=en` or `?locale=it` (host whitelist only — typically `cosmolab.locales`). Switches package chrome strings (Continue/Back/Submit) and validation locale; **field labels stay as authored** in the schema unless you maintain translated content yourself.
+Optional locale: `?lang=en` or `?locale=it` (host whitelist only — `APP_LOCALES` in `.env`). Switches package chrome strings (Continue/Back/Submit) and validation locale; **field labels stay as authored** in the schema unless you maintain translated content yourself.
 
 Filament Settings shows a copy-paste snippet after the slug is saved.
 

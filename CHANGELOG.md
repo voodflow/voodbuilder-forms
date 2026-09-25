@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.0.5] - 2026-09-25
+
+### Changed
+
+- Site languages come only from the host app: `APP_LOCALES` / `APP_LOCALE` in `.env` (read via `config('app.locales')` / `config('app.default_locale')`). Removed `vforms.locales` / `vforms.default_locale` (`FORMS_DEFAULT_LOCALE`).
+
+### Upgrade
+
+- Add `'locales' => env('APP_LOCALES', env('APP_LOCALE', 'en'))` and `'default_locale' => env('APP_LOCALE', 'en')` to the host `config/app.php`, set `APP_LOCALES=en,it` (comma separated) and drop language keys from the published package config.
+
 ## [0.0.4] - 2026-09-25
 
 ### Changed

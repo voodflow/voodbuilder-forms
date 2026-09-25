@@ -16,18 +16,6 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Public locales (?lang= / ?locale= on /view and /embed)
-    |--------------------------------------------------------------------------
-    |
-    | Null = inherit from host (cosmolab.locales → app.available_locales → app.locales).
-    | Only whitelisted codes are applied; unknown values are ignored.
-    |
-    */
-    'locales' => null,
-    'default_locale' => env('FORMS_DEFAULT_LOCALE', null),
-
-    /*
-    |--------------------------------------------------------------------------
     | Auto-register FormsModule without Filament plugin
     |--------------------------------------------------------------------------
     |
