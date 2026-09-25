@@ -38,13 +38,13 @@ final class ExtensionRegistriesAndAfterSubmitTest extends TestCase
     public function test_renderer_hooks_concatenate_html(): void
     {
         $hooks = new RendererHooks;
-        $hooks->beforeField(fn (array $ctx): string => '<!--'.$ctx['field_name'].'-->');
+        $hooks->beforeField(fn (array $ctx): string => '<!--' . $ctx['field_name'] . '-->');
         $hooks->afterField(fn (): string => '<!--after-->');
 
         $this->assertSame(
             '<!--email--><!--after-->',
             $hooks->run(RendererHooks::BEFORE_FIELD, ['field_name' => 'email'])
-            .$hooks->run(RendererHooks::AFTER_FIELD, []),
+            . $hooks->run(RendererHooks::AFTER_FIELD, []),
         );
     }
 
@@ -110,7 +110,7 @@ final class ExtensionRegistriesAndAfterSubmitTest extends TestCase
 
     public function test_runtime_handles_redirect_and_captcha(): void
     {
-        $path = dirname(__DIR__, 2).'/resources/js/runtime/form-runtime.js';
+        $path = dirname(__DIR__, 2) . '/resources/js/runtime/form-runtime.js';
         $this->assertFileExists($path);
         $source = (string) file_get_contents($path);
         $this->assertStringContainsString("strategy === 'redirect'", $source);

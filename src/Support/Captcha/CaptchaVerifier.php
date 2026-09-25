@@ -76,7 +76,7 @@ final class CaptchaVerifier
             return null;
         }
 
-        $siteKey = (string) config('vforms.captcha.drivers.'.$driver.'.site_key', '');
+        $siteKey = (string) config('vforms.captcha.drivers.' . $driver . '.site_key', '');
         if ($siteKey === '') {
             return null;
         }
@@ -149,7 +149,7 @@ final class CaptchaVerifier
      */
     private function verifyRecaptcha(string $token, string $driver, ?string $remoteIp): array
     {
-        $secret = (string) config('vforms.captcha.drivers.'.$driver.'.secret_key', '');
+        $secret = (string) config('vforms.captcha.drivers.' . $driver . '.secret_key', '');
         if ($secret === '') {
             Log::warning('vforms: recaptcha enabled but secret_key missing', ['driver' => $driver]);
 

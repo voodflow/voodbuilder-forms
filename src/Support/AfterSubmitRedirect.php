@@ -23,7 +23,7 @@ final class AfterSubmitRedirect
         if ($url === '') {
             $page = trim((string) ($settings['thank_you_page'] ?? ''));
             if ($page !== '') {
-                $url = str_starts_with($page, '/') ? $page : '/'.$page;
+                $url = str_starts_with($page, '/') ? $page : '/' . $page;
             }
         }
 

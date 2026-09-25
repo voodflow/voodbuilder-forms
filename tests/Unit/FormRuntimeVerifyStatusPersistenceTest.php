@@ -13,7 +13,7 @@ final class FormRuntimeVerifyStatusPersistenceTest extends TestCase
 {
     public function test_runtime_preserves_verify_ok_across_run_checks(): void
     {
-        $path = dirname(__DIR__, 2).'/resources/js/runtime/form-runtime.js';
+        $path = dirname(__DIR__, 2) . '/resources/js/runtime/form-runtime.js';
         $this->assertFileExists($path);
 
         $source = (string) file_get_contents($path);

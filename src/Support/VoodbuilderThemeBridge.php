@@ -17,7 +17,7 @@ final class VoodbuilderThemeBridge
 {
     public static function bridgeCssPath(): string
     {
-        return dirname(__DIR__, 2).'/resources/css/voodbuilder-bridge.css';
+        return dirname(__DIR__, 2) . '/resources/css/voodbuilder-bridge.css';
     }
 
     public static function bridgeCss(): string
@@ -37,7 +37,7 @@ final class VoodbuilderThemeBridge
             return '';
         }
 
-        return '<style data-vforms-voodbuilder-bridge>'.$css.'</style>';
+        return '<style data-vforms-voodbuilder-bridge>' . $css . '</style>';
     }
 
     /**
@@ -46,7 +46,7 @@ final class VoodbuilderThemeBridge
      */
     public static function headTags(): string
     {
-        return FormChromeCss::styleTag().self::bridgeStyleTag();
+        return FormChromeCss::styleTag() . self::bridgeStyleTag();
     }
 
     /**
@@ -74,8 +74,8 @@ final class VoodbuilderThemeBridge
         }
 
         $map = [
-            $dir.'/voodbuilder-bridge.css' => self::bridgeCss(),
-            $dir.'/form-chrome.css' => self::chromeCssWithoutStyleTags(),
+            $dir . '/voodbuilder-bridge.css' => self::bridgeCss(),
+            $dir . '/form-chrome.css' => self::chromeCssWithoutStyleTags(),
         ];
 
         foreach ($map as $target => $contents) {

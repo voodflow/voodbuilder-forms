@@ -22,7 +22,7 @@ final class ModelIntegrationCatalog
             ->all();
     }
 
-    public static function find(int|string|null $id): ?ModelIntegration
+    public static function find(int | string | null $id): ?ModelIntegration
     {
         if ($id === null || $id === '') {
             return null;

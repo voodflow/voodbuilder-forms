@@ -103,7 +103,7 @@ final class FormRuleWorkflowContext
 
         $first = trim((string) ($meta['first_name'] ?? ''));
         $last = trim((string) ($meta['last_name'] ?? ''));
-        $fullName = trim($first.' '.$last);
+        $fullName = trim($first . ' ' . $last);
 
         return array_filter([
             'role' => $role,

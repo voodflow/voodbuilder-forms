@@ -29,8 +29,8 @@ final class FormsLang
             $current = $translator->getLocale();
 
             foreach (array_values(array_unique(array_filter([$current, 'en']))) as $try) {
-                $line = trans('vforms::forms.'.$key, $replace, $try);
-                if (is_string($line) && $line !== '' && $line !== 'vforms::forms.'.$key) {
+                $line = trans('vforms::forms.' . $key, $replace, $try);
+                if (is_string($line) && $line !== '' && $line !== 'vforms::forms.' . $key) {
                     return $line;
                 }
             }
@@ -60,7 +60,7 @@ final class FormsLang
         $target = 'en';
 
         if (is_string($locale) && $locale !== '') {
-            $langDir = dirname(__DIR__, 2).'/resources/lang/'.$locale;
+            $langDir = dirname(__DIR__, 2) . '/resources/lang/' . $locale;
             $target = is_dir($langDir) ? $locale : 'en';
         }
 
@@ -85,7 +85,7 @@ final class FormsLang
         $search = [];
         $values = [];
         foreach ($replace as $key => $value) {
-            $search[] = ':'.$key;
+            $search[] = ':' . $key;
             $values[] = (string) ($value ?? '');
         }
 

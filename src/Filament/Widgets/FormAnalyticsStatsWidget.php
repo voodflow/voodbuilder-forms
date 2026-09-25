@@ -23,7 +23,7 @@ class FormAnalyticsStatsWidget extends StatsOverviewWidget
 
     protected static bool $isLazy = false;
 
-    protected int|string|array $columnSpan = 'full';
+    protected int | string | array $columnSpan = 'full';
 
     protected function getHeading(): ?string
     {
@@ -57,7 +57,7 @@ class FormAnalyticsStatsWidget extends StatsOverviewWidget
         $summary = FormAnalytics::summary($this->record);
         $byLocale = $summary['by_locale'] ?? [];
         $completion = $summary['completion_rate'] !== null
-            ? number_format($summary['completion_rate'], 1).'%'
+            ? number_format($summary['completion_rate'], 1) . '%'
             : '—';
 
         $completionColor = match (true) {
@@ -73,13 +73,13 @@ class FormAnalyticsStatsWidget extends StatsOverviewWidget
         $completionHelp = FormsLang::get('overview.stat_completion_help', 'Passed submits ÷ starts (max 100%)');
 
         if ($viewsLocale = FormAnalytics::localeBreakdownHint($byLocale, 'views')) {
-            $viewsHelp .= ' · '.$viewsLocale;
+            $viewsHelp .= ' · ' . $viewsLocale;
         }
         if ($startsLocale = FormAnalytics::localeBreakdownHint($byLocale, 'starts')) {
-            $startsHelp .= ' · '.$startsLocale;
+            $startsHelp .= ' · ' . $startsLocale;
         }
         if ($subsLocale = FormAnalytics::localeBreakdownHint($byLocale, 'submissions')) {
-            $subsHelp .= ' · '.$subsLocale;
+            $subsHelp .= ' · ' . $subsLocale;
         }
 
         $stats = [
@@ -112,7 +112,7 @@ class FormAnalyticsStatsWidget extends StatsOverviewWidget
             $spamColor = $summary['spam'] > 0 ? 'danger' : 'gray';
             $spamHelp = FormsLang::get('overview.stat_spam_help', 'Honeypot traps (fake success, not stored)');
             if ($spamLocale = FormAnalytics::localeBreakdownHint($byLocale, 'spam')) {
-                $spamHelp .= ' · '.$spamLocale;
+                $spamHelp .= ' · ' . $spamLocale;
             }
             $stats[] = Stat::make(FormsLang::get('overview.spam', 'Spam attempts'), (string) $summary['spam'])
                 ->description($spamHelp)

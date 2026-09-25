@@ -20,7 +20,7 @@ class EditForm extends EditRecord
 
     protected static string $resource = FormResource::class;
 
-    public function getTitle(): string|Htmlable
+    public function getTitle(): string | Htmlable
     {
         $name = trim((string) ($this->getRecordTitle() ?: ''));
 

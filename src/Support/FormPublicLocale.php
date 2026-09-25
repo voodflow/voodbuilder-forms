@@ -133,7 +133,7 @@ final class FormPublicLocale
             return $url;
         }
 
-        return $url.(str_contains($url, '?') ? '&' : '?').'lang='.rawurlencode($locale);
+        return $url . (str_contains($url, '?') ? '&' : '?') . 'lang=' . rawurlencode($locale);
     }
 
     /**
@@ -183,7 +183,7 @@ final class FormPublicLocale
             return $lang;
         }
 
-        return $lang.'_'.strtoupper($parts[1]);
+        return $lang . '_' . strtoupper($parts[1]);
     }
 
     /**

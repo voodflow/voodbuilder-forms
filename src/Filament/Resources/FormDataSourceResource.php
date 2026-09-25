@@ -35,7 +35,7 @@ class FormDataSourceResource extends Resource
 {
     protected static ?string $model = FormDataSource::class;
 
-    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-circle-stack';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-circle-stack';
 
     protected static ?int $navigationSort = 6;
 

@@ -267,7 +267,7 @@ CSS
      */
     public static function stepsCssRaw(): string
     {
-        $path = dirname(__DIR__, 2).'/resources/css/form-steps.css';
+        $path = dirname(__DIR__, 2) . '/resources/css/form-steps.css';
         if (! is_file($path)) {
             return '';
         }
@@ -299,7 +299,7 @@ CSS
             return '';
         }
 
-        return '<style data-vforms-steps-css>'.$css.'</style>';
+        return '<style data-vforms-steps-css>' . $css . '</style>';
     }
 
     /**
@@ -325,6 +325,6 @@ CSS
             return '';
         }
 
-        return '<style data-vforms-custom-css>'.$safe.'</style>';
+        return '<style data-vforms-custom-css>' . $safe . '</style>';
     }
 }

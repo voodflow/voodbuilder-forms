@@ -90,7 +90,7 @@ class FormLookupNode extends AbstractNode
         $first = $options[0] ?? null;
         $output = array_merge($context->input, [
             $outputKey => $options,
-            $outputKey.'_first' => $first,
+            $outputKey . '_first' => $first,
             'data' => Arr::get($context->input, 'data', [$context->input]),
         ]);
 

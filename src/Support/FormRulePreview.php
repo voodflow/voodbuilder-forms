@@ -99,9 +99,9 @@ final class FormRulePreview
         return FormsLang::withLocale($locale, function () use ($rule, $fieldLabels, $schemaFields, $livewireId): HtmlString {
             return new HtmlString(
                 '<div class="space-y-4">'
-                .(string) self::summaryHtml($rule, $fieldLabels, $schemaFields, $locale)
-                .(string) self::previewHtml($rule, $fieldLabels, $schemaFields, $livewireId, $locale)
-                .'</div>',
+                . (string) self::summaryHtml($rule, $fieldLabels, $schemaFields, $locale)
+                . (string) self::previewHtml($rule, $fieldLabels, $schemaFields, $livewireId, $locale)
+                . '</div>',
             );
         });
     }
@@ -127,30 +127,30 @@ final class FormRulePreview
             $chips = '';
             foreach ($used as $name) {
                 $label = $fieldLabels[$name] ?? $name;
-                $chips .= '<span class="'.self::CHIP.'">'
-                    .e($label).'</span>';
+                $chips .= '<span class="' . self::CHIP . '">'
+                    . e($label) . '</span>';
             }
 
             $usedHtml = $used === []
                 ? ''
                 : '<div>'
-                    .'<div class="'.self::LABEL.' mb-1.5">'.e(FormsLang::get('rules.used_fields', 'Used fields')).'</div>'
-                    .'<div class="flex flex-wrap gap-1.5">'.$chips.'</div></div>';
+                    . '<div class="' . self::LABEL . ' mb-1.5">' . e(FormsLang::get('rules.used_fields', 'Used fields')) . '</div>'
+                    . '<div class="flex flex-wrap gap-1.5">' . $chips . '</div></div>';
 
             return new HtmlString(
                 '<div class="space-y-4">'
-                .'<div class="'.self::SURFACE.'">'
-                .'<div class="'.self::LABEL.' mb-1">'.e(FormsLang::get('rules.live_summary', 'Live summary')).'</div>'
-                .'<p class="'.self::BODY.' leading-relaxed">'.e($summary).'</p>'
-                .'</div>'
-                .$usedHtml
-                .'<p class="text-xs text-gray-500 dark:text-gray-400">'
-                .e(FormsLang::get(
+                . '<div class="' . self::SURFACE . '">'
+                . '<div class="' . self::LABEL . ' mb-1">' . e(FormsLang::get('rules.live_summary', 'Live summary')) . '</div>'
+                . '<p class="' . self::BODY . ' leading-relaxed">' . e($summary) . '</p>'
+                . '</div>'
+                . $usedHtml
+                . '<p class="text-xs text-gray-500 dark:text-gray-400">'
+                . e(FormsLang::get(
                     'rules.deps_note',
                     'Dependencies are inferred automatically from the fields used in this rule.',
                 ))
-                .'</p>'
-                .'</div>',
+                . '</p>'
+                . '</div>',
             );
         });
     }
@@ -280,7 +280,7 @@ final class FormRulePreview
         $type = (string) ($schemaField['type'] ?? 'text');
         $label = $fieldLabels[$record] ?? (string) ($schemaField['label'] ?? $record);
         if ($meta !== null) {
-            $label = $label.' · '.CheckTokenSuggestions::metaLabel($meta);
+            $label = $label . ' · ' . CheckTokenSuggestions::metaLabel($meta);
         }
 
         $operator = Comparison::normalizeOperator($condition['operator'] ?? '');
@@ -308,7 +308,7 @@ final class FormRulePreview
 
         if ($meta !== null) {
             return [
-                'id' => 'resolved.'.$record.'.meta.'.$meta,
+                'id' => 'resolved.' . $record . '.meta.' . $meta,
                 'kind' => 'resolved_meta',
                 'record' => $record,
                 'meta' => $meta,
@@ -320,7 +320,7 @@ final class FormRulePreview
         }
 
         return [
-            'id' => 'fields.'.$record,
+            'id' => 'fields.' . $record,
             'kind' => $input === 'checkbox' ? 'checkbox' : 'field',
             'name' => $record,
             'label' => $fieldLabels[$record] ?? $label,
@@ -346,9 +346,9 @@ final class FormRulePreview
         $empty = e(FormsLang::get('rules.preview_empty', 'Add IF conditions to preview this rule.'));
 
         if ($slots === [] || $livewireId === null || $livewireId === '') {
-            return '<div class="'.self::SURFACE.' '.self::DIVIDER.'">'
-                .'<div class="'.self::LABEL.' mb-1">'.$title.'</div>'
-                .'<p class="text-sm text-gray-500 dark:text-gray-400">'.$empty.'</p></div>';
+            return '<div class="' . self::SURFACE . ' ' . self::DIVIDER . '">'
+                . '<div class="' . self::LABEL . ' mb-1">' . $title . '</div>'
+                . '<p class="text-sm text-gray-500 dark:text-gray-400">' . $empty . '</p></div>';
         }
 
         $defaults = [];
@@ -362,14 +362,14 @@ final class FormRulePreview
             $slotIndex = count($defaults) - 1;
             if (($slot['kind'] ?? '') === 'checkbox' || ($slot['input'] ?? '') === 'checkbox') {
                 $fieldsHtml .= '<label class="flex items-center gap-2 py-1 text-sm text-gray-950 dark:text-white">'
-                    .'<input type="checkbox" class="fi-checkbox-input" x-model="values['.$slotIndex.']" @change="run()">'
-                    .'<span>'.$label.'</span></label>';
+                    . '<input type="checkbox" class="fi-checkbox-input" x-model="values[' . $slotIndex . ']" @change="run()">'
+                    . '<span>' . $label . '</span></label>';
             } else {
                 $type = ($slot['input'] ?? 'text') === 'number' ? 'number' : 'text';
                 $fieldsHtml .= '<label class="block space-y-1">'
-                    .'<span class="'.self::LABEL.'">'.$label.'</span>'
-                    .'<input type="'.$type.'" class="vforms-rp-input" x-model="values['.$slotIndex.']" @input="run()">'
-                    .'</label>';
+                    . '<span class="' . self::LABEL . '">' . $label . '</span>'
+                    . '<input type="' . $type . '" class="vforms-rp-input" x-model="values[' . $slotIndex . ']" @input="run()">'
+                    . '</label>';
             }
         }
 
@@ -388,19 +388,19 @@ final class FormRulePreview
             'Change the values below to simulate the IF side. The result updates immediately.',
         ));
 
-        return '<div class="'.self::SURFACE.' '.self::DIVIDER.'" wire:ignore x-data="vformsRulePreview(\''.$b64.'\')">'
-            .'<div class="'.self::LABEL.' mb-1">'.$title.'</div>'
-            .'<p class="mb-2 text-xs text-gray-500 dark:text-gray-400">'.$howTo.'</p>'
-            .'<div class="space-y-2">'.$fieldsHtml.'</div>'
-            .'<div class="mt-3 rounded-lg px-3 py-2 text-sm" x-show="status" x-cloak :class="bannerClass">'
-            .'<div class="flex flex-wrap items-center justify-between gap-2">'
-            .'<p class="font-medium" x-text="status"></p>'
-            .'<span class="rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide" :class="badgeClass" x-text="matchBadge"></span>'
-            .'</div>'
-            .'<p class="mt-1 text-xs opacity-80" x-show="branchLabel" x-text="branchLabel"></p>'
-            .'<p class="mt-1 text-gray-700 dark:text-gray-200" x-show="message" x-text="message"></p>'
-            .'</div>'
-            .'</div>';
+        return '<div class="' . self::SURFACE . ' ' . self::DIVIDER . '" wire:ignore x-data="vformsRulePreview(\'' . $b64 . '\')">'
+            . '<div class="' . self::LABEL . ' mb-1">' . $title . '</div>'
+            . '<p class="mb-2 text-xs text-gray-500 dark:text-gray-400">' . $howTo . '</p>'
+            . '<div class="space-y-2">' . $fieldsHtml . '</div>'
+            . '<div class="mt-3 rounded-lg px-3 py-2 text-sm" x-show="status" x-cloak :class="bannerClass">'
+            . '<div class="flex flex-wrap items-center justify-between gap-2">'
+            . '<p class="font-medium" x-text="status"></p>'
+            . '<span class="rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide" :class="badgeClass" x-text="matchBadge"></span>'
+            . '</div>'
+            . '<p class="mt-1 text-xs opacity-80" x-show="branchLabel" x-text="branchLabel"></p>'
+            . '<p class="mt-1 text-gray-700 dark:text-gray-200" x-show="message" x-text="message"></p>'
+            . '</div>'
+            . '</div>';
     }
 
     public static function chromeStyle(): string
@@ -472,7 +472,7 @@ CSS;
 
     public static function alpineScript(): string
     {
-        return self::chromeStyle().<<<'JS'
+        return self::chromeStyle() . <<<'JS'
 <script>
 window.vformsRulePreview = window.vformsRulePreview || function (b64) {
   const bin = atob(b64)
@@ -687,8 +687,8 @@ JS;
                 ['color' => $color, 'label' => $label],
             );
         } catch (\Throwable) {
-            return '<span class="'.self::CHIP.'">'
-                .e($label).'</span>';
+            return '<span class="' . self::CHIP . '">'
+                . e($label) . '</span>';
         }
     }
 }

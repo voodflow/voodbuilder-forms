@@ -146,16 +146,16 @@ final class FormTranslation
             return $slug;
         }
 
-        $candidate = $slug.'-'.$locale;
+        $candidate = $slug . '-' . $locale;
         if (! Form::query()->where('slug', $candidate)->where('locale', $locale)->exists()) {
             return $candidate;
         }
 
         $i = 2;
-        while (Form::query()->where('slug', $candidate.'-'.$i)->where('locale', $locale)->exists()) {
+        while (Form::query()->where('slug', $candidate . '-' . $i)->where('locale', $locale)->exists()) {
             $i++;
         }
 
-        return $candidate.'-'.$i;
+        return $candidate . '-' . $i;
     }
 }

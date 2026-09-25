@@ -45,7 +45,7 @@ final class FormPublicLocaleTest extends TestCase
         $other = $default === 'en' ? 'it' : 'en';
         if (FormPublicLocale::isValid($other)) {
             $this->assertSame(
-                $base.'?lang='.$other,
+                $base . '?lang=' . $other,
                 FormPublicLocale::appendQuery($base, ['lang' => $other]),
             );
         }

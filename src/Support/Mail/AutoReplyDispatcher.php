@@ -60,7 +60,7 @@ final class AutoReplyDispatcher
 
         $subject = trim((string) ($autoReply['subject'] ?? ''));
         if ($subject === '') {
-            $subject = 'We received your submission: '.$form->name;
+            $subject = 'We received your submission: ' . $form->name;
         }
 
         $body = trim((string) ($autoReply['body'] ?? ''));
@@ -79,12 +79,12 @@ final class AutoReplyDispatcher
                 $submission->forceFill(['resolved' => $resolved])->save();
 
                 $confirmUrl = FormSubmissionConfirmController::signedUrl($submission);
-                $body .= "\n\n".FormsLang::get(
+                $body .= "\n\n" . FormsLang::get(
                     'notifications.doi_confirm_link',
                     'Please confirm your email by visiting this link:',
-                )."\n".$confirmUrl;
+                ) . "\n" . $confirmUrl;
             } else {
-                $body .= "\n\n".FormsLang::get(
+                $body .= "\n\n" . FormsLang::get(
                     'notifications.doi_confirm_note',
                     'Please confirm your email to complete this request.',
                 );

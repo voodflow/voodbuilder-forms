@@ -16,7 +16,7 @@ final class FormRuntimeBypassAndAfterSubmitTest extends TestCase
 {
     public function test_runtime_skips_clear_when_panel_hidden(): void
     {
-        $path = dirname(__DIR__, 2).'/resources/js/runtime/form-runtime.js';
+        $path = dirname(__DIR__, 2) . '/resources/js/runtime/form-runtime.js';
         $this->assertFileExists($path);
         $source = (string) file_get_contents($path);
 

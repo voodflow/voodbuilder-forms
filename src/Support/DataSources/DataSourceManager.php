@@ -47,7 +47,7 @@ final class DataSourceManager
         $this->drivers[$name] = $driver;
     }
 
-    public function registerCallback(string $name, callable|string $callback): void
+    public function registerCallback(string $name, callable | string $callback): void
     {
         $this->callbacks[$name] = $callback;
         $this->drivers[DataSourceDriver::Callback->value] = new CallbackDataSourceDriver($this->callbacks);

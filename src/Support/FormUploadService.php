@@ -40,7 +40,7 @@ final class FormUploadService
 
         $disk = (string) config('vforms.uploads.disk', 'local');
         $dir = trim((string) config('vforms.uploads.directory', 'vforms/uploads'), '/');
-        $path = $dir.'/'.$form->getKey().'/'.Str::ulid().'.'.$ext;
+        $path = $dir . '/' . $form->getKey() . '/' . Str::ulid() . '.' . $ext;
 
         Storage::disk($disk)->put($path, file_get_contents($file->getRealPath()) ?: '');
 
@@ -76,14 +76,14 @@ final class FormUploadService
 
         $disk = (string) config('vforms.uploads.disk', 'local');
         $dir = trim((string) config('vforms.uploads.directory', 'vforms/uploads'), '/');
-        $path = $dir.'/'.$form->getKey().'/'.Str::ulid().'.'.$parsed['ext'];
+        $path = $dir . '/' . $form->getKey() . '/' . Str::ulid() . '.' . $parsed['ext'];
 
         Storage::disk($disk)->put($path, $parsed['binary']);
 
         return [
             'path' => $path,
             'disk' => $disk,
-            'original' => $fieldName.'.'.$parsed['ext'],
+            'original' => $fieldName . '.' . $parsed['ext'],
             'mime' => $parsed['mime'],
             'size' => strlen($parsed['binary']),
         ];

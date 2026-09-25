@@ -108,6 +108,7 @@ final class FormRuntimeController
         foreach ([CaptchaVerifier::RESPONSE_FIELD, 'cf-turnstile-response', 'g-recaptcha-response'] as $captchaKey) {
             if ($request->filled($captchaKey)) {
                 $input[CaptchaVerifier::RESPONSE_FIELD] = (string) $request->input($captchaKey);
+
                 break;
             }
         }
@@ -510,28 +511,28 @@ final class FormRuntimeController
             $prefix = trim((string) config('vforms.runtime.admin_route_prefix', 'forms-admin'), '/');
 
             return [
-                'submit' => url($prefix.'/'.$id.'/submit'),
-                'lookup' => url($prefix.'/'.$id.'/lookup'),
-                'check' => url($prefix.'/'.$id.'/check'),
-                'action' => url($prefix.'/'.$id.'/action'),
-                'upload' => url($prefix.'/'.$id.'/upload'),
-                'verify' => url($prefix.'/'.$id.'/verify'),
-                'track' => url($prefix.'/'.$id.'/track'),
-                'schema' => url($prefix.'/'.$id),
+                'submit' => url($prefix . '/' . $id . '/submit'),
+                'lookup' => url($prefix . '/' . $id . '/lookup'),
+                'check' => url($prefix . '/' . $id . '/check'),
+                'action' => url($prefix . '/' . $id . '/action'),
+                'upload' => url($prefix . '/' . $id . '/upload'),
+                'verify' => url($prefix . '/' . $id . '/verify'),
+                'track' => url($prefix . '/' . $id . '/track'),
+                'schema' => url($prefix . '/' . $id),
             ];
         }
 
         $prefix = trim((string) config('vforms.runtime.route_prefix', 'forms'), '/');
 
         return [
-            'submit' => url($prefix.'/'.$id.'/submit'),
-            'lookup' => url($prefix.'/'.$id.'/lookup'),
-            'check' => url($prefix.'/'.$id.'/check'),
-            'action' => url($prefix.'/'.$id.'/action'),
-            'upload' => url($prefix.'/'.$id.'/upload'),
-            'verify' => url($prefix.'/'.$id.'/verify'),
-            'track' => url($prefix.'/'.$id.'/track'),
-            'schema' => url($prefix.'/'.$id),
+            'submit' => url($prefix . '/' . $id . '/submit'),
+            'lookup' => url($prefix . '/' . $id . '/lookup'),
+            'check' => url($prefix . '/' . $id . '/check'),
+            'action' => url($prefix . '/' . $id . '/action'),
+            'upload' => url($prefix . '/' . $id . '/upload'),
+            'verify' => url($prefix . '/' . $id . '/verify'),
+            'track' => url($prefix . '/' . $id . '/track'),
+            'schema' => url($prefix . '/' . $id),
         ];
     }
 

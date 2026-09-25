@@ -88,7 +88,7 @@ final class ChecksFlowSync
             $sourceId = trim((string) ($data['source_check_id'] ?? $data['source_rule_id'] ?? ''));
             $ruleId = $sourceId !== ''
                 ? $sourceId
-                : self::RULE_ID_PREFIX.preg_replace('/[^a-zA-Z0-9_]+/', '_', (string) $nodeId);
+                : self::RULE_ID_PREFIX . preg_replace('/[^a-zA-Z0-9_]+/', '_', (string) $nodeId);
 
             $evaluateOn = $trigger['when'] === 'on_submit'
                 ? ['on_submit']

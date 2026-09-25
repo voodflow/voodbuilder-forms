@@ -55,7 +55,7 @@ class FormEmbedToken extends Model
 
         $visible = min(4, strlen($token));
 
-        return str_repeat('•', max(0, strlen($token) - $visible)).substr($token, -$visible);
+        return str_repeat('•', max(0, strlen($token) - $visible)) . substr($token, -$visible);
     }
 
     /**

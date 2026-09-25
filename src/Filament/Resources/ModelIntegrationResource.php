@@ -32,7 +32,7 @@ class ModelIntegrationResource extends Resource
 {
     protected static ?string $model = ModelIntegration::class;
 
-    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-link';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-link';
 
     protected static ?int $navigationSort = 7;
 
@@ -81,7 +81,7 @@ class ModelIntegrationResource extends Resource
                                 ->options(fn (): array => ModelAnalyzer::discoverModelOptions())
                                 ->getSearchResultsUsing(fn (string $search): array => ModelAnalyzer::discoverModelOptions($search))
                                 ->getOptionLabelUsing(fn (?string $value): ?string => $value
-                                    ? class_basename($value).' ('.$value.')'
+                                    ? class_basename($value) . ' (' . $value . ')'
                                     : null)
                                 ->live()
                                 ->afterStateUpdated(function ($state, callable $set, Get $get): void {
@@ -125,7 +125,7 @@ class ModelIntegrationResource extends Resource
                                                 ->options(function (Get $get): array {
                                                     $options = [];
                                                     foreach (ModelAnalyzer::analyze(self::resolveModelClass($get))['relations'] as $name => $related) {
-                                                        $options[$name] = Str::headline($name).' ('.class_basename($related).')';
+                                                        $options[$name] = Str::headline($name) . ' (' . class_basename($related) . ')';
                                                     }
 
                                                     return $options;
@@ -159,7 +159,7 @@ class ModelIntegrationResource extends Resource
                                             Repeater::make('nested_relations')
                                                 ->label(__('vforms::forms.model_integrations.fields.nested_relations'))
                                                 ->helperText(__('vforms::forms.model_integrations.helpers.nested_relations'))
-                                                ->itemLabel(fn (array $state): ?string => ($state['relation'] ?? '').' → '.implode(', ', $state['fields'] ?? []))
+                                                ->itemLabel(fn (array $state): ?string => ($state['relation'] ?? '') . ' → ' . implode(', ', $state['fields'] ?? []))
                                                 ->schema([
                                                     Select::make('relation')
                                                         ->label(__('vforms::forms.model_integrations.fields.expand_relation'))
@@ -167,7 +167,7 @@ class ModelIntegrationResource extends Resource
                                                             $related = (string) ($get('../../related_class') ?: $get('../related_class') ?: '');
                                                             $options = [];
                                                             foreach (ModelAnalyzer::analyze($related)['relations'] as $name => $class) {
-                                                                $options[$name] = Str::headline($name).' ('.class_basename($class).')';
+                                                                $options[$name] = Str::headline($name) . ' (' . class_basename($class) . ')';
                                                             }
 
                                                             return $options;

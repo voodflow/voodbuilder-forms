@@ -86,7 +86,7 @@ final class FormWebhookDispatcher
         ];
 
         if ($secret !== '') {
-            $headers['X-Vforms-Signature'] = 'sha256='.hash_hmac('sha256', $json, $secret);
+            $headers['X-Vforms-Signature'] = 'sha256=' . hash_hmac('sha256', $json, $secret);
         }
 
         try {

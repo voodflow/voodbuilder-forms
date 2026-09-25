@@ -39,7 +39,7 @@ final class FormEmbedHtml
         return self::wrap(
             formId: $formId,
             formSlug: $formSlug,
-            innerHtml: '<p class="m-0 text-sm text-gray-600">'.e('Form “'.$name.'” not found or disabled.').'</p>',
+            innerHtml: '<p class="m-0 text-sm text-gray-600">' . e('Form “' . $name . '” not found or disabled.') . '</p>',
         );
     }
 
@@ -64,9 +64,9 @@ HTML;
     {
         $safeId = e($formId);
         $slugAttr = $formSlug !== null && $formSlug !== ''
-            ? ' data-vforms-form-slug="'.e($formSlug).'"'
+            ? ' data-vforms-form-slug="' . e($formSlug) . '"'
             : '';
-        $action = e(url(trim((string) config('vforms.runtime.route_prefix', 'forms'), '/').'/'.$formId.'/submit'));
+        $action = e(url(trim((string) config('vforms.runtime.route_prefix', 'forms'), '/') . '/' . $formId . '/submit'));
 
         // Section + content container so the editor content-width toolbar can box the form
         // (full → normal → custom) without creating an empty orphan sibling.

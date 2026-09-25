@@ -137,10 +137,10 @@ final class FormSubmissionCsvExporter
                         if (is_bool($v)) {
                             $v = $v ? '1' : '0';
                         }
-                        $cells[] = $k.'='.(string) $v;
+                        $cells[] = $k . '=' . (string) $v;
                     }
                     if ($cells !== []) {
-                        $parts[] = '#'.$i.' '.implode(', ', $cells);
+                        $parts[] = '#' . $i . ' ' . implode(', ', $cells);
                     }
                 }
 

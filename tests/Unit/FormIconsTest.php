@@ -70,7 +70,7 @@ final class FormIconsTest extends TestCase
     public function test_form_icons_imports_filament_generate_icon_html(): void
     {
         $source = (string) file_get_contents(
-            dirname(__DIR__, 2).'/src/Support/FormIcons.php'
+            dirname(__DIR__, 2) . '/src/Support/FormIcons.php'
         );
 
         $this->assertStringContainsString(

@@ -63,7 +63,7 @@ final class TokenPickerTest extends TestCase
     public function test_renderer_emits_display_template_attribute(): void
     {
         $src = (string) file_get_contents(
-            dirname(__DIR__, 2).'/src/Support/FormRenderer.php'
+            dirname(__DIR__, 2) . '/src/Support/FormRenderer.php'
         );
 
         $this->assertStringContainsString('data-vforms-display-template', $src);
@@ -74,7 +74,7 @@ final class TokenPickerTest extends TestCase
     public function test_field_editor_exposes_display_template_and_token_picker(): void
     {
         $src = (string) file_get_contents(
-            dirname(__DIR__, 2).'/src/Filament/Resources/FormResource/Schemas/FormFieldEditorSchema.php'
+            dirname(__DIR__, 2) . '/src/Filament/Resources/FormResource/Schemas/FormFieldEditorSchema.php'
         );
 
         $this->assertStringContainsString("Textarea::make('display_template')", $src);
@@ -118,7 +118,7 @@ final class TokenPickerTest extends TestCase
             '{{resolved.student_matricola.label}}' => 'label',
         ];
         foreach (['a', 'b', 'c', 'd'] as $meta) {
-            $tokens['{{resolved.student_matricola.meta.'.$meta.'}}'] = $meta;
+            $tokens['{{resolved.student_matricola.meta.' . $meta . '}}'] = $meta;
         }
 
         $groups = TokenPicker::groupedOptions($tokens);
@@ -131,7 +131,7 @@ final class TokenPickerTest extends TestCase
 
     public function test_copy_panel_view_exists(): void
     {
-        $path = dirname(__DIR__, 2).'/resources/views/filament/token-picker-panel.blade.php';
+        $path = dirname(__DIR__, 2) . '/resources/views/filament/token-picker-panel.blade.php';
         $this->assertFileExists($path);
         $src = (string) file_get_contents($path);
         $this->assertStringContainsString('vformsTokOpen', $src);

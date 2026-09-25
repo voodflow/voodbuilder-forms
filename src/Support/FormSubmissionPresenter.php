@@ -213,7 +213,7 @@ final class FormSubmissionPresenter
             }
 
             $title = $itemPrefix !== ''
-                ? $itemPrefix.' '.$index
+                ? $itemPrefix . ' ' . $index
                 : FormsLang::get('submissions.repeater_row', 'Row :number', ['number' => $index]);
 
             $items[] = [

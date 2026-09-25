@@ -240,7 +240,7 @@ final class FormBuilderComposition
                 $id = Str::slug($label);
             }
             if ($id === '') {
-                $id = 'step-'.(count($steps) + 1);
+                $id = 'step-' . (count($steps) + 1);
             }
             if ($label === '') {
                 $label = $id;

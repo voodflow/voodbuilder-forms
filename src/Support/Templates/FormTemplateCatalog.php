@@ -24,11 +24,11 @@ final class FormTemplateCatalog
 {
     public static function basePath(?string $pack = null): string
     {
-        $root = dirname(__DIR__, 3).DIRECTORY_SEPARATOR.'resources'.DIRECTORY_SEPARATOR.'templates';
+        $root = dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . 'resources' . DIRECTORY_SEPARATOR . 'templates';
 
         return $pack === null || $pack === ''
             ? $root
-            : $root.DIRECTORY_SEPARATOR.trim($pack, '/\\');
+            : $root . DIRECTORY_SEPARATOR . trim($pack, '/\\');
     }
 
     /**
@@ -46,7 +46,7 @@ final class FormTemplateCatalog
             if ($entry === '.' || $entry === '..') {
                 continue;
             }
-            if (is_dir($root.DIRECTORY_SEPARATOR.$entry)) {
+            if (is_dir($root . DIRECTORY_SEPARATOR . $entry)) {
                 $packs[] = $entry;
             }
         }
@@ -61,7 +61,7 @@ final class FormTemplateCatalog
      */
     public static function dataSources(string $pack = 'dummyjson'): array
     {
-        $path = self::basePath($pack).DIRECTORY_SEPARATOR.'data-sources.json';
+        $path = self::basePath($pack) . DIRECTORY_SEPARATOR . 'data-sources.json';
         if (! is_file($path)) {
             return [];
         }
@@ -142,7 +142,7 @@ final class FormTemplateCatalog
     public static function selectOptionsHtml(string $pack = 'dummyjson', ?string $category = null, ?string $search = null): array
     {
         $blank = '<span class="font-medium text-gray-950 dark:text-white">Blank form</span>'
-            .'<span class="mt-0.5 block text-sm text-gray-500 dark:text-gray-400">Start from scratch — no fields preloaded.</span>';
+            . '<span class="mt-0.5 block text-sm text-gray-500 dark:text-gray-400">Start from scratch — no fields preloaded.</span>';
 
         $out = ['' => $blank];
         $category = $category !== null ? trim($category) : null;
@@ -249,7 +249,7 @@ final class FormTemplateCatalog
                 continue;
             }
 
-            $tpl = self::loadFile($dir.DIRECTORY_SEPARATOR.$entry);
+            $tpl = self::loadFile($dir . DIRECTORY_SEPARATOR . $entry);
             if ($tpl === null) {
                 continue;
             }

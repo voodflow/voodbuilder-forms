@@ -10,7 +10,7 @@ use Voodflow\Vforms\Support\FormTranslationGroupQuery;
 
 trait ScopesListTableToCanonicalTranslationGroups
 {
-    protected function getTableQuery(): Builder|Relation|null
+    protected function getTableQuery(): Builder | Relation | null
     {
         $query = parent::getTableQuery();
 

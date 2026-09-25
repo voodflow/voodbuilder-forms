@@ -50,7 +50,7 @@ final class FormsEditorBlocks
                 ->filter(fn (Form $form): bool => $form->enabled && $form->availableInEditor())
                 ->each(function (Form $form) use ($blockLabel): void {
                     Voodbuilder::editorBlock(
-                        id: 'voodbuilder-form-'.$form->getKey(),
+                        id: 'voodbuilder-form-' . $form->getKey(),
                         label: $form->name,
                         category: 'Forms',
                         content: FormEmbedHtml::forForm($form, forEditor: true),

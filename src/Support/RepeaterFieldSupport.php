@@ -121,17 +121,17 @@ final class RepeaterFieldSupport
         $parentRules = ['array'];
         if ($required || $min > 0) {
             $parentRules[] = 'required';
-            $parentRules[] = 'min:'.$min;
+            $parentRules[] = 'min:' . $min;
         } else {
             $parentRules[] = 'nullable';
         }
-        $parentRules[] = 'max:'.$max;
+        $parentRules[] = 'max:' . $max;
         $rules[$fieldName] = $parentRules;
-        $rules[$fieldName.'.*'] = ['array'];
+        $rules[$fieldName . '.*'] = ['array'];
 
         foreach (self::subfields($field) as $sub) {
             $subName = (string) $sub['name'];
-            $key = $fieldName.'.*.'.$subName;
+            $key = $fieldName . '.*.' . $subName;
             $subType = FormFieldType::tryFrom((string) ($sub['type'] ?? 'text'));
             $subRules = ['nullable'];
 
@@ -157,10 +157,10 @@ final class RepeaterFieldSupport
             }
 
             if (is_numeric($sub['min_length'] ?? null) && (int) $sub['min_length'] > 0) {
-                $subRules[] = 'min:'.(int) $sub['min_length'];
+                $subRules[] = 'min:' . (int) $sub['min_length'];
             }
             if (is_numeric($sub['max_length'] ?? null) && (int) $sub['max_length'] > 0) {
-                $subRules[] = 'max:'.(int) $sub['max_length'];
+                $subRules[] = 'max:' . (int) $sub['max_length'];
             }
 
             $rules[$key] = array_values(array_unique($subRules));
@@ -199,10 +199,10 @@ final class RepeaterFieldSupport
                 if (is_bool($val)) {
                     $val = $val ? '1' : '0';
                 }
-                $cells[] = $label.'='.(string) $val;
+                $cells[] = $label . '=' . (string) $val;
             }
             if ($cells !== []) {
-                $parts[] = '#'.$index.' '.implode(', ', $cells);
+                $parts[] = '#' . $index . ' ' . implode(', ', $cells);
             }
         }
 

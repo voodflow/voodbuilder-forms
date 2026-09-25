@@ -331,10 +331,10 @@ final class FormRuleAstTest extends TestCase
     public function test_rule_editor_uses_tailwind_studio_view(): void
     {
         $schema = (string) file_get_contents(
-            dirname(__DIR__, 2).'/src/Filament/Resources/FormResource/Schemas/FormChecksEditorSchema.php',
+            dirname(__DIR__, 2) . '/src/Filament/Resources/FormResource/Schemas/FormChecksEditorSchema.php',
         );
         $view = (string) file_get_contents(
-            dirname(__DIR__, 2).'/resources/views/filament/rules-studio.blade.php',
+            dirname(__DIR__, 2) . '/resources/views/filament/rules-studio.blade.php',
         );
 
         $this->assertStringContainsString('rules_studio', $schema);
@@ -365,7 +365,7 @@ final class FormRuleAstTest extends TestCase
     public function test_field_editor_omits_when_this_changes_tab(): void
     {
         $schema = (string) file_get_contents(
-            dirname(__DIR__, 2).'/src/Filament/Resources/FormResource/Schemas/FormFieldEditorSchema.php',
+            dirname(__DIR__, 2) . '/src/Filament/Resources/FormResource/Schemas/FormFieldEditorSchema.php',
         );
 
         $this->assertStringNotContainsString('self::gatesTab()', $schema);
@@ -407,7 +407,7 @@ final class FormRuleAstTest extends TestCase
 
         $this->assertTrue(
             str_contains($html, 'On step advance') || str_contains($html, 'Al cambio step'),
-            'Expected on_step badge in: '.$html,
+            'Expected on_step badge in: ' . $html,
         );
     }
 

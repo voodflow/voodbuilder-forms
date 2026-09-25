@@ -42,9 +42,9 @@ final class ChecksFlowFromChecks
 
             $safe = preg_replace('/[^a-zA-Z0-9_]+/', '_', $id) ?: 'rule';
             $y = 40 + ($row * self::ROW_GAP);
-            $trigId = 'trig_'.$safe;
-            $ifId = 'if_'.$safe;
-            $outId = 'out_'.$safe;
+            $trigId = 'trig_' . $safe;
+            $ifId = 'if_' . $safe;
+            $outId = 'out_' . $safe;
 
             $evaluateOn = is_array($rule['evaluate_on'] ?? null) ? $rule['evaluate_on'] : ['on_change'];
             $when = in_array('on_change', $evaluateOn, true) ? 'on_change' : 'on_submit';
@@ -105,14 +105,14 @@ final class ChecksFlowFromChecks
             ];
 
             $edges[] = [
-                'id' => 'e_'.$safe.'_trig_if',
+                'id' => 'e_' . $safe . '_trig_if',
                 'source' => $trigId,
                 'target' => $ifId,
                 'sourceHandle' => null,
                 'targetHandle' => null,
             ];
             $edges[] = [
-                'id' => 'e_'.$safe.'_if_out',
+                'id' => 'e_' . $safe . '_if_out',
                 'source' => $ifId,
                 'target' => $outId,
                 'sourceHandle' => 'false',

@@ -54,7 +54,7 @@ final class FormGatePresets
      */
     public static function buildRule(string $preset, array $input = []): array
     {
-        $id = trim((string) ($input['id'] ?? '')) ?: 'rule_'.substr(sha1($preset.microtime()), 0, 8);
+        $id = trim((string) ($input['id'] ?? '')) ?: 'rule_' . substr(sha1($preset . microtime()), 0, 8);
         $name = trim((string) ($input['name'] ?? $input['label'] ?? '')) ?: $id;
         $left = FormRuleAst::normalizeToken((string) ($input['left'] ?? $input['field'] ?? ''));
         $right = $input['right'] ?? $input['value'] ?? null;
@@ -164,7 +164,7 @@ final class FormGatePresets
             }
 
             $kept[] = self::buildRule((string) ($gate['preset'] ?? 'must_be_true'), [
-                'id' => self::FIELD_GATE_PREFIX.$name,
+                'id' => self::FIELD_GATE_PREFIX . $name,
                 'name' => (string) ($gate['label'] ?? ($field['label'] ?? $name)),
                 'left' => $left,
                 'right' => $gate['right'] ?? null,

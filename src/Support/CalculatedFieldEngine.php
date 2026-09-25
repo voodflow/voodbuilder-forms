@@ -139,7 +139,7 @@ final class CalculatedFieldEngine
         return (string) preg_replace_callback(
             '/\{\{\s*([^}]+?)\s*\}\}/',
             static function (array $m) use ($context): string {
-                $val = TokenResolver::resolve('{{'.trim($m[1]).'}}', $context);
+                $val = TokenResolver::resolve('{{' . trim($m[1]) . '}}', $context);
                 if ($val === null || $val === '') {
                     return '0';
                 }
@@ -203,6 +203,7 @@ final class CalculatedFieldEngine
         if ($value === null || $value === '') {
             return 0;
         }
+
         try {
             return Carbon::parse((string) $value)->age;
         } catch (InvalidFormatException) {

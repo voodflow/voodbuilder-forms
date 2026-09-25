@@ -59,18 +59,18 @@ final class FormSubmissionMail extends Mailable
                 ? (string) ($value ?? '')
                 : (json_encode($value, JSON_UNESCAPED_UNICODE) ?: '');
             $rows .= '<tr><th style="text-align:left;padding:.35rem .5rem;border-bottom:1px solid #e2e8f0">'
-                .e($key)
-                .'</th><td style="padding:.35rem .5rem;border-bottom:1px solid #e2e8f0">'
-                .nl2br(e($display))
-                .'</td></tr>';
+                . e($key)
+                . '</th><td style="padding:.35rem .5rem;border-bottom:1px solid #e2e8f0">'
+                . nl2br(e($display))
+                . '</td></tr>';
         }
 
         $id = $this->submission?->getKey() ?? 'n/a';
 
         return '<div style="font-family:system-ui,sans-serif;font-size:14px;color:#0f172a">'
-            .'<p>New submission for <strong>'.e($this->form->name).'</strong>.</p>'
-            .'<p>Submission ID: <code>'.e((string) $id).'</code></p>'
-            .'<table style="border-collapse:collapse;width:100%;max-width:640px">'.$rows.'</table>'
-            .'</div>';
+            . '<p>New submission for <strong>' . e($this->form->name) . '</strong>.</p>'
+            . '<p>Submission ID: <code>' . e((string) $id) . '</code></p>'
+            . '<table style="border-collapse:collapse;width:100%;max-width:640px">' . $rows . '</table>'
+            . '</div>';
     }
 }

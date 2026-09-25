@@ -10,7 +10,7 @@ final class AdminTweaksChevronTest extends TestCase
 {
     public function test_admin_tweaks_force_visible_expand_chevron(): void
     {
-        $path = dirname(__DIR__, 2).'/resources/views/filament/admin-tweaks.blade.php';
+        $path = dirname(__DIR__, 2) . '/resources/views/filament/admin-tweaks.blade.php';
         $this->assertFileExists($path);
         $src = (string) file_get_contents($path);
 

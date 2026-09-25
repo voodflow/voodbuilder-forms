@@ -22,7 +22,7 @@ class FormAnalyticsBySourceWidget extends TableWidget
 
     protected static bool $isLazy = false;
 
-    protected int|string|array $columnSpan = 'full';
+    protected int | string | array $columnSpan = 'full';
 
     protected static ?string $heading = null;
 
@@ -88,7 +88,7 @@ class FormAnalyticsBySourceWidget extends TableWidget
         foreach ($summary['by_source'] as $key => $row) {
             $label = $key === '_unknown'
                 ? FormsLang::get('overview.source_unknown', 'Unknown')
-                : FormsLang::get('submission_source.'.$key, (string) $row['label']);
+                : FormsLang::get('submission_source.' . $key, (string) $row['label']);
 
             $rows[] = [
                 'id' => (string) $key,
@@ -98,7 +98,7 @@ class FormAnalyticsBySourceWidget extends TableWidget
                 'submissions' => (int) $row['submissions'],
                 'spam' => (int) ($row['spam'] ?? 0),
                 'completion' => $row['completion_rate'] !== null
-                    ? number_format((float) $row['completion_rate'], 1).'%'
+                    ? number_format((float) $row['completion_rate'], 1) . '%'
                     : '—',
             ];
         }

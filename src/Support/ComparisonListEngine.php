@@ -60,7 +60,7 @@ final class ComparisonListEngine
                 continue;
             }
 
-            $right = $metaKey !== '' ? Arr::get($item, 'meta.'.$metaKey) : null;
+            $right = $metaKey !== '' ? Arr::get($item, 'meta.' . $metaKey) : null;
             $passed = Comparison::evaluate($left, $operator, $right);
             $bypass = ! $passed && $bypassActive;
             $status = $passed ? 'pass' : ($bypass ? 'bypass' : 'fail');

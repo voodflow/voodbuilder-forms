@@ -60,9 +60,9 @@ final class EmbedOriginAllowlist
             return null;
         }
 
-        $origin = $scheme.'://'.$host;
+        $origin = $scheme . '://' . $host;
         if (isset($parts['port'])) {
-            $origin .= ':'.(int) $parts['port'];
+            $origin .= ':' . (int) $parts['port'];
         }
 
         // Path/query/userinfo must not be part of an origin allowlist entry.
@@ -170,9 +170,9 @@ final class EmbedOriginAllowlist
         if (is_string($referer) && $referer !== '') {
             $parts = parse_url($referer);
             if (is_array($parts) && ! empty($parts['scheme']) && ! empty($parts['host'])) {
-                $candidate = $parts['scheme'].'://'.$parts['host'];
+                $candidate = $parts['scheme'] . '://' . $parts['host'];
                 if (isset($parts['port'])) {
-                    $candidate .= ':'.(int) $parts['port'];
+                    $candidate .= ':' . (int) $parts['port'];
                 }
 
                 return self::normalize($candidate);

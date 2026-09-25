@@ -85,7 +85,7 @@ class FormResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
-    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-clipboard-document-list';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-clipboard-document-list';
 
     protected static ?int $navigationSort = 5;
 
@@ -255,7 +255,7 @@ class FormResource extends Resource
                                                 )->columnSpan(['default' => 12, 'lg' => 4]),
                                                 Placeholder::make('translation_links')
                                                     ->label(FormsLang::get('fields.translations', 'Translations'))
-                                                    ->content(function (?Form $record): HtmlString|string {
+                                                    ->content(function (?Form $record): HtmlString | string {
                                                         if ($record === null || blank($record->translation_group_id)) {
                                                             return FormsLang::get('translation.none_yet', 'No linked translations yet.');
                                                         }
@@ -275,12 +275,12 @@ class FormResource extends Resource
                                                                 $label = FormPublicLocale::options()[$form->locale] ?? $form->locale;
                                                                 $url = static::getUrl('edit', ['record' => $form]);
 
-                                                                return '<a href="'.e($url).'" class="inline-flex items-center rounded-md bg-primary-50 px-2 py-1 text-xs font-medium text-primary-700 ring-1 ring-inset ring-primary-600/10 hover:bg-primary-100 dark:bg-primary-400/10 dark:text-primary-400 dark:ring-primary-400/30 dark:hover:bg-primary-400/20">'.e($label).'</a>';
+                                                                return '<a href="' . e($url) . '" class="inline-flex items-center rounded-md bg-primary-50 px-2 py-1 text-xs font-medium text-primary-700 ring-1 ring-inset ring-primary-600/10 hover:bg-primary-100 dark:bg-primary-400/10 dark:text-primary-400 dark:ring-primary-400/30 dark:hover:bg-primary-400/20">' . e($label) . '</a>';
                                                             })
                                                             ->implode(' ');
 
                                                         return new HtmlString(
-                                                            '<div class="flex flex-wrap items-center gap-1.5">'.$links.'</div>'
+                                                            '<div class="flex flex-wrap items-center gap-1.5">' . $links . '</div>'
                                                         );
                                                     })
                                                     ->visibleOn('edit')
@@ -323,14 +323,14 @@ class FormResource extends Resource
                                     FormAnalyticsStatsWidget::class,
                                     fn (?Form $record): array => ['record' => $record],
                                 )
-                                    ->key(fn (?Form $record): string => 'form-analytics-stats-'.(string) ($record?->getKey() ?? 'new'))
+                                    ->key(fn (?Form $record): string => 'form-analytics-stats-' . (string) ($record?->getKey() ?? 'new'))
                                     ->visible(fn (?Form $record): bool => $record instanceof Form && $record->exists)
                                     ->columnSpanFull(),
                                 SchemaLivewire::make(
                                     FormAnalyticsBySourceWidget::class,
                                     fn (?Form $record): array => ['record' => $record],
                                 )
-                                    ->key(fn (?Form $record): string => 'form-analytics-source-'.(string) ($record?->getKey() ?? 'new'))
+                                    ->key(fn (?Form $record): string => 'form-analytics-source-' . (string) ($record?->getKey() ?? 'new'))
                                     ->visible(fn (?Form $record): bool => $record instanceof Form && $record->exists)
                                     ->columnSpanFull(),
                             ]),
@@ -558,8 +558,8 @@ class FormResource extends Resource
                                                     if ($slug === '') {
                                                         return new HtmlString(
                                                             '<p class="text-sm text-gray-500 dark:text-gray-400">'
-                                                            .e(FormsLang::get('fields.form_url_need_slug', 'Save a slug to see the public form URL.'))
-                                                            .'</p>'
+                                                            . e(FormsLang::get('fields.form_url_need_slug', 'Save a slug to see the public form URL.'))
+                                                            . '</p>'
                                                         );
                                                     }
 
@@ -570,11 +570,11 @@ class FormResource extends Resource
 
                                                     return new HtmlString(
                                                         '<div class="flex flex-wrap items-center gap-3 text-sm">'
-                                                        .'<code class="break-all rounded-lg bg-gray-50 px-3 py-2 font-mono text-xs ring-1 ring-gray-950/5 dark:bg-white/5 dark:ring-white/10">'.e($viewUrl).'</code>'
-                                                        .'<a class="font-medium text-primary-600 hover:underline dark:text-primary-400" href="'.e($viewUrl).'" target="_blank" rel="noopener noreferrer">'
-                                                        .e(FormsLang::get('fields.open_form', 'Open form →'))
-                                                        .'</a>'
-                                                        .'</div>'
+                                                        . '<code class="break-all rounded-lg bg-gray-50 px-3 py-2 font-mono text-xs ring-1 ring-gray-950/5 dark:bg-white/5 dark:ring-white/10">' . e($viewUrl) . '</code>'
+                                                        . '<a class="font-medium text-primary-600 hover:underline dark:text-primary-400" href="' . e($viewUrl) . '" target="_blank" rel="noopener noreferrer">'
+                                                        . e(FormsLang::get('fields.open_form', 'Open form →'))
+                                                        . '</a>'
+                                                        . '</div>'
                                                     );
                                                 })
                                                 ->columnSpan(9),
@@ -665,8 +665,8 @@ class FormResource extends Resource
                                                     if ($slug === '') {
                                                         return new HtmlString(
                                                             '<p class="text-sm text-gray-500">'
-                                                            .e(FormsLang::get('fields.embed_snippet_need_slug', 'Save a slug to see public URLs and the iframe snippet.'))
-                                                            .'</p>'
+                                                            . e(FormsLang::get('fields.embed_snippet_need_slug', 'Save a slug to see public URLs and the iframe snippet.'))
+                                                            . '</p>'
                                                         );
                                                     }
 
@@ -688,23 +688,23 @@ class FormResource extends Resource
 
                                                     return new HtmlString(
                                                         '<div class="grid grid-cols-1 gap-3 text-sm lg:grid-cols-2">'
-                                                        .'<div><div class="text-xs text-gray-500 dark:text-gray-400">'
-                                                        .e(FormsLang::get('fields.public_view_url', 'Standalone page'))
-                                                        .'</div><code class="mt-1 block break-all rounded-lg bg-gray-50 px-3 py-2 font-mono text-xs ring-1 ring-gray-950/5 dark:bg-white/5 dark:ring-white/10">'.e($viewUrl).'</code></div>'
-                                                        .'<div><div class="text-xs text-gray-500 dark:text-gray-400">'
-                                                        .e(FormsLang::get('fields.public_embed_url', 'Embed URL'))
-                                                        .'</div><code class="mt-1 block break-all rounded-lg bg-gray-50 px-3 py-2 font-mono text-xs ring-1 ring-gray-950/5 dark:bg-white/5 dark:ring-white/10">'.e($embedUrl).'</code></div>'
-                                                        .'<div class="lg:col-span-2"><div class="mb-1 text-xs font-medium text-gray-700 dark:text-gray-200">'
-                                                        .e(FormsLang::get('fields.iframe_snippet_label', 'Partner iframe'))
-                                                        .'</div>'
-                                                        .'<pre class="whitespace-pre-wrap break-all rounded-lg bg-gray-50 p-3 text-xs ring-1 ring-gray-950/5 dark:bg-white/5 dark:ring-white/10">'.e($iframe).'</pre>'
-                                                        .'<p class="mt-2 text-xs text-gray-500 dark:text-gray-400">'
-                                                        .e(FormsLang::get(
+                                                        . '<div><div class="text-xs text-gray-500 dark:text-gray-400">'
+                                                        . e(FormsLang::get('fields.public_view_url', 'Standalone page'))
+                                                        . '</div><code class="mt-1 block break-all rounded-lg bg-gray-50 px-3 py-2 font-mono text-xs ring-1 ring-gray-950/5 dark:bg-white/5 dark:ring-white/10">' . e($viewUrl) . '</code></div>'
+                                                        . '<div><div class="text-xs text-gray-500 dark:text-gray-400">'
+                                                        . e(FormsLang::get('fields.public_embed_url', 'Embed URL'))
+                                                        . '</div><code class="mt-1 block break-all rounded-lg bg-gray-50 px-3 py-2 font-mono text-xs ring-1 ring-gray-950/5 dark:bg-white/5 dark:ring-white/10">' . e($embedUrl) . '</code></div>'
+                                                        . '<div class="lg:col-span-2"><div class="mb-1 text-xs font-medium text-gray-700 dark:text-gray-200">'
+                                                        . e(FormsLang::get('fields.iframe_snippet_label', 'Partner iframe'))
+                                                        . '</div>'
+                                                        . '<pre class="whitespace-pre-wrap break-all rounded-lg bg-gray-50 p-3 text-xs ring-1 ring-gray-950/5 dark:bg-white/5 dark:ring-white/10">' . e($iframe) . '</pre>'
+                                                        . '<p class="mt-2 text-xs text-gray-500 dark:text-gray-400">'
+                                                        . e(FormsLang::get(
                                                             'fields.embed_token_required_note',
                                                             'Embed token required in ?embed_token=… — see manual for locales and CSRF.',
                                                         ))
-                                                        .'</p></div>'
-                                                        .'</div>'
+                                                        . '</p></div>'
+                                                        . '</div>'
                                                     );
                                                 })
                                                 ->columnSpanFull(),
@@ -717,18 +717,18 @@ class FormResource extends Resource
                                         'pageClass' => EditForm::class,
                                     ],
                                 )
-                                    ->key(fn (?Form $record): string => 'embed-tokens-'.(string) ($record?->getKey() ?? 'new'))
+                                    ->key(fn (?Form $record): string => 'embed-tokens-' . (string) ($record?->getKey() ?? 'new'))
                                     ->visible(fn (?Form $record): bool => $record instanceof Form)
                                     ->columnSpanFull(),
                                 Placeholder::make('embed_tokens_save_first')
                                     ->hiddenLabel()
                                     ->content(new HtmlString(
                                         '<p class="text-sm text-gray-500">'
-                                        .e(FormsLang::get(
+                                        . e(FormsLang::get(
                                             'embed_tokens.save_form_first',
                                             'Save the form once to manage embed tokens.',
                                         ))
-                                        .'</p>'
+                                        . '</p>'
                                     ))
                                     ->visible(fn (?Form $record): bool => ! ($record instanceof Form)),
                             ]),
@@ -1280,7 +1280,7 @@ class FormResource extends Resource
     {
         $options = [];
         foreach (Comparison::selectOptionsFor($current) as $key => $label) {
-            $options[$key] = FormsLang::get('operators.'.$key, $label);
+            $options[$key] = FormsLang::get('operators.' . $key, $label);
         }
 
         return $options;

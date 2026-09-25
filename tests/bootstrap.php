@@ -9,7 +9,7 @@ declare(strict_types=1);
  * Composer metadata still points at the pre-rename package name.
  */
 $root = dirname(__DIR__);
-$hostAutoload = $root.'/../../../vendor/autoload.php';
+$hostAutoload = $root . '/../../../vendor/autoload.php';
 
 if (! is_file($hostAutoload)) {
     fwrite(STDERR, "Host vendor/autoload.php not found at {$hostAutoload}\n");
@@ -25,7 +25,7 @@ $loader = new class
 
     public function addPsr4(string $prefix, string $baseDir): void
     {
-        $this->prefixes[$prefix] = rtrim($baseDir, '/').'/';
+        $this->prefixes[$prefix] = rtrim($baseDir, '/') . '/';
     }
 
     public function register(): void
@@ -36,8 +36,8 @@ $loader = new class
                     continue;
                 }
 
-                $relative = str_replace('\\', '/', substr($class, strlen($prefix))).'.php';
-                $file = $baseDir.$relative;
+                $relative = str_replace('\\', '/', substr($class, strlen($prefix))) . '.php';
+                $file = $baseDir . $relative;
                 if (is_file($file)) {
                     require $file;
                 }
@@ -46,7 +46,7 @@ $loader = new class
     }
 };
 
-$loader->addPsr4('Voodflow\\Vforms\\', $root.'/src');
-$loader->addPsr4('Voodflow\\Vforms\\Tests\\', $root.'/tests');
-$loader->addPsr4('Voodflow\\Voodbuilder\\Modules\\Forms\\', $root.'/src/Modules/Forms');
+$loader->addPsr4('Voodflow\\Vforms\\', $root . '/src');
+$loader->addPsr4('Voodflow\\Vforms\\Tests\\', $root . '/tests');
+$loader->addPsr4('Voodflow\\Voodbuilder\\Modules\\Forms\\', $root . '/src/Modules/Forms');
 $loader->register();

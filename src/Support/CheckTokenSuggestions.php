@@ -56,19 +56,19 @@ final class CheckTokenSuggestions
             $fieldTitle = $label !== '' ? $label : $name;
 
             // Plain field value: show only the field label.
-            $options['{{fields.'.$name.'}}'] = $fieldTitle;
+            $options['{{fields.' . $name . '}}'] = $fieldTitle;
 
             $sourceKey = trim((string) ($field['data_source'] ?? ''));
             if ($sourceKey === '') {
                 continue;
             }
 
-            $options['{{resolved.'.$name.'.value}}'] = FormsLang::get(
+            $options['{{resolved.' . $name . '.value}}'] = FormsLang::get(
                 'checks.tokens.resolved_value',
                 ':title · value',
                 ['title' => $fieldTitle],
             );
-            $options['{{resolved.'.$name.'.label}}'] = FormsLang::get(
+            $options['{{resolved.' . $name . '.label}}'] = FormsLang::get(
                 'checks.tokens.resolved_label',
                 ':title · label',
                 ['title' => $fieldTitle],
@@ -97,7 +97,7 @@ final class CheckTokenSuggestions
                     continue;
                 }
 
-                $options['{{resolved.'.$name.'.meta.'.$metaKey.'}}'] = FormsLang::get(
+                $options['{{resolved.' . $name . '.meta.' . $metaKey . '}}'] = FormsLang::get(
                     'checks.tokens.resolved_meta',
                     ':title · :meta',
                     ['title' => $fieldTitle, 'meta' => self::metaLabel($metaKey)],
@@ -146,11 +146,12 @@ final class CheckTokenSuggestions
                     if ($label !== '') {
                         $fieldTitle = $label;
                     }
+
                     break;
                 }
             }
 
-            return $fieldTitle.' · '.self::metaLabel($m[2]);
+            return $fieldTitle . ' · ' . self::metaLabel($m[2]);
         }
 
         return $token;
@@ -160,7 +161,7 @@ final class CheckTokenSuggestions
     {
         // Host apps may override via lang key checks.meta.{key}; no domain defaults in the plugin.
         return FormsLang::get(
-            'checks.meta.'.$metaKey,
+            'checks.meta.' . $metaKey,
             Str::headline($metaKey),
         );
     }

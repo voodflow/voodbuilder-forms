@@ -63,7 +63,7 @@ final class UploadGuard
 
         return [
             'ext' => $m[1] === 'jpeg' ? 'jpg' : 'png',
-            'mime' => 'image/'.$m[1],
+            'mime' => 'image/' . $m[1],
             'binary' => $binary,
         ];
     }

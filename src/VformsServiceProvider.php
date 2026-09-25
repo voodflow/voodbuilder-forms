@@ -95,7 +95,7 @@ class VformsServiceProvider extends PackageServiceProvider
         // Filament plugin activate() / FormsModule::registerBlocks() may call
         // __("vforms::…") before Spatie's bootPackageTranslations().
         // Laravel caches empty namespace loads forever for the request.
-        $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'vforms');
+        $this->loadTranslationsFrom(__DIR__ . '/../resources/lang', 'vforms');
 
         // Optional Voodflow bridge — never hard-requires the package.
         if (VoodflowIntegration::available()) {
@@ -153,12 +153,12 @@ class VformsServiceProvider extends PackageServiceProvider
 
         if ($this->app->runningInConsole()) {
             $this->publishes([
-                __DIR__.'/../resources/js/runtime/form-runtime.js' => public_path('vendor/vforms/form-runtime.js'),
-                __DIR__.'/../resources/js/editor/plugin.js' => public_path('vendor/vforms/editor-plugin.js'),
-                __DIR__.'/../resources/css/voodbuilder-bridge.css' => public_path('vendor/vforms/voodbuilder-bridge.css'),
-                __DIR__.'/../resources/css/form-steps.css' => public_path('vendor/vforms/form-steps.css'),
-                __DIR__.'/../resources/dist/checks-flow.js' => public_path('vendor/vforms/checks-flow.js'),
-                __DIR__.'/../resources/dist/checks-flow.css' => public_path('vendor/vforms/checks-flow.css'),
+                __DIR__ . '/../resources/js/runtime/form-runtime.js' => public_path('vendor/vforms/form-runtime.js'),
+                __DIR__ . '/../resources/js/editor/plugin.js' => public_path('vendor/vforms/editor-plugin.js'),
+                __DIR__ . '/../resources/css/voodbuilder-bridge.css' => public_path('vendor/vforms/voodbuilder-bridge.css'),
+                __DIR__ . '/../resources/css/form-steps.css' => public_path('vendor/vforms/form-steps.css'),
+                __DIR__ . '/../resources/dist/checks-flow.js' => public_path('vendor/vforms/checks-flow.js'),
+                __DIR__ . '/../resources/dist/checks-flow.css' => public_path('vendor/vforms/checks-flow.css'),
             ], 'vforms-assets');
         }
     }
@@ -192,7 +192,7 @@ class VformsServiceProvider extends PackageServiceProvider
             function (): string {
                 $src = e(asset('vendor/vforms/form-runtime.js'));
 
-                return '<script src="'.$src.'" defer data-vforms-runtime></script>';
+                return '<script src="' . $src . '" defer data-vforms-runtime></script>';
             },
             scopes: [
                 CreateForm::class,
@@ -205,8 +205,8 @@ class VformsServiceProvider extends PackageServiceProvider
             PanelsRenderHook::SCRIPTS_AFTER,
             function (): string {
                 $publicJs = public_path('vendor/vforms/checks-flow.js');
-                $packageJs = __DIR__.'/../resources/dist/checks-flow.js';
-                $packageCss = __DIR__.'/../resources/dist/checks-flow.css';
+                $packageJs = __DIR__ . '/../resources/dist/checks-flow.js';
+                $packageCss = __DIR__ . '/../resources/dist/checks-flow.css';
                 $publicCss = public_path('vendor/vforms/checks-flow.css');
 
                 if (! is_file($publicJs) && is_file($packageJs)) {
@@ -225,9 +225,9 @@ class VformsServiceProvider extends PackageServiceProvider
                 $tags = '';
                 $cssPath = is_file($publicCss) ? $publicCss : $packageCss;
                 if (is_file($cssPath) && is_file($publicCss)) {
-                    $tags .= '<link rel="stylesheet" href="'.e(asset('vendor/vforms/checks-flow.css')).'" data-vforms-checks-flow-css />';
+                    $tags .= '<link rel="stylesheet" href="' . e(asset('vendor/vforms/checks-flow.css')) . '" data-vforms-checks-flow-css />';
                 }
-                $tags .= '<script src="'.e(asset('vendor/vforms/checks-flow.js')).'?v='.e((string) filemtime($srcPath)).'" defer data-vforms-checks-flow></script>';
+                $tags .= '<script src="' . e(asset('vendor/vforms/checks-flow.js')) . '?v=' . e((string) filemtime($srcPath)) . '" defer data-vforms-checks-flow></script>';
 
                 return $tags;
             },
@@ -280,7 +280,7 @@ class VformsServiceProvider extends PackageServiceProvider
                 $pushed = true;
                 $src = asset('vendor/vforms/form-runtime.js');
                 View::startPush('scripts');
-                echo '<script src="'.e($src).'" defer data-vforms-runtime></script>';
+                echo '<script src="' . e($src) . '" defer data-vforms-runtime></script>';
                 View::stopPush();
             },
         );
@@ -360,7 +360,7 @@ class VformsServiceProvider extends PackageServiceProvider
 
         $prefix = trim((string) config('vforms.runtime.route_prefix', 'forms'), '/');
 
-        Route::middleware(['web', 'throttle:'.config('vforms.runtime.throttle', '30,1'), SetFormsRuntimeMode::class.':public'])
+        Route::middleware(['web', 'throttle:' . config('vforms.runtime.throttle', '30,1'), SetFormsRuntimeMode::class . ':public'])
             ->prefix($prefix)
             ->name('vforms.')
             ->group(function (): void {
@@ -375,18 +375,18 @@ class VformsServiceProvider extends PackageServiceProvider
                 Route::get('{form}', [FormRuntimeController::class, 'schema'])->name('schema');
                 Route::post('{form}/submit', [FormRuntimeController::class, 'submit'])->name('submit');
                 Route::post('{form}/track', [FormRuntimeController::class, 'track'])
-                    ->middleware('throttle:'.config('vforms.runtime.lookup_throttle', '60,1'))
+                    ->middleware('throttle:' . config('vforms.runtime.lookup_throttle', '60,1'))
                     ->name('track');
                 Route::post('{form}/lookup', [FormRuntimeController::class, 'lookup'])
-                    ->middleware('throttle:'.config('vforms.runtime.lookup_throttle', '60,1'))
+                    ->middleware('throttle:' . config('vforms.runtime.lookup_throttle', '60,1'))
                     ->name('lookup');
                 Route::post('{form}/check', [FormRuntimeController::class, 'check'])->name('check');
                 Route::post('{form}/action', [FormRuntimeController::class, 'action'])->name('action');
                 Route::post('{form}/upload', [FormRuntimeController::class, 'upload'])
-                    ->middleware('throttle:'.config('vforms.runtime.upload_throttle', '20,1'))
+                    ->middleware('throttle:' . config('vforms.runtime.upload_throttle', '20,1'))
                     ->name('upload');
                 Route::post('{form}/verify', [FormRuntimeController::class, 'verify'])
-                    ->middleware('throttle:'.config('vforms.runtime.lookup_throttle', '60,1'))
+                    ->middleware('throttle:' . config('vforms.runtime.lookup_throttle', '60,1'))
                     ->name('verify');
             });
 
@@ -395,8 +395,8 @@ class VformsServiceProvider extends PackageServiceProvider
         Route::middleware([
             'web',
             'auth',
-            'throttle:'.config('vforms.runtime.admin_throttle', '60,1'),
-            SetFormsRuntimeMode::class.':admin',
+            'throttle:' . config('vforms.runtime.admin_throttle', '60,1'),
+            SetFormsRuntimeMode::class . ':admin',
         ])
             ->prefix($adminPrefix)
             ->name('vforms.admin.')
@@ -404,18 +404,18 @@ class VformsServiceProvider extends PackageServiceProvider
                 Route::get('{form}', [FormRuntimeController::class, 'schema'])->name('schema');
                 Route::post('{form}/submit', [FormRuntimeController::class, 'submit'])->name('submit');
                 Route::post('{form}/track', [FormRuntimeController::class, 'track'])
-                    ->middleware('throttle:'.config('vforms.runtime.lookup_throttle', '60,1'))
+                    ->middleware('throttle:' . config('vforms.runtime.lookup_throttle', '60,1'))
                     ->name('track');
                 Route::post('{form}/lookup', [FormRuntimeController::class, 'lookup'])
-                    ->middleware('throttle:'.config('vforms.runtime.lookup_throttle', '60,1'))
+                    ->middleware('throttle:' . config('vforms.runtime.lookup_throttle', '60,1'))
                     ->name('lookup');
                 Route::post('{form}/check', [FormRuntimeController::class, 'check'])->name('check');
                 Route::post('{form}/action', [FormRuntimeController::class, 'action'])->name('action');
                 Route::post('{form}/upload', [FormRuntimeController::class, 'upload'])
-                    ->middleware('throttle:'.config('vforms.runtime.upload_throttle', '20,1'))
+                    ->middleware('throttle:' . config('vforms.runtime.upload_throttle', '20,1'))
                     ->name('upload');
                 Route::post('{form}/verify', [FormRuntimeController::class, 'verify'])
-                    ->middleware('throttle:'.config('vforms.runtime.lookup_throttle', '60,1'))
+                    ->middleware('throttle:' . config('vforms.runtime.lookup_throttle', '60,1'))
                     ->name('verify');
             });
     }

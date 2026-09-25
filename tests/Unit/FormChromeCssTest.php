@@ -75,7 +75,7 @@ final class FormChromeCssTest extends TestCase
         // Published VoodBuilder pages skip FormChromeCss inside form markup;
         // VoodbuilderThemeBridge CSS must color data-state itself (muted rule
         // uses !important and beats purged text-green-* utilities).
-        $theme = dirname(__DIR__, 2).'/resources/css/voodbuilder-bridge.css';
+        $theme = dirname(__DIR__, 2) . '/resources/css/voodbuilder-bridge.css';
         $this->assertFileExists($theme);
         $css = (string) file_get_contents($theme);
 
@@ -135,7 +135,7 @@ final class FormChromeCssTest extends TestCase
     public function test_renderer_marks_inactive_step_panels_with_html_hidden(): void
     {
         $src = (string) file_get_contents(
-            dirname(__DIR__, 2).'/src/Support/FormRenderer.php'
+            dirname(__DIR__, 2) . '/src/Support/FormRenderer.php'
         );
 
         $this->assertStringContainsString("\$hidden = \$i === 0 ? '' : ' hidden';", $src);
@@ -149,7 +149,7 @@ final class FormChromeCssTest extends TestCase
 
     public function test_runtime_toggles_panel_hidden_for_steps(): void
     {
-        $js = (string) file_get_contents(dirname(__DIR__, 2).'/resources/js/runtime/form-runtime.js');
+        $js = (string) file_get_contents(dirname(__DIR__, 2) . '/resources/js/runtime/form-runtime.js');
 
         $this->assertStringContainsString('panel.hidden = n !== idx', $js);
         $this->assertStringContainsString('wireNavigation(form)', $js);
@@ -185,7 +185,7 @@ final class FormChromeCssTest extends TestCase
 
     public function test_runtime_js_keeps_semantic_button_and_checkbox_hooks(): void
     {
-        $js = (string) file_get_contents(dirname(__DIR__, 2).'/resources/js/runtime/form-runtime.js');
+        $js = (string) file_get_contents(dirname(__DIR__, 2) . '/resources/js/runtime/form-runtime.js');
 
         $this->assertStringContainsString("btnGhost: 'vforms-form-btn vforms-form-btn--ghost", $js);
         $this->assertStringContainsString("checkRow: 'vforms-check-row", $js);
@@ -214,7 +214,7 @@ final class FormChromeCssTest extends TestCase
     public function test_renderer_can_emit_nestable_role_form(): void
     {
         $src = (string) file_get_contents(
-            dirname(__DIR__, 2).'/src/Support/FormRenderer.php'
+            dirname(__DIR__, 2) . '/src/Support/FormRenderer.php'
         );
 
         $this->assertStringContainsString('bool $nestable = false', $src);
@@ -230,7 +230,7 @@ final class FormChromeCssTest extends TestCase
             $src,
             'Nestable preview must not emit HTML required (blocks Filament Save).',
         );
-        $js = (string) file_get_contents(dirname(__DIR__, 2).'/resources/js/runtime/form-runtime.js');
+        $js = (string) file_get_contents(dirname(__DIR__, 2) . '/resources/js/runtime/form-runtime.js');
         $this->assertStringContainsString("el.removeAttribute('required')", $js);
     }
 }

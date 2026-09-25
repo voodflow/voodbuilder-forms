@@ -448,11 +448,11 @@ final class FormFieldEditorSchema
                         ->label('')
                         ->content(new HtmlString(
                             '<p class="text-sm text-gray-500 dark:text-gray-400">'
-                            .e(FormsLang::get(
+                            . e(FormsLang::get(
                                 'fields.privacy_hint',
                                 'These flags live on the form definition only. Forms does not require a privacy plugin; companions may use them when present.',
                             ))
-                            .'</p>'
+                            . '</p>'
                         ))
                         ->columnSpanFull()
                         ->visible(fn (Get $get): bool => ! in_array((string) $get('type'), ['heading', 'html', 'comparison_list'], true)),
@@ -509,8 +509,8 @@ final class FormFieldEditorSchema
                         ->hiddenLabel()
                         ->content(new HtmlString(
                             '<p class="text-sm text-gray-500 dark:text-gray-400">'
-                            .e(FormsLang::get('field_tabs.data_static_hint', 'This type has no data source. Use the Visibility tab for conditional fields.'))
-                            .'</p>'
+                            . e(FormsLang::get('field_tabs.data_static_hint', 'This type has no data source. Use the Visibility tab for conditional fields.'))
+                            . '</p>'
                         ))
                         ->visible(fn (callable $get): bool => filled($get('type'))
                             && ! app(FieldTypeRegistry::class)->supportsDataSource((string) $get('type'))
@@ -607,11 +607,11 @@ final class FormFieldEditorSchema
                             ->hiddenLabel()
                             ->content(new HtmlString(
                                 '<p class="text-xs text-gray-500 dark:text-gray-400 -mt-1">'
-                                .e(FormsLang::get(
+                                . e(FormsLang::get(
                                     'fields.data_source_lookup_key_help',
                                     'Exact lookup / search target. Value = primary key of the source. Or pick a meta key (e.g. email, professione).',
                                 ))
-                                .'</p>'
+                                . '</p>'
                             ))
                             ->visible(fn (callable $get): bool => self::dataSourceMatchVisible($get))
                             ->columnSpanFull(),

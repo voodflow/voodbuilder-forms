@@ -20,7 +20,7 @@ final class EmbedFramingHeaders
         $csp = "frame-ancestors {$frameAncestors}";
         $existing = $response->headers->get('Content-Security-Policy');
         if (is_string($existing) && $existing !== '' && ! str_contains(strtolower($existing), 'frame-ancestors')) {
-            $response->headers->set('Content-Security-Policy', rtrim($existing, ';').'; '.$csp);
+            $response->headers->set('Content-Security-Policy', rtrim($existing, ';') . '; ' . $csp);
         } elseif (! is_string($existing) || $existing === '') {
             $response->headers->set('Content-Security-Policy', $csp);
         }

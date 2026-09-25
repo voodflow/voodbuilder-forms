@@ -123,7 +123,7 @@ final class ModelAnalyzer
                     continue;
                 }
 
-                $models[$class] = class_basename($class).' ('.$class.')';
+                $models[$class] = class_basename($class) . ' (' . $class . ')';
             }
         }
 
@@ -165,7 +165,7 @@ final class ModelAnalyzer
 
         // Default: app/Models → App\Models\…
         if (str_ends_with($basePath, '/Models') || str_ends_with($basePath, '/app/Models')) {
-            return 'App\\Models\\'.str_replace('/', '\\', $relative);
+            return 'App\\Models\\' . str_replace('/', '\\', $relative);
         }
 
         return null;

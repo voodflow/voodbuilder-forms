@@ -234,6 +234,6 @@ final class FormTailwind
 
     public static function fieldWrap(string $width): string
     {
-        return trim(self::FIELD.' '.self::fieldWidth($width));
+        return trim(self::FIELD . ' ' . self::fieldWidth($width));
     }
 }

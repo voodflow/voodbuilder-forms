@@ -43,7 +43,7 @@ final class DeleteFormTranslationsAction
                     ->label(FormsLang::get('fields.translations_to_delete', 'Translations to delete'))
                     ->options(fn (): array => FormTranslationGroupDeletion::selectableOptions(
                         $record,
-                        fn (Form $member): string => $member->name.' ('.FormTranslationGroupDeletion::localeLabel($member).')',
+                        fn (Form $member): string => $member->name . ' (' . FormTranslationGroupDeletion::localeLabel($member) . ')',
                     ))
                     ->required()
                     ->columns(1),

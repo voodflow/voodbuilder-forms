@@ -29,7 +29,7 @@ final class FormAccessControlTest extends TestCase
     public function test_access_fill_partial_render_targets_a_keyed_grid(): void
     {
         $source = (string) file_get_contents(
-            dirname(__DIR__, 2).'/src/Filament/Resources/FormResource.php',
+            dirname(__DIR__, 2) . '/src/Filament/Resources/FormResource.php',
         );
 
         $this->assertStringContainsString("->key('vformsAccessFill')", $source);

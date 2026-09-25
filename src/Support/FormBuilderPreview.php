@@ -52,15 +52,15 @@ final class FormBuilderPreview
 
         $formId = (string) $probe->getKey();
         $prefix = trim((string) config('vforms.runtime.admin_route_prefix', 'forms-admin'), '/');
-        $schemaUrl = url($prefix.'/'.$formId);
+        $schemaUrl = url($prefix . '/' . $formId);
         $endpoints = [
-            'submit' => $schemaUrl.'/submit',
-            'lookup' => $schemaUrl.'/lookup',
-            'check' => $schemaUrl.'/check',
-            'verify' => $schemaUrl.'/verify',
-            'action' => $schemaUrl.'/action',
-            'upload' => $schemaUrl.'/upload',
-            'track' => $schemaUrl.'/track',
+            'submit' => $schemaUrl . '/submit',
+            'lookup' => $schemaUrl . '/lookup',
+            'check' => $schemaUrl . '/check',
+            'verify' => $schemaUrl . '/verify',
+            'action' => $schemaUrl . '/action',
+            'upload' => $schemaUrl . '/upload',
+            'track' => $schemaUrl . '/track',
         ];
 
         return new HtmlString(view('vforms::filament.builder-preview', [

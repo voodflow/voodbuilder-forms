@@ -87,7 +87,7 @@ final class EloquentDataSourceDriver implements DataSourceDriverInterface, Sugge
             $query->where(function (Builder $q) use ($columnsForSearch, $term): void {
                 foreach ($columnsForSearch as $i => $column) {
                     $method = $i === 0 ? 'where' : 'orWhere';
-                    $q->{$method}((string) $column, 'like', '%'.$term.'%');
+                    $q->{$method}((string) $column, 'like', '%' . $term . '%');
                 }
             });
         }
@@ -142,7 +142,7 @@ final class EloquentDataSourceDriver implements DataSourceDriverInterface, Sugge
      *     filters: array<string, mixed>
      * }|null
      */
-    private function fromModelIntegration(int|string $integrationId, array $config): ?array
+    private function fromModelIntegration(int | string $integrationId, array $config): ?array
     {
         $integration = ModelIntegrationCatalog::find($integrationId);
 

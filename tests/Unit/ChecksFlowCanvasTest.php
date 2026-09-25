@@ -96,6 +96,7 @@ final class ChecksFlowCanvasTest extends TestCase
         foreach ($schema['rules'] as $rule) {
             if (str_starts_with((string) ($rule['id'] ?? ''), 'flow_')) {
                 $flow = $rule;
+
                 break;
             }
         }
@@ -170,16 +171,16 @@ final class ChecksFlowCanvasTest extends TestCase
 
     public function test_rules_editor_present_without_reactflow_tab(): void
     {
-        $src = (string) file_get_contents(dirname(__DIR__, 2).'/src/Filament/Resources/FormResource.php');
+        $src = (string) file_get_contents(dirname(__DIR__, 2) . '/src/Filament/Resources/FormResource.php');
         $this->assertStringContainsString('FormChecksEditorSchema::components()', $src);
         $this->assertStringNotContainsString('FormChecksFlowEditorSchema::components()', $src);
     }
 
     public function test_dist_bundle_exists_and_has_mount(): void
     {
-        $js = dirname(__DIR__, 2).'/resources/dist/checks-flow.js';
+        $js = dirname(__DIR__, 2) . '/resources/dist/checks-flow.js';
         $this->assertFileExists($js);
         $this->assertStringContainsString('mountVformsChecksFlow', (string) file_get_contents($js));
-        $this->assertFileExists(dirname(__DIR__, 2).'/resources/dist/checks-flow.css');
+        $this->assertFileExists(dirname(__DIR__, 2) . '/resources/dist/checks-flow.css');
     }
 }

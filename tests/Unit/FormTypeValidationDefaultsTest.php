@@ -26,7 +26,7 @@ final class FormTypeValidationDefaultsTest extends TestCase
     public function test_resource_tabs_put_general_before_overview(): void
     {
         $src = (string) file_get_contents(
-            dirname(__DIR__, 2).'/src/Filament/Resources/FormResource.php',
+            dirname(__DIR__, 2) . '/src/Filament/Resources/FormResource.php',
         );
         $general = strpos($src, "Tab::make(__('vforms::forms.tabs.general'))");
         $overview = strpos($src, "FormsLang::get('tabs.overview'");
@@ -38,10 +38,10 @@ final class FormTypeValidationDefaultsTest extends TestCase
     public function test_rules_studio_replaces_legacy_checks_editor_fields(): void
     {
         $schemaSrc = (string) file_get_contents(
-            dirname(__DIR__, 2).'/src/Filament/Resources/FormResource/Schemas/FormChecksEditorSchema.php',
+            dirname(__DIR__, 2) . '/src/Filament/Resources/FormResource/Schemas/FormChecksEditorSchema.php',
         );
         $studioSrc = (string) file_get_contents(
-            dirname(__DIR__, 2).'/resources/views/filament/rules-studio.blade.php',
+            dirname(__DIR__, 2) . '/resources/views/filament/rules-studio.blade.php',
         );
 
         $this->assertStringContainsString("Hidden::make('schema.rules')", $schemaSrc);

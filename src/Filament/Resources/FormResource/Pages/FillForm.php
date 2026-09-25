@@ -26,14 +26,14 @@ class FillForm extends Page
 
     protected string $view = 'vforms::filament.pages.fill-form';
 
-    public function mount(int|string $record): void
+    public function mount(int | string $record): void
     {
         $this->record = $this->resolveRecord($record);
         abort_unless($this->record instanceof Form, 404);
         abort_unless(FormAccess::allowsAdminRuntime($this->record), 404);
     }
 
-    public function getTitle(): string|Htmlable
+    public function getTitle(): string | Htmlable
     {
         $name = (string) ($this->record->name ?? '');
 
@@ -52,7 +52,7 @@ class FillForm extends Page
     {
         $prefix = trim((string) config('vforms.runtime.admin_route_prefix', 'forms-admin'), '/');
 
-        return url($prefix.'/'.$this->record->getKey());
+        return url($prefix . '/' . $this->record->getKey());
     }
 
     public function runtimeScriptUrl(): string

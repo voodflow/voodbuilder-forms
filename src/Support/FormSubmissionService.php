@@ -301,10 +301,10 @@ final class FormSubmissionService
 
             // Convenience flags from admin UI → Laravel rules.
             if (is_numeric($field['min_length'] ?? null) && (int) $field['min_length'] > 0) {
-                $fieldRules[] = 'min:'.(int) $field['min_length'];
+                $fieldRules[] = 'min:' . (int) $field['min_length'];
             }
             if (is_numeric($field['max_length'] ?? null) && (int) $field['max_length'] > 0) {
-                $fieldRules[] = 'max:'.(int) $field['max_length'];
+                $fieldRules[] = 'max:' . (int) $field['max_length'];
             }
 
             foreach (self::defaultRulesForType($type) as $typeRule) {
@@ -316,6 +316,7 @@ final class FormSubmissionService
                     }
                     if (explode(':', $existing, 2)[0] === $base) {
                         $hasBase = true;
+
                         break;
                     }
                 }
@@ -358,7 +359,7 @@ final class FormSubmissionService
                     array_unshift($fieldRules, 'nullable');
                 }
                 $rules[$name] = $fieldRules;
-                $rules[$name.'.*'] = ['string', 'max:200'];
+                $rules[$name . '.*'] = ['string', 'max:200'];
                 $attributes[$name] = (string) ($field['label'] ?? $name);
 
                 continue;

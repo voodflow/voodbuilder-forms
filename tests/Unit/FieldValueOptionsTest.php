@@ -124,7 +124,7 @@ final class FieldValueOptionsTest extends TestCase
     public function test_visibility_editor_uses_field_value_options(): void
     {
         $source = (string) file_get_contents(
-            dirname(__DIR__, 2).'/src/Filament/Resources/FormResource/Schemas/FormFieldEditorSchema.php',
+            dirname(__DIR__, 2) . '/src/Filament/Resources/FormResource/Schemas/FormFieldEditorSchema.php',
         );
 
         $this->assertStringContainsString('FieldValueOptions::forReferencedField', $source);

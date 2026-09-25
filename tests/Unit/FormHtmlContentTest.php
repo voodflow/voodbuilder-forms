@@ -34,11 +34,11 @@ final class FormHtmlContentTest extends TestCase
 
     public function test_renderer_uses_form_html_content(): void
     {
-        $src = (string) file_get_contents(dirname(__DIR__, 2).'/src/Support/FormRenderer.php');
+        $src = (string) file_get_contents(dirname(__DIR__, 2) . '/src/Support/FormRenderer.php');
         $this->assertStringContainsString('FormHtmlContent::fromField', $src);
         $this->assertStringContainsString('data-vforms-field-type="html"', $src);
 
-        $js = (string) file_get_contents(dirname(__DIR__, 2).'/resources/js/runtime/form-runtime.js');
+        $js = (string) file_get_contents(dirname(__DIR__, 2) . '/resources/js/runtime/form-runtime.js');
         $this->assertStringContainsString('field.content || field.default || field.help', $js);
         $this->assertStringContainsString('html.innerHTML', $js);
     }

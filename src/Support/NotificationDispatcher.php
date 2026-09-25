@@ -77,7 +77,7 @@ final class NotificationDispatcher
             $submission,
             $payload,
             $resolved,
-            (string) ($notifications['subject'] ?? ('New submission: '.$form->name)),
+            (string) ($notifications['subject'] ?? ('New submission: ' . $form->name)),
             isset($notifications['reply_to']) && is_string($notifications['reply_to'])
                 ? $notifications['reply_to']
                 : null,

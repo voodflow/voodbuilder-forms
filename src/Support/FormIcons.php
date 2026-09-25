@@ -175,9 +175,9 @@ final class FormIcons
         $svg = generate_icon_html($icon, size: IconSize::Small)?->toHtml() ?? '';
 
         return '<span class="inline-flex items-center gap-2">'
-            .'<span class="fi-icon-btn-icon text-gray-500 dark:text-gray-400">'.$svg.'</span>'
-            .'<span>'.e($label).'</span>'
-            .'</span>';
+            . '<span class="fi-icon-btn-icon text-gray-500 dark:text-gray-400">' . $svg . '</span>'
+            . '<span>' . e($label) . '</span>'
+            . '</span>';
     }
 
     /**
@@ -191,7 +191,7 @@ final class FormIcons
         if ($label !== '') {
             $type = isset($state['type']) ? trim((string) $state['type']) : '';
 
-            return $type !== '' ? $label.' · '.$type : $label;
+            return $type !== '' ? $label . ' · ' . $type : $label;
         }
 
         $name = isset($state['name']) ? trim((string) $state['name']) : '';
@@ -216,9 +216,9 @@ final class FormIcons
 
         return new HtmlString(
             '<span class="inline-flex items-center gap-2">'
-            .'<span class="shrink-0 text-gray-500 dark:text-gray-400">'.$svg.'</span>'
-            .'<span>'.e($text).'</span>'
-            .'</span>'
+            . '<span class="shrink-0 text-gray-500 dark:text-gray-400">' . $svg . '</span>'
+            . '<span>' . e($text) . '</span>'
+            . '</span>'
         );
     }
 
@@ -230,23 +230,23 @@ final class FormIcons
         int $fieldCount,
     ): string {
         $svg = generate_icon_html($icon, size: IconSize::Medium)?->toHtml() ?? '';
-        $fieldsLabel = $fieldCount === 1 ? '1 field' : $fieldCount.' fields';
+        $fieldsLabel = $fieldCount === 1 ? '1 field' : $fieldCount . ' fields';
 
         return '<span class="flex items-start gap-3 py-0.5">'
-            .'<span class="mt-0.5 shrink-0 text-primary-600 dark:text-primary-400">'.$svg.'</span>'
-            .'<span class="min-w-0 flex-1">'
-            .'<span class="flex flex-wrap items-center gap-2">'
-            .'<span class="font-medium text-gray-950 dark:text-white">'.e($title).'</span>'
-            .'<span class="rounded-md bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-600 dark:bg-white/10 dark:text-gray-300">'
-            .e($category)
-            .'</span>'
-            .'<span class="text-xs text-gray-500 dark:text-gray-400">'.e($fieldsLabel).'</span>'
-            .'</span>'
-            .($description !== ''
-                ? '<span class="mt-0.5 block text-sm text-gray-500 dark:text-gray-400">'.e($description).'</span>'
+            . '<span class="mt-0.5 shrink-0 text-primary-600 dark:text-primary-400">' . $svg . '</span>'
+            . '<span class="min-w-0 flex-1">'
+            . '<span class="flex flex-wrap items-center gap-2">'
+            . '<span class="font-medium text-gray-950 dark:text-white">' . e($title) . '</span>'
+            . '<span class="rounded-md bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-600 dark:bg-white/10 dark:text-gray-300">'
+            . e($category)
+            . '</span>'
+            . '<span class="text-xs text-gray-500 dark:text-gray-400">' . e($fieldsLabel) . '</span>'
+            . '</span>'
+            . ($description !== ''
+                ? '<span class="mt-0.5 block text-sm text-gray-500 dark:text-gray-400">' . e($description) . '</span>'
                 : '')
-            .'</span>'
-            .'</span>';
+            . '</span>'
+            . '</span>';
     }
 
     public static function tableIconHtml(?string $key): HtmlString
@@ -255,7 +255,7 @@ final class FormIcons
         $svg = generate_icon_html($icon, size: IconSize::Small)?->toHtml() ?? '';
 
         return new HtmlString(
-            '<span class="inline-flex text-gray-500 dark:text-gray-400">'.$svg.'</span>'
+            '<span class="inline-flex text-gray-500 dark:text-gray-400">' . $svg . '</span>'
         );
     }
 }

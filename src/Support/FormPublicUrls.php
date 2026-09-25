@@ -30,7 +30,7 @@ final class FormPublicUrls
     {
         $url = self::url($form, 'embed');
         if ($token instanceof FormEmbedToken && filled($token->token)) {
-            $url .= (str_contains($url, '?') ? '&' : '?').'embed_token='.rawurlencode((string) $token->token);
+            $url .= (str_contains($url, '?') ? '&' : '?') . 'embed_token=' . rawurlencode((string) $token->token);
         }
 
         return self::appendLocaleQuery(
@@ -52,7 +52,7 @@ final class FormPublicUrls
         $src = htmlspecialchars(self::embed($form, $token, $appearance), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $title = htmlspecialchars((string) $form->name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
-        return '<iframe src="'.$src.'" title="'.$title.'" style="width:100%;min-height:640px;border:0;" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+        return '<iframe src="' . $src . '" title="' . $title . '" style="width:100%;min-height:640px;border:0;" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>';
     }
 
     /**
@@ -91,7 +91,7 @@ final class FormPublicUrls
             return $url;
         }
 
-        return $url.(str_contains($url, '?') ? '&' : '?').http_build_query($query);
+        return $url . (str_contains($url, '?') ? '&' : '?') . http_build_query($query);
     }
 
     private static function url(Form $form, string $suffix): string
@@ -99,7 +99,7 @@ final class FormPublicUrls
         $key = filled($form->slug) ? (string) $form->slug : (string) $form->getKey();
         $prefix = trim((string) config('vforms.runtime.route_prefix', 'forms'), '/');
 
-        return url($prefix.'/'.$key.'/'.$suffix);
+        return url($prefix . '/' . $key . '/' . $suffix);
     }
 
     /**

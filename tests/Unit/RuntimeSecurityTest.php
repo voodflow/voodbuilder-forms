@@ -73,7 +73,7 @@ final class RuntimeSecurityTest extends TestCase
     {
         $payload = ['keep' => str_repeat('B', 20)];
         for ($i = 0; $i < 120; $i++) {
-            $payload['f'.$i] = 'v';
+            $payload['f' . $i] = 'v';
         }
 
         $out = RuntimeSecurity::sanitizeInput($payload, maxKeys: 10, maxString: 5);
@@ -160,7 +160,7 @@ final class RuntimeSecurityTest extends TestCase
 
     public function test_upload_guard_parses_signature_data_url_safely(): void
     {
-        $png = 'data:image/png;base64,'.base64_encode('fakepng');
+        $png = 'data:image/png;base64,' . base64_encode('fakepng');
         $parsed = UploadGuard::parseSignatureDataUrl($png);
         $this->assertNotNull($parsed);
         $this->assertSame('png', $parsed['ext']);

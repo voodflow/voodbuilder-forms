@@ -101,7 +101,7 @@ final class FormRuleAst
     {
         $id = trim((string) ($rule['id'] ?? ''));
         if ($id === '') {
-            $id = 'rule_'.substr(sha1(json_encode($rule) ?: uniqid('', true)), 0, 10);
+            $id = 'rule_' . substr(sha1(json_encode($rule) ?: uniqid('', true)), 0, 10);
         }
 
         $conditions = is_array($rule['conditions'] ?? null) ? $rule['conditions'] : [];
@@ -247,10 +247,10 @@ final class FormRuleAst
             $bare = $m[1];
             $meta = $m[2];
             $fieldTitle = $fieldLabels[$bare]
-                ?? $fieldLabels['{{fields.'.$bare.'}}']
+                ?? $fieldLabels['{{fields.' . $bare . '}}']
                 ?? $bare;
 
-            return $fieldTitle.' · '.CheckTokenSuggestions::metaLabel($meta);
+            return $fieldTitle . ' · ' . CheckTokenSuggestions::metaLabel($meta);
         }
 
         $bare = self::fieldNameFromToken($token);
@@ -279,7 +279,7 @@ final class FormRuleAst
             $fieldKey = (string) ($condition['field'] ?? '');
             $label = self::operandLabel($fieldKey, $fieldLabels, $schemaFields);
             $op = Comparison::normalizeOperator($condition['operator'] ?? 'eq');
-            $opLabel = FormsLang::get('operators.'.$op, $op);
+            $opLabel = FormsLang::get('operators.' . $op, $op);
             if (Comparison::requiresRightOperand($op)) {
                 $value = $condition['value'] ?? '';
                 $valueLabel = is_scalar($value)
@@ -289,15 +289,15 @@ final class FormRuleAst
                 if ($valueLabel === '' && is_scalar($value)) {
                     $valueLabel = (string) $value;
                 }
-                $parts[] = trim($label.' '.$opLabel.' '.$valueLabel);
+                $parts[] = trim($label . ' ' . $opLabel . ' ' . $valueLabel);
             } else {
-                $parts[] = trim($label.' '.$opLabel);
+                $parts[] = trim($label . ' ' . $opLabel);
             }
         }
 
         $ifPart = $parts === []
             ? FormsLang::get('rules.summary_no_conditions', 'no conditions')
-            : implode(' '.$join.' ', $parts);
+            : implode(' ' . $join . ' ', $parts);
 
         $severity = self::actionSeverity($rule);
         $thenPart = $severity === 'warn'
@@ -315,7 +315,7 @@ final class FormRuleAst
             $elsePart = $elseSeverity === 'warn'
                 ? FormsLang::get('rules.action_warn', 'warn')
                 : FormsLang::get('rules.action_block', 'block submit');
-            $summary .= ' '.FormsLang::get(
+            $summary .= ' ' . FormsLang::get(
                 'rules.summary_else_template',
                 'Else :else.',
                 ['else' => $elsePart],
@@ -695,14 +695,14 @@ final class FormRuleAst
         }
 
         if (str_starts_with($value, 'fields.') || str_starts_with($value, 'resolved.') || str_starts_with($value, 'payload.')) {
-            return '{{'.$value.'}}';
+            return '{{' . $value . '}}';
         }
 
         if (! str_contains($value, '.') && ! str_contains($value, '{{')) {
-            return '{{fields.'.$value.'}}';
+            return '{{fields.' . $value . '}}';
         }
 
-        return '{{'.$value.'}}';
+        return '{{' . $value . '}}';
     }
 
     private static function invertOperator(string $operator): string

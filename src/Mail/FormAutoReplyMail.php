@@ -43,8 +43,8 @@ final class FormAutoReplyMail extends Mailable
     private function buildBody(): string
     {
         return '<div style="font-family:system-ui,sans-serif;font-size:14px;color:#0f172a;line-height:1.5">'
-            .'<p>'.nl2br(e($this->bodyText)).'</p>'
-            .'<p style="color:#64748b;font-size:12px">'.e($this->form->name).'</p>'
-            .'</div>';
+            . '<p>' . nl2br(e($this->bodyText)) . '</p>'
+            . '<p style="color:#64748b;font-size:12px">' . e($this->form->name) . '</p>'
+            . '</div>';
     }
 }

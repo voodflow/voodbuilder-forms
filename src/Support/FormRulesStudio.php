@@ -172,7 +172,7 @@ final class FormRulesStudio
      */
     private static function operatorGroups(): array
     {
-        $label = static fn (string $key, string $fallback): string => FormsLang::get('operators.'.$key, $fallback);
+        $label = static fn (string $key, string $fallback): string => FormsLang::get('operators.' . $key, $fallback);
 
         $groups = [
             'op_group_compare' => [
@@ -231,7 +231,7 @@ final class FormRulesStudio
                 ];
             }
             $out[] = [
-                'label' => FormsLang::get('rules.'.$groupKey, $groupKey),
+                'label' => FormsLang::get('rules.' . $groupKey, $groupKey),
                 'options' => $options,
             ];
         }
@@ -282,7 +282,7 @@ final class FormRulesStudio
             $label = trim((string) ($step['label'] ?? ''));
             $out[] = [
                 'value' => $id,
-                'label' => $label !== '' ? $index.'. '.$label : $index.'. '.$id,
+                'label' => $label !== '' ? $index . '. ' . $label : $index . '. ' . $id,
             ];
         }
 
@@ -334,7 +334,7 @@ final class FormRulesStudio
             $label = trim((string) ($field['label'] ?? ''));
             $title = $label !== '' ? $label : $name;
             $out[$name] = $title;
-            $out['{{fields.'.$name.'}}'] ??= $title;
+            $out['{{fields.' . $name . '}}'] ??= $title;
         }
 
         return $out;

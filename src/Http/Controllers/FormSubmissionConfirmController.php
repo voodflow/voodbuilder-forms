@@ -36,9 +36,9 @@ final class FormSubmissionConfirmController
 
         return response(
             '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Confirmed</title></head>'
-            .'<body style="font-family:system-ui,sans-serif;max-width:36rem;margin:3rem auto;padding:0 1rem;">'
-            .'<h1>'.e($message).'</h1>'
-            .'</body></html>',
+            . '<body style="font-family:system-ui,sans-serif;max-width:36rem;margin:3rem auto;padding:0 1rem;">'
+            . '<h1>' . e($message) . '</h1>'
+            . '</body></html>',
             200,
             ['Content-Type' => 'text/html; charset=UTF-8'],
         );

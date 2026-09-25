@@ -119,6 +119,7 @@ final class FillMap
             foreach ($metaKeys as $meta) {
                 if (self::metaMatchesFieldTail($targetSegments, self::nameSegments($meta))) {
                     $out[$target] = $meta;
+
                     break;
                 }
             }

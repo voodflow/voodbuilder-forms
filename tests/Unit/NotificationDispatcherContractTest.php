@@ -13,7 +13,7 @@ final class NotificationDispatcherContractTest extends TestCase
 {
     public function test_dispatcher_logs_and_skips_empty_recipients(): void
     {
-        $path = dirname(__DIR__, 2).'/src/Support/NotificationDispatcher.php';
+        $path = dirname(__DIR__, 2) . '/src/Support/NotificationDispatcher.php';
         $this->assertFileExists($path);
         $source = (string) file_get_contents($path);
 
@@ -26,7 +26,7 @@ final class NotificationDispatcherContractTest extends TestCase
 
     public function test_form_resource_requires_recipients_when_notifications_enabled(): void
     {
-        $path = dirname(__DIR__, 2).'/src/Filament/Resources/FormResource.php';
+        $path = dirname(__DIR__, 2) . '/src/Filament/Resources/FormResource.php';
         $this->assertFileExists($path);
         $source = (string) file_get_contents($path);
 
@@ -41,7 +41,7 @@ final class NotificationDispatcherContractTest extends TestCase
 
     public function test_submit_response_includes_submitted_at(): void
     {
-        $path = dirname(__DIR__, 2).'/src/Http/Controllers/FormRuntimeController.php';
+        $path = dirname(__DIR__, 2) . '/src/Http/Controllers/FormRuntimeController.php';
         $source = (string) file_get_contents($path);
         $this->assertStringContainsString("'submitted_at'", $source);
         $this->assertStringContainsString('toIso8601String()', $source);

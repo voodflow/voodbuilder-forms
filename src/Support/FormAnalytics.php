@@ -94,10 +94,10 @@ final class FormAnalytics
         $s = $seconds % 60;
 
         if ($m <= 0) {
-            return $s.'s';
+            return $s . 's';
         }
 
-        return $m.'m '.$s.'s';
+        return $m . 'm ' . $s . 's';
     }
 
     public static function completionRate(int $views, int $starts, int $submissions): ?float
@@ -129,7 +129,7 @@ final class FormAnalytics
         $parts = [];
         foreach ($byLocale as $row) {
             $value = (int) ($row[$metric] ?? 0);
-            $parts[] = strtoupper($row['locale']).' '.$value;
+            $parts[] = strtoupper($row['locale']) . ' ' . $value;
         }
 
         return implode(' · ', $parts);

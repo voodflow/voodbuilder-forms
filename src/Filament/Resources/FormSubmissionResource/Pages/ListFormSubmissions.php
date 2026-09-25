@@ -27,7 +27,7 @@ class ListFormSubmissions extends ListRecords
 
                     return app(FormSubmissionCsvExporter::class)->download(
                         $query,
-                        'form-submissions-'.now()->format('Y-m-d-His').'.csv',
+                        'form-submissions-' . now()->format('Y-m-d-His') . '.csv',
                     );
                 }),
         ];

@@ -57,6 +57,6 @@ trait CachesBuilderPreview
             $recordKey = (string) $this->record->getKey();
         }
 
-        return 'vforms:builder-preview:'.$recordKey.':'.$this->getId().':'.$fingerprint;
+        return 'vforms:builder-preview:' . $recordKey . ':' . $this->getId() . ':' . $fingerprint;
     }
 }

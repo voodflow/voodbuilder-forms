@@ -14,7 +14,7 @@ final class FormAnalyticsTrackingPolicyTest extends TestCase
 {
     public function test_runtime_skips_admin_preview_and_dedupes_views(): void
     {
-        $path = dirname(__DIR__, 2).'/resources/js/runtime/form-runtime.js';
+        $path = dirname(__DIR__, 2) . '/resources/js/runtime/form-runtime.js';
         $this->assertFileExists($path);
         $source = (string) file_get_contents($path);
 
@@ -30,7 +30,7 @@ final class FormAnalyticsTrackingPolicyTest extends TestCase
 
     public function test_fill_form_opts_into_tracking(): void
     {
-        $path = dirname(__DIR__, 2).'/resources/views/filament/pages/fill-form.blade.php';
+        $path = dirname(__DIR__, 2) . '/resources/views/filament/pages/fill-form.blade.php';
         $this->assertFileExists($path);
         $source = (string) file_get_contents($path);
 
@@ -41,7 +41,7 @@ final class FormAnalyticsTrackingPolicyTest extends TestCase
 
     public function test_builder_preview_is_not_opted_into_fill_tracking(): void
     {
-        $path = dirname(__DIR__, 2).'/resources/views/filament/builder-preview.blade.php';
+        $path = dirname(__DIR__, 2) . '/resources/views/filament/builder-preview.blade.php';
         $this->assertFileExists($path);
         $source = (string) file_get_contents($path);
 
@@ -52,7 +52,7 @@ final class FormAnalyticsTrackingPolicyTest extends TestCase
 
     public function test_admin_track_endpoint_skips_non_fill_context(): void
     {
-        $path = dirname(__DIR__, 2).'/src/Http/Controllers/FormRuntimeController.php';
+        $path = dirname(__DIR__, 2) . '/src/Http/Controllers/FormRuntimeController.php';
         $source = (string) file_get_contents($path);
 
         $this->assertStringContainsString("skipped' => 'admin_non_fill'", $source);
@@ -61,7 +61,7 @@ final class FormAnalyticsTrackingPolicyTest extends TestCase
 
     public function test_analytics_tracker_dedupes_session_view_events(): void
     {
-        $path = dirname(__DIR__, 2).'/src/Support/AnalyticsTracker.php';
+        $path = dirname(__DIR__, 2) . '/src/Support/AnalyticsTracker.php';
         $source = (string) file_get_contents($path);
 
         $this->assertStringContainsString('isDuplicateSessionEvent', $source);

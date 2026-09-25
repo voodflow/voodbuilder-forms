@@ -110,7 +110,7 @@ final class FormPublicTheme
 
         $color = strtolower(trim($raw));
         if ($color[0] !== '#') {
-            $color = '#'.$color;
+            $color = '#' . $color;
         }
 
         if (preg_match('/^#([0-9a-f]{3}|[0-9a-f]{6})$/', $color) !== 1) {
@@ -122,7 +122,7 @@ final class FormPublicTheme
             $g = $color[2];
             $b = $color[3];
 
-            return '#'.$r.$r.$g.$g.$b.$b;
+            return '#' . $r . $r . $g . $g . $b . $b;
         }
 
         return $color;
@@ -179,9 +179,9 @@ final class FormPublicTheme
         $darkDecls = self::decls($theme['css_vars_dark']);
 
         return match ($theme['mode']) {
-            'dark' => ':root{'.$darkDecls.'}',
-            'auto' => ':root{'.$lightDecls.'}@media (prefers-color-scheme: dark){:root{'.$darkDecls.'}}',
-            default => ':root{'.$lightDecls.'}',
+            'dark' => ':root{' . $darkDecls . '}',
+            'auto' => ':root{' . $lightDecls . '}@media (prefers-color-scheme: dark){:root{' . $darkDecls . '}}',
+            default => ':root{' . $lightDecls . '}',
         };
     }
 
@@ -192,7 +192,7 @@ final class FormPublicTheme
     {
         $parts = [];
         foreach ($vars as $name => $value) {
-            $parts[] = $name.':'.$value;
+            $parts[] = $name . ':' . $value;
         }
 
         return implode(';', $parts);

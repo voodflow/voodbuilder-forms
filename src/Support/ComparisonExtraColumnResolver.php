@@ -90,7 +90,7 @@ final class ComparisonExtraColumnResolver
             default => 'fail',
         };
 
-        $statusKey = 'value_'.$status;
+        $statusKey = 'value_' . $status;
         $baseTpl = trim((string) ($normalized[$statusKey] ?? ''));
         if ($baseTpl === '') {
             $baseTpl = (string) ($normalized['value'] ?? '');

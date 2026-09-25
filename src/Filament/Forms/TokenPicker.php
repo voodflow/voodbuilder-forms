@@ -251,9 +251,9 @@ final class TokenPicker
                     if (in_array($chipLabel, [$fieldValueLabel, $resolvedValueLabel, $resolvedLabelLabel, $name], true)) {
                         $chipLabel = count($items) === 1
                             ? (string) $bag['title']
-                            : $bag['title'].' · '.$chipLabel;
+                            : $bag['title'] . ' · ' . $chipLabel;
                     } else {
-                        $chipLabel = $bag['title'].' · '.$chipLabel;
+                        $chipLabel = $bag['title'] . ' · ' . $chipLabel;
                     }
                     $soloFieldChips[] = self::chip($item['token'], $chipLabel, $item['haystack']);
                 }
@@ -262,7 +262,7 @@ final class TokenPicker
             }
 
             $groups[] = self::group(
-                'field.'.$name,
+                'field.' . $name,
                 (string) $bag['title'],
                 $items,
                 open: false,
@@ -297,7 +297,7 @@ final class TokenPicker
             return $token;
         }
 
-        return '{{'.$token.'}}';
+        return '{{' . $token . '}}';
     }
 
     /**
@@ -305,7 +305,7 @@ final class TokenPicker
      */
     private static function chip(string $token, string $label, string $searchExtra = ''): array
     {
-        $haystack = mb_strtolower(trim($label.' '.$token.' '.$searchExtra));
+        $haystack = mb_strtolower(trim($label . ' ' . $token . ' ' . $searchExtra));
 
         return [
             'token' => $token,
@@ -322,7 +322,7 @@ final class TokenPicker
     {
         $haystack = mb_strtolower($title);
         foreach ($items as $item) {
-            $haystack .= ' '.$item['haystack'];
+            $haystack .= ' ' . $item['haystack'];
         }
 
         return [

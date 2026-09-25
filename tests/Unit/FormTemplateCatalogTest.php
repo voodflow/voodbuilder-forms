@@ -62,6 +62,7 @@ final class FormTemplateCatalogTest extends TestCase
         foreach ($expanded['schema']['fields'] as $field) {
             if (($field['name'] ?? '') === 'company_name') {
                 $conditional = $field;
+
                 break;
             }
         }

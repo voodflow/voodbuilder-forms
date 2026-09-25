@@ -141,9 +141,9 @@ class EmbedTokensRelationManager extends RelationManager
 
                         return new HtmlString(
                             '<div class="space-y-3 text-sm">'
-                            .'<p><span class="font-medium">URL</span><br><code class="break-all">'.e($embedUrl).'</code></p>'
-                            .'<pre class="whitespace-pre-wrap break-all rounded-lg bg-gray-50 p-3 text-xs dark:bg-gray-950">'.e($iframe).'</pre>'
-                            .'</div>'
+                            . '<p><span class="font-medium">URL</span><br><code class="break-all">' . e($embedUrl) . '</code></p>'
+                            . '<pre class="whitespace-pre-wrap break-all rounded-lg bg-gray-50 p-3 text-xs dark:bg-gray-950">' . e($iframe) . '</pre>'
+                            . '</div>'
                         );
                     })
                     ->modalSubmitAction(false)
