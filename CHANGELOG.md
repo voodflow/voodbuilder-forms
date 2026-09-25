@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.0.4] - 2026-09-25
+
+### Changed
+
+- Package health: security policy, Dependabot with update cooldown, pinned GitHub Actions, lean Composer dist (`export-ignore`)
+- Laravel Pint added (`composer format`) and applied — formatting only, no behaviour change
+
+### Fixed
+
+- LabAccess demo seeder no longer has a PHP parse error (unescaped apostrophes)
+
 ## [0.0.3] - 2026-09-25
 
 ### Changed
