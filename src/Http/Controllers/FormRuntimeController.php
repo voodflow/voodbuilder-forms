@@ -13,6 +13,7 @@ use Voodflow\Vforms\Support\AnalyticsTracker;
 use Voodflow\Vforms\Support\Captcha\CaptchaVerifier;
 use Voodflow\Vforms\Support\CheckEngine;
 use Voodflow\Vforms\Support\DataSources\DataSourceManager;
+use Voodflow\Vforms\Support\FillMap;
 use Voodflow\Vforms\Support\FormAccess;
 use Voodflow\Vforms\Support\FormAccessControl;
 use Voodflow\Vforms\Support\FormAvailability;
@@ -378,6 +379,17 @@ final class FormRuntimeController
             if ($options !== []) {
                 $resolvedRow = $options[0];
             }
+        }
+
+        // Apply fill_map into the payload before enriching so dependent fields
+        // (hidden lookup by email, etc.) resolve in the same /verify response.
+        if (is_array($resolvedRow)) {
+            $meta = is_array($resolvedRow['meta'] ?? null) ? $resolvedRow['meta'] : [];
+            $payload = FillMap::applyToPayload(
+                $payload,
+                FillMap::toAssoc($field['fill_map'] ?? []),
+                $meta,
+            );
         }
 
         $resolved = $service->enrichResolved($form, $payload, []);

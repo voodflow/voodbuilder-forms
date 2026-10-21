@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.7] - 2026-10-21
+
+### Fixed
+
+- `/verify` applies `fill_map` into the payload **before** `enrichResolved`, so dependent lookups (e.g. clearance CSV joined by email) resolve in the same response instead of keeping stale meta.
+- New field option `clear_fields`: wiping listed fields when a verify value changes or verify succeeds (stops tags like `labs` carrying over after switching person).
+- Tags clear resets in-memory selection via `vforms:clear-field`, not only the DOM chips.
+
 ## [0.0.6] - 2026-10-21
 
 ### Fixed

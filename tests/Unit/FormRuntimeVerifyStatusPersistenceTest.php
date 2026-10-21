@@ -105,6 +105,16 @@ final class FormRuntimeVerifyStatusPersistenceTest extends TestCase
             'Verify not-found must clear fields previously filled via fill_map (student/teacher).',
         );
         $this->assertStringContainsString(
+            'clearConfiguredFields',
+            $source,
+            'Verify identity change must wipe clear_fields (e.g. labs tags from a prior person).',
+        );
+        $this->assertStringContainsString(
+            'vforms:clear-field',
+            $source,
+            'Tags must reset in-memory selection when cleared, not only the DOM chips.',
+        );
+        $this->assertStringContainsString(
             'function applyDisplayTemplates',
             $source,
             'Fields with display_template must resolve tokens after verify / lookup.',

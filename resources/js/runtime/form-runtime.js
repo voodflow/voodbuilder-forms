@@ -1803,8 +1803,13 @@
 
     function clearNamedFieldValue(name) {
       if (!name) return;
+      delete resolved[name];
       var tagsRoot = form.querySelector('[data-vforms-tags="' + name + '"]');
       if (tagsRoot) {
+        // Reset the tags controller's in-memory selection (DOM alone is not enough).
+        try {
+          tagsRoot.dispatchEvent(new CustomEvent('vforms:clear-field', { bubbles: false }));
+        } catch (e) {}
         var chipsEl = tagsRoot.querySelector('[data-vforms-tags-chips]');
         var valuesEl = tagsRoot.querySelector('[data-vforms-tags-values]');
         if (chipsEl) chipsEl.innerHTML = '';
@@ -1825,6 +1830,22 @@
           el.value = '';
         }
       });
+    }
+
+    /**
+     * Wipe fields listed in field.clear_fields (e.g. labs tags when re-verifying a person).
+     */
+    function clearConfiguredFields(sourceField, sourceFieldName) {
+      if (!sourceField) return;
+      var names = Array.isArray(sourceField.clear_fields) ? sourceField.clear_fields : [];
+      names.forEach(function (name) {
+        if (!name || name === sourceFieldName) return;
+        clearNamedFieldValue(String(name));
+      });
+      if (names.length) {
+        applyDisplayTemplates();
+        renderComparisonLists();
+      }
     }
 
     function setProgressionBlocked(blocked) {
@@ -2929,6 +2950,7 @@
       if (schemaField && schemaField.type === 'verify') {
         delete resolved[t.name];
         clearFillMapTargets(resolveFillMap(schemaField, t.name), t.name);
+        clearConfiguredFields(schemaField, t.name);
         collectPayload().then(function (payload) {
           applyVisibility(payload);
           renderComparisonLists();
@@ -2958,6 +2980,11 @@
       var mode = field.data_source_mode || 'options';
       var minQueryLength = mode === 'search' ? defaultMinQuery : 0;
       var maxLimit = defaultMaxLimit;
+
+      tagsRoot.addEventListener('vforms:clear-field', function () {
+        selected = [];
+        syncTagsUi();
+      });
 
       function closeList() {
         if (!listEl) return;
@@ -3423,11 +3450,14 @@
         var resolvedRow = result.data.resolved && result.data.resolved[fieldName];
         var fillMap = resolveFillMap(sourceField, fieldName);
         if (result.data.found && resolvedRow && resolvedRow.meta && sourceField && sourceField.type !== 'tags') {
+          // Drop prior later-step selections (labs, bypass) before filling identity meta.
+          clearConfiguredFields(sourceField, fieldName);
           applyFillMapToTargets(fillMap, resolvedRow.meta, fieldName);
         } else if (!result.data.found) {
           // Not found: drop lookup meta and clear previously auto-filled siblings.
           delete resolved[fieldName];
           clearFillMapTargets(fillMap, fieldName);
+          clearConfiguredFields(sourceField, fieldName);
         }
 
         // Always re-evaluate visibility after meta fill — even when verify returns

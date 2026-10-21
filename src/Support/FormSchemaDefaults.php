@@ -274,6 +274,14 @@ final class FormSchemaDefaults
              * If empty, fields whose name matches a meta key are filled automatically.
              */
             'fill_map' => [],
+            /**
+             * Field names to wipe when this field’s value changes (verify input)
+             * or after a successful verify. Use for later-step tags (labs) that
+             * must not carry over when the identity field is re-verified.
+             *
+             * @var list<string>
+             */
+            'clear_fields' => [],
             'value_path' => 'value',
             'label_path' => 'label',
             'validation' => [],

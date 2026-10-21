@@ -11,6 +11,34 @@ namespace Voodflow\Vforms\Support;
 final class FillMap
 {
     /**
+     * Copy resolved meta into payload keys (same semantics as client fill_map).
+     *
+     * Used on /verify so dependent lookups (e.g. clearance_email ← email) are
+     * enriched in the same request, before the client applies fill_map.
+     *
+     * @param  array<string, mixed>  $payload
+     * @param  array<string, string>  $fillMap  target_field => meta_key
+     * @param  array<string, mixed>  $meta
+     * @return array<string, mixed>
+     */
+    public static function applyToPayload(array $payload, array $fillMap, array $meta): array
+    {
+        foreach ($fillMap as $target => $metaKey) {
+            $target = trim((string) $target);
+            $metaKey = trim((string) $metaKey);
+            if ($target === '' || $metaKey === '') {
+                continue;
+            }
+            if (! array_key_exists($metaKey, $meta)) {
+                continue;
+            }
+            $payload[$target] = $meta[$metaKey];
+        }
+
+        return $payload;
+    }
+
+    /**
      * @return array<string, string>
      */
     public static function toAssoc(mixed $state): array

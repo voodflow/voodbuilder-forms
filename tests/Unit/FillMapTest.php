@@ -10,6 +10,19 @@ use Voodflow\Vforms\Support\FormBuilderPreview;
 
 final class FillMapTest extends TestCase
 {
+    public function test_apply_to_payload_copies_meta_into_targets(): void
+    {
+        $payload = FillMap::applyToPayload(
+            ['user_email' => 'a@example.com', 'clearance_email' => 'old@example.com'],
+            ['clearance_email' => 'email', 'user_name' => 'name'],
+            ['email' => 'a@example.com', 'name' => 'Ada'],
+        );
+
+        $this->assertSame('a@example.com', $payload['clearance_email']);
+        $this->assertSame('Ada', $payload['user_name']);
+        $this->assertSame('a@example.com', $payload['user_email']);
+    }
+
     public function test_to_assoc_from_map_and_repeater_rows(): void
     {
         $this->assertSame(
