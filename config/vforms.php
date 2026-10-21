@@ -16,6 +16,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Admin authorization
+    |--------------------------------------------------------------------------
+    |
+    | How Filament resource policies resolve ViewAny / Create / … abilities:
+    |
+    | - auto (default): named abilities when Filament Shield is installed;
+    |   otherwise any Filament panel user sees Forms.
+    | - permissions: always require named abilities (Shield / custom Gate).
+    | - panel: always allow Filament panel users (ignore named abilities).
+    |
+    */
+    'authorization' => [
+        'driver' => env('VFORMS_AUTHORIZATION', 'auto'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Auto-register FormsModule without Filament plugin
     |--------------------------------------------------------------------------
     |

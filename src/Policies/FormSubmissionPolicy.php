@@ -8,9 +8,14 @@ use Illuminate\Auth\Access\HandlesAuthorization;
 use Illuminate\Foundation\Auth\User as AuthUser;
 use Voodflow\Vforms\Models\FormSubmission;
 use Voodflow\Vforms\Support\FormAccessControl;
+use Voodflow\Vforms\Support\VformsAuthorization;
 
 /**
  * Filament Shield-compatible policy for form submissions.
+ *
+ * Without Shield: panel users can view/manage submissions (auto driver).
+ * With Shield: named abilities are required. Viewing a submission still
+ * respects per-form access settings via FormAccessControl.
  */
 class FormSubmissionPolicy
 {
@@ -18,12 +23,12 @@ class FormSubmissionPolicy
 
     public function viewAny(AuthUser $authUser): bool
     {
-        return $authUser->can('ViewAny:FormSubmission');
+        return VformsAuthorization::allows($authUser, 'ViewAny:FormSubmission');
     }
 
     public function view(AuthUser $authUser, FormSubmission $formSubmission): bool
     {
-        if (! $authUser->can('View:FormSubmission')) {
+        if (! VformsAuthorization::allows($authUser, 'View:FormSubmission')) {
             return false;
         }
 
@@ -33,7 +38,6 @@ class FormSubmissionPolicy
             return false;
         }
 
-        // Per-form gate: the panel permission alone would expose every form's submissions.
         return FormAccessControl::allowsViewSubmissions($form, $authUser);
     }
 
@@ -47,46 +51,46 @@ class FormSubmissionPolicy
 
     public function update(AuthUser $authUser, FormSubmission $formSubmission): bool
     {
-        return $authUser->can('Update:FormSubmission');
+        return VformsAuthorization::allows($authUser, 'Update:FormSubmission');
     }
 
     public function delete(AuthUser $authUser, FormSubmission $formSubmission): bool
     {
-        return $authUser->can('Delete:FormSubmission');
+        return VformsAuthorization::allows($authUser, 'Delete:FormSubmission');
     }
 
     public function deleteAny(AuthUser $authUser): bool
     {
-        return $authUser->can('DeleteAny:FormSubmission');
+        return VformsAuthorization::allows($authUser, 'DeleteAny:FormSubmission');
     }
 
     public function restore(AuthUser $authUser, FormSubmission $formSubmission): bool
     {
-        return $authUser->can('Restore:FormSubmission');
+        return VformsAuthorization::allows($authUser, 'Restore:FormSubmission');
     }
 
     public function forceDelete(AuthUser $authUser, FormSubmission $formSubmission): bool
     {
-        return $authUser->can('ForceDelete:FormSubmission');
+        return VformsAuthorization::allows($authUser, 'ForceDelete:FormSubmission');
     }
 
     public function forceDeleteAny(AuthUser $authUser): bool
     {
-        return $authUser->can('ForceDeleteAny:FormSubmission');
+        return VformsAuthorization::allows($authUser, 'ForceDeleteAny:FormSubmission');
     }
 
     public function restoreAny(AuthUser $authUser): bool
     {
-        return $authUser->can('RestoreAny:FormSubmission');
+        return VformsAuthorization::allows($authUser, 'RestoreAny:FormSubmission');
     }
 
     public function replicate(AuthUser $authUser, FormSubmission $formSubmission): bool
     {
-        return $authUser->can('Replicate:FormSubmission');
+        return VformsAuthorization::allows($authUser, 'Replicate:FormSubmission');
     }
 
     public function reorder(AuthUser $authUser): bool
     {
-        return $authUser->can('Reorder:FormSubmission');
+        return VformsAuthorization::allows($authUser, 'Reorder:FormSubmission');
     }
 }

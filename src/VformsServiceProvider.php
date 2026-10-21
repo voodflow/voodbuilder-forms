@@ -21,9 +21,13 @@ use Voodflow\Vforms\Http\Controllers\FormSubmissionConfirmController;
 use Voodflow\Vforms\Http\Middleware\SetFormsRuntimeMode;
 use Voodflow\Vforms\Livewire\PublicForm;
 use Voodflow\Vforms\Models\Form;
+use Voodflow\Vforms\Models\FormDataSource;
 use Voodflow\Vforms\Models\FormSubmission;
+use Voodflow\Vforms\Models\ModelIntegration;
+use Voodflow\Vforms\Policies\FormDataSourcePolicy;
 use Voodflow\Vforms\Policies\FormPolicy;
 use Voodflow\Vforms\Policies\FormSubmissionPolicy;
+use Voodflow\Vforms\Policies\ModelIntegrationPolicy;
 use Voodflow\Vforms\Support\Analytics\AnalyticsHooks;
 use Voodflow\Vforms\Support\AnalyticsTracker;
 use Voodflow\Vforms\Support\Captcha\CaptchaVerifier;
@@ -115,6 +119,8 @@ class VformsServiceProvider extends PackageServiceProvider
     {
         Gate::policy(Form::class, FormPolicy::class);
         Gate::policy(FormSubmission::class, FormSubmissionPolicy::class);
+        Gate::policy(FormDataSource::class, FormDataSourcePolicy::class);
+        Gate::policy(ModelIntegration::class, ModelIntegrationPolicy::class);
 
         if (class_exists(RegistersPluginVault::class)) {
             RegistersPluginVault::register(

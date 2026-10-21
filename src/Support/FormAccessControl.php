@@ -11,8 +11,8 @@ use Voodflow\Vforms\Models\Form;
 /**
  * Per-form ACL settings (fill / view submissions / delete behaviour).
  *
- * Stored under schema.settings.access. Panel create/update still use Filament
- * Shield permissions (ViewAny:Form, Create:Form, …).
+ * Stored under schema.settings.access. Panel create/update use
+ * VformsAuthorization (Shield abilities when present, else panel access).
  */
 final class FormAccessControl
 {

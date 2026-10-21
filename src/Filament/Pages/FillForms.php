@@ -15,6 +15,7 @@ use Voodflow\Vforms\Filament\Resources\FormResource\Pages\FillForm;
 use Voodflow\Vforms\Models\Form;
 use Voodflow\Vforms\Support\FormsLang;
 use Voodflow\Vforms\Support\FormsNavigation;
+use Voodflow\Vforms\Support\VformsAuthorization;
 
 class FillForms extends Page implements HasTable
 {
@@ -43,8 +44,17 @@ class FillForms extends Page implements HasTable
         return FormsLang::get('fill.title', 'Fill forms');
     }
 
+    public static function canAccess(): bool
+    {
+        return VformsAuthorization::allows(auth()->user(), 'ViewAny:Form');
+    }
+
     public static function shouldRegisterNavigation(): bool
     {
+        if (! static::canAccess()) {
+            return false;
+        }
+
         try {
             return self::fillableQuery()->exists();
         } catch (\Throwable) {

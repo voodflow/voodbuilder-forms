@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.6] - 2026-10-21
+
+### Fixed
+
+- Without Filament Shield, Forms admin resources are visible to Filament panel users (same pattern as VoodBuilder / Vdocs). With Shield installed, named abilities (`ViewAny:Form`, …) are enforced.
+- New `VformsAuthorization` helper + `vforms.authorization.driver` / `VFORMS_AUTHORIZATION` (`auto` | `permissions` | `panel`).
+- Registered policies for `FormDataSource` and `ModelIntegration`.
+
 ## [0.0.5] - 2026-09-25
 
 ### Changed
