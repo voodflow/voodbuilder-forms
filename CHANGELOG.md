@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.9] - 2026-10-22
+
+### Fixed
+
+- Rules studio borders still looked jet-black on hosts that keep a **published** `resources/views/vendor/vforms/filament/rules-studio.blade.php` (Laravel prefers published views over the package). That stale Blade still used purged Tailwind `border` / `border-gray-*` → `currentColor` black in light mode.
+- Hardened package CSS: high-specificity `.vrs …` rules with explicit `border-color: rgb(229 231 235) !important` (and dark equivalents) on condition cards, THEN/ELSE panels, settings shells, and nested selects/textareas — not purgeable utilities.
+- Hosts: delete (or re-publish) `resources/views/vendor/vforms/**` after upgrading so the package Blade is resolved.
+
 ## [0.0.8] - 2026-10-22
 
 ### Fixed

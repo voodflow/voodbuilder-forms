@@ -346,6 +346,8 @@ final class FormRuleAstTest extends TestCase
         $this->assertStringContainsString('vrs-condition', $view);
         $this->assertStringContainsString('--vrs-border', $view);
         $this->assertStringContainsString('vrs-action--then', $view);
+        $this->assertStringContainsString('border-color: rgb(229 231 235) !important', $view);
+        $this->assertStringContainsString('data-vforms-rules-studio="0.0.9"', $view);
         $this->assertStringNotContainsString('border-black', $view);
         $this->assertStringNotContainsString('border-gray-900', $view);
         $this->assertStringNotContainsString('ring-black', $view);
