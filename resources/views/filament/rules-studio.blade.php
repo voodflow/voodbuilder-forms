@@ -390,11 +390,12 @@
     </template>
 </div>
 
-<style data-vforms-rules-studio="0.0.9">
+<style data-vforms-rules-studio="0.0.10">
 /*
- * HIGH-SPECIFICITY scoped borders (explicit rgb + !important).
- * Do NOT rely on Tailwind border-* utilities — Filament purge leaves bare
- * `border` → currentColor → harsh black on dark text (light mode).
+ * HIGH-SPECIFICITY scoped borders + spacing (explicit rem + !important).
+ * Do NOT rely on Tailwind border-* / p-* / gap-* / space-y-* / mb-* utilities —
+ * Filament purge drops them from package Blade views (borders → currentColor black;
+ * spacing → flush/cramped layout).
  * Host tip: remove stale published views under resources/views/vendor/vforms/
  * or they shadow this package Blade forever.
  */
@@ -451,11 +452,34 @@
     border-bottom-width: 1px !important;
     border-bottom-style: solid !important;
     border-bottom-color: rgb(243 244 246) !important;
+    padding: 1rem 1.25rem !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    gap: 0.75rem !important;
 }
 .dark .vrs .vrs-shell-header {
     border-bottom-color: rgb(255 255 255 / 0.05) !important;
 }
-.vrs .vrs-editor { border-right: 0 !important; }
+.vrs .vrs-chrome {
+    padding: 0.625rem 0.75rem !important;
+    margin-bottom: 1rem !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 0.75rem !important;
+}
+.vrs .vrs-dialog {
+    padding: 1.25rem !important;
+}
+.vrs .vrs-editor {
+    border-right: 0 !important;
+    padding: 1.25rem !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 2.5rem !important; /* was space-y-10 */
+}
 @media (min-width: 1024px) {
     .vrs .vrs-editor {
         border-right-width: 1px !important;
@@ -466,9 +490,35 @@
         border-right-color: rgb(255 255 255 / 0.05) !important;
     }
 }
+.vrs .vrs-block {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0.75rem !important; /* was space-y-3 */
+}
+.vrs .vrs-conditions {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0.625rem !important; /* was space-y-2.5 */
+}
 .vrs .vrs-condition {
     background: var(--vrs-muted);
     box-shadow: none !important;
+    padding: 0.875rem !important; /* was p-3.5 */
+    display: flex !important;
+    align-items: stretch !important;
+    gap: 0.5rem !important;
+}
+.vrs .vrs-condition > .grid,
+.vrs .vrs-condition .grid.min-w-0 {
+    display: grid !important;
+    gap: 0.625rem !important; /* was gap-2.5 */
+    align-items: end !important;
+}
+.vrs .vrs-action {
+    padding: 1rem !important; /* was p-4 */
+}
+.vrs .vrs-action > * + * {
+    margin-top: 0.75rem !important; /* was mb-3 between action rows */
 }
 .vrs .vrs-action--then {
     border-color: rgb(221 214 254) !important; /* violet-200 */
@@ -506,9 +556,17 @@
 .vrs .vrs-logic-toggle {
     border-radius: 0.5rem;
     background: rgb(243 244 246);
+    padding: 0.125rem !important;
+    display: inline-flex !important;
 }
 .dark .vrs .vrs-logic-toggle { background: rgb(255 255 255 / 0.1); }
-.vrs .vrs-logic-btn { color: rgb(107 114 128); }
+.vrs .vrs-logic-btn {
+    color: rgb(107 114 128);
+    border-radius: 0.375rem !important;
+    padding: 0.25rem 0.625rem !important;
+    font-size: 0.75rem !important;
+    font-weight: 600 !important;
+}
 .vrs .vrs-logic-btn.is-active {
     background: #fff;
     color: rgb(3 7 18);
@@ -519,21 +577,47 @@
     color: #fff;
 }
 .vrs .vrs-settings { box-shadow: none !important; }
+.vrs .vrs-settings > summary {
+    cursor: pointer;
+    padding: 0.75rem 1rem !important;
+    font-size: 0.875rem !important;
+    font-weight: 600 !important;
+}
 .vrs .vrs-settings-body {
     border-top-width: 1px !important;
     border-top-style: solid !important;
     border-top-color: rgb(243 244 246) !important;
+    padding: 1rem !important;
+    display: grid !important;
+    gap: 1rem !important;
+}
+@media (min-width: 640px) {
+    .vrs .vrs-settings-body {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
 }
 .dark .vrs .vrs-settings-body {
     border-top-color: rgb(255 255 255 / 0.05) !important;
 }
-.vrs .vrs-preview { background: rgb(248 250 252 / 0.9); }
+.vrs .vrs-preview {
+    background: rgb(248 250 252 / 0.9);
+    padding: 1.25rem !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 1rem !important;
+}
 .dark .vrs .vrs-preview { background: rgb(255 255 255 / 0.03); }
 .vrs .vrs-summary {
     background: rgb(255 255 255 / 0.85);
     box-shadow: var(--vrs-ring);
+    padding: 0.75rem !important;
+    margin-top: auto !important;
 }
 .dark .vrs .vrs-summary { background: rgb(3 7 18 / 0.55); }
+.vrs .vrs-banner,
+.vrs .vrs-effect {
+    padding: 0.75rem !important;
+}
 .vrs .vrs-dialog { box-shadow: 0 20px 40px rgb(0 0 0 / 0.18); }
 .vrs .vrs-banner,
 .vrs .vrs-effect { box-shadow: none !important; }
@@ -641,8 +725,8 @@
 .vrs .vrs-badge-else { background: #64748b; color: #fff; }
 .vrs .vrs-label {
     display: block;
-    margin-bottom: 0.25rem;
-    padding-left: 0.75rem;
+    margin-bottom: 0.375rem !important;
+    padding-left: 0.125rem !important; /* slight inset, not flush to card edge */
     font-size: 0.7rem;
     font-weight: 600;
     text-transform: uppercase;
@@ -650,6 +734,14 @@
     color: rgb(107 114 128);
 }
 .dark .vrs .vrs-label { color: rgb(156 163 175); }
+/* Checkbox / eval list spacing inside settings */
+.vrs .vrs-settings-body .mt-2,
+.vrs .vrs-settings-body .flex.flex-col {
+    margin-top: 0.5rem !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0.5rem !important;
+}
 
 /* Nested selects / textareas / inputs — explicit gray-300, never UA/currentColor black */
 .vrs .vrs-input,

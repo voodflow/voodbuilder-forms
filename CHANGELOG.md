@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.10] - 2026-10-22
+
+### Fixed
+
+- Rules studio (Regole del form) looked cramped after 0.0.9: borders were soft gray, but padding/gaps were missing because Filament’s Tailwind purge also drops package-view utilities (`p-*`, `gap-*`, `space-y-*`, `mb-*`).
+- Scoped `.vrs` CSS now sets explicit rem padding/gap/margin (`!important`) on chrome, shell header, editor, condition cards, THEN/ELSE actions, settings, preview, labels, and nested field grids — same strategy as the border fix, independent of host Tailwind content paths.
+- Marker `data-vforms-rules-studio="0.0.10"` for hard-refresh verification.
+
 ## [0.0.9] - 2026-10-22
 
 ### Fixed
