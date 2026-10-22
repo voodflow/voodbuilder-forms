@@ -26,7 +26,7 @@
     x-cloak
 >
     {{-- Top chrome: title | rule picker | actions --}}
-    <div class="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-gray-200 bg-white px-3 py-2.5 dark:border-white/10 dark:bg-gray-900">
+    <div class="vrs-chrome mb-4 flex flex-wrap items-center gap-3 px-3 py-2.5">
         <div class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
             <span class="text-sm font-semibold text-gray-950 dark:text-white" x-text="i18n.title"></span>
             <span class="hidden text-gray-300 sm:inline" aria-hidden="true">|</span>
@@ -63,7 +63,7 @@
         <div
             role="dialog"
             aria-modal="true"
-            class="w-full max-w-md rounded-xl border border-gray-200 bg-white p-5 shadow-xl dark:border-white/10 dark:bg-gray-900"
+            class="vrs-dialog w-full max-w-md p-5"
             @click.outside="cancelDeleteRule()"
         >
             <h3 class="text-base font-semibold text-gray-950 dark:text-white" x-text="i18n.delete_rule_heading"></h3>
@@ -76,9 +76,9 @@
     </div>
 
     <template x-if="rule">
-        <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-white/10 dark:bg-gray-900">
+        <div class="vrs-shell overflow-hidden">
             {{-- Identity --}}
-            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 px-5 py-4 dark:border-white/5">
+            <div class="vrs-shell-header flex flex-wrap items-start justify-between gap-3 px-5 py-4">
                 <div class="min-w-0 flex-1">
                     <div class="flex min-w-0 items-center gap-2" x-show="!editingName">
                         <h2 class="truncate text-xl font-semibold text-gray-950 dark:text-white" x-text="rule.name || rule.id"></h2>
@@ -127,39 +127,39 @@
 
             <div class="grid gap-0 lg:grid-cols-12">
                 {{-- Editor --}}
-                <div class="space-y-8 p-5 lg:col-span-7 lg:border-r lg:border-gray-100 dark:lg:border-white/5">
+                <div class="vrs-editor space-y-10 p-5 lg:col-span-7">
                     {{-- IF --}}
-                    <section class="space-y-3">
+                    <section class="vrs-block space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="vrs-badge vrs-badge-if">IF</span>
                                 <span class="text-sm text-gray-600 dark:text-gray-300" x-text="i18n.if_when"></span>
                             </div>
-                            <div class="inline-flex rounded-lg bg-gray-100 p-0.5 dark:bg-white/10">
+                            <div class="vrs-logic-toggle inline-flex p-0.5">
                                 <button
                                     type="button"
-                                    class="rounded-md px-2.5 py-1 text-xs font-semibold"
-                                    :class="rule.conditions.operator === 'and' ? 'bg-white text-gray-950 shadow dark:bg-gray-800 dark:text-white' : 'text-gray-500'"
+                                    class="vrs-logic-btn rounded-md px-2.5 py-1 text-xs font-semibold"
+                                    :class="rule.conditions.operator === 'and' ? 'is-active' : ''"
                                     @click="rule.conditions.operator = 'and'"
                                     x-text="i18n.logic_all"
                                 ></button>
                                 <button
                                     type="button"
-                                    class="rounded-md px-2.5 py-1 text-xs font-semibold"
-                                    :class="rule.conditions.operator === 'or' ? 'bg-white text-gray-950 shadow dark:bg-gray-800 dark:text-white' : 'text-gray-500'"
+                                    class="vrs-logic-btn rounded-md px-2.5 py-1 text-xs font-semibold"
+                                    :class="rule.conditions.operator === 'or' ? 'is-active' : ''"
                                     @click="rule.conditions.operator = 'or'"
                                     x-text="i18n.logic_any"
                                 ></button>
                             </div>
                         </div>
 
-                        <div class="space-y-2">
+                        <div class="vrs-conditions space-y-2.5">
                             <template x-for="(cond, cIndex) in rule.conditions.rules" :key="rule.id + '-c-' + cIndex">
-                                <div class="flex items-stretch gap-2 rounded-xl border border-gray-100 bg-gray-50/80 p-3 dark:border-white/5 dark:bg-white/5">
+                                <div class="vrs-condition flex items-stretch gap-2 p-3.5">
                                     <div class="flex w-9 shrink-0 items-center justify-center">
                                         <span class="text-sm font-bold tabular-nums text-gray-500 dark:text-gray-400" x-text="'#' + (cIndex + 1)"></span>
                                     </div>
-                                    <div class="grid min-w-0 flex-1 grid-cols-12 items-end gap-2">
+                                    <div class="grid min-w-0 flex-1 grid-cols-12 items-end gap-2.5">
                                         <div class="col-span-12 sm:col-span-5">
                                             <label class="vrs-label" x-text="i18n.field"></label>
                                             <select class="vrs-input vrs-select" x-model="cond.field">
@@ -200,15 +200,15 @@
                     </section>
 
                     {{-- THEN --}}
-                    <section class="space-y-3">
+                    <section class="vrs-block space-y-3">
                         <div class="flex items-center gap-2">
                             <span class="vrs-badge vrs-badge-then">THEN</span>
                             <span class="text-sm text-gray-600 dark:text-gray-300" x-text="i18n.then_when"></span>
                         </div>
 
-                        <div class="rounded-xl border border-violet-200/70 bg-violet-50/40 p-4 dark:border-violet-400/20 dark:bg-violet-400/5">
+                        <div class="vrs-action vrs-action--then p-4">
                             <div class="mb-3 flex flex-wrap items-center gap-2">
-                                <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-violet-600/15 text-sm font-bold text-violet-700 dark:text-violet-300">!</span>
+                                <span class="vrs-action-icon">!</span>
                                 <select class="vrs-input vrs-select max-w-xs font-semibold" x-model="rule.actions[0].type" @change="onActionTypeChange(rule.actions[0])">
                                     <template x-for="opt in actionTypeOptions()" :key="'then-' + opt.value">
                                         <option :value="opt.value" x-text="opt.label"></option>
@@ -247,7 +247,7 @@
                     </section>
 
                     {{-- ELSE --}}
-                    <section class="space-y-3" x-show="hasElse(rule)">
+                    <section class="vrs-block space-y-3" x-show="hasElse(rule)">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div class="flex items-center gap-2">
                                 <span class="vrs-badge vrs-badge-else">ELSE</span>
@@ -255,7 +255,7 @@
                             </div>
                             <button type="button" class="text-sm font-medium text-danger-600 hover:underline" @click="removeElse(rule)" x-text="i18n.remove_else"></button>
                         </div>
-                        <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-white/10 dark:bg-white/5">
+                        <div class="vrs-action vrs-action--else p-4">
                             <div class="mb-3">
                                 <select class="vrs-input vrs-select max-w-xs font-semibold" x-model="rule.else_actions[0].type" @change="onActionTypeChange(rule.else_actions[0])">
                                     <template x-for="opt in actionTypeOptions()" :key="'else-' + opt.value">
@@ -280,9 +280,9 @@
                     </section>
 
                     {{-- Execution settings --}}
-                    <details class="rounded-xl border border-gray-200 dark:border-white/10" open>
+                    <details class="vrs-settings" open>
                         <summary class="cursor-pointer px-4 py-3 text-sm font-semibold text-gray-800 dark:text-gray-100" x-text="i18n.settings"></summary>
-                        <div class="grid gap-4 border-t border-gray-100 p-4 sm:grid-cols-2 dark:border-white/10">
+                        <div class="vrs-settings-body grid gap-4 p-4 sm:grid-cols-2">
                             <div>
                                 <label class="vrs-label" x-text="i18n.step"></label>
                                 <select class="vrs-input vrs-select" x-model="rule.step">
@@ -296,15 +296,15 @@
                                 <label class="vrs-label" x-text="i18n.evaluate_on"></label>
                                 <div class="mt-2 flex flex-col gap-2 text-sm text-gray-700 dark:text-gray-200">
                                     <label class="inline-flex items-center gap-2">
-                                        <input type="checkbox" class="rounded border-gray-300" :checked="rule.evaluate_on.includes('on_change')" @change="toggleEval(rule, 'on_change', $event.target.checked)">
+                                        <input type="checkbox" class="vrs-checkbox rounded" :checked="rule.evaluate_on.includes('on_change')" @change="toggleEval(rule, 'on_change', $event.target.checked)">
                                         <span x-text="i18n.on_change"></span>
                                     </label>
                                     <label class="inline-flex items-center gap-2">
-                                        <input type="checkbox" class="rounded border-gray-300" :checked="rule.evaluate_on.includes('on_submit')" @change="toggleEval(rule, 'on_submit', $event.target.checked)">
+                                        <input type="checkbox" class="vrs-checkbox rounded" :checked="rule.evaluate_on.includes('on_submit')" @change="toggleEval(rule, 'on_submit', $event.target.checked)">
                                         <span x-text="i18n.on_submit"></span>
                                     </label>
                                     <label class="inline-flex items-center gap-2">
-                                        <input type="checkbox" class="rounded border-gray-300" :checked="rule.evaluate_on.includes('on_step')" @change="toggleEval(rule, 'on_step', $event.target.checked)">
+                                        <input type="checkbox" class="vrs-checkbox rounded" :checked="rule.evaluate_on.includes('on_step')" @change="toggleEval(rule, 'on_step', $event.target.checked)">
                                         <span x-text="i18n.on_step"></span>
                                     </label>
                                 </div>
@@ -314,7 +314,7 @@
                 </div>
 
                 {{-- Live Preview & Test --}}
-                <aside class="flex flex-col gap-4 bg-slate-50/80 p-5 lg:col-span-5 dark:bg-white/[0.03]">
+                <aside class="vrs-preview flex flex-col gap-4 p-5 lg:col-span-5">
                     <div class="text-xs font-bold uppercase tracking-wider text-gray-500" x-text="i18n.preview"></div>
 
                     <template x-if="previewSlots(rule).length === 0">
@@ -329,27 +329,27 @@
                                 <template x-if="slot.input === 'checkbox'">
                                     <input type="checkbox" class="fi-checkbox-input" x-model="previewValues[rule.id][slot.id]" @change="runPreview(rule)">
                                 </template>
-                                        <template x-if="slot.input !== 'checkbox'">
-                                            <input
-                                                :type="slot.input === 'number' ? 'number' : (slot.input === 'date' ? 'date' : 'text')"
-                                                class="vrs-input"
-                                                x-model="previewValues[rule.id][slot.id]"
-                                                @input="runPreview(rule)"
-                                            >
-                                        </template>
+                                <template x-if="slot.input !== 'checkbox'">
+                                    <input
+                                        :type="slot.input === 'number' ? 'number' : (slot.input === 'date' ? 'date' : 'text')"
+                                        class="vrs-input"
+                                        x-model="previewValues[rule.id][slot.id]"
+                                        @input="runPreview(rule)"
+                                    >
+                                </template>
                             </label>
                         </template>
                     </div>
 
                     <div
-                        class="rounded-xl border px-3 py-3 text-sm"
+                        class="vrs-banner px-3 py-3 text-sm"
                         x-show="previewState[rule.id]"
                         :class="previewState[rule.id]?.bannerClass"
                     >
                         <div class="flex items-center justify-between gap-2">
                             <span class="font-semibold" x-text="previewState[rule.id]?.status"></span>
                             <span
-                                class="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide"
+                                class="vrs-match-badge rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide"
                                 :class="previewState[rule.id]?.badgeClass"
                                 x-text="previewState[rule.id]?.matchBadge"
                             ></span>
@@ -375,7 +375,7 @@
                     <div class="space-y-2" x-show="previewState[rule.id]?.effect">
                         <div class="text-xs font-bold uppercase tracking-wider text-gray-500" x-text="i18n.rendered_effect"></div>
                         <div
-                            class="rounded-xl border px-3 py-3 text-sm"
+                            class="vrs-effect px-3 py-3 text-sm"
                             :class="previewState[rule.id]?.effect?.boxClass"
                         >
                             <div class="font-semibold" x-text="previewState[rule.id]?.effect?.title"></div>
@@ -383,7 +383,7 @@
                         </div>
                     </div>
 
-                    <div class="mt-auto rounded-xl bg-white/80 p-3 text-xs leading-relaxed text-gray-600 shadow-sm dark:bg-gray-950/60 dark:text-gray-300" x-text="summaryFor(rule)"></div>
+                    <div class="vrs-summary mt-auto p-3 text-xs leading-relaxed text-gray-600 dark:text-gray-300" x-text="summaryFor(rule)"></div>
                 </aside>
             </div>
         </div>
@@ -391,6 +391,200 @@
 </div>
 
 <style>
+/* Borders live here (not Tailwind utilities) so Filament purge cannot turn them into currentColor/black. */
+.vrs {
+    --vrs-border: rgb(229 231 235); /* gray-200 — Filament section/repeater */
+    --vrs-border-soft: rgb(243 244 246); /* gray-100 */
+    --vrs-surface: #fff;
+    --vrs-muted: rgb(249 250 251); /* gray-50 */
+    --vrs-ring: 0 1px 2px rgb(0 0 0 / 0.05);
+    color-scheme: light;
+}
+.dark .vrs {
+    --vrs-border: rgb(255 255 255 / 0.1);
+    --vrs-border-soft: rgb(255 255 255 / 0.05);
+    --vrs-surface: rgb(17 24 39);
+    --vrs-muted: rgb(255 255 255 / 0.05);
+    --vrs-ring: 0 1px 2px rgb(0 0 0 / 0.25);
+    color-scheme: dark;
+}
+.vrs-chrome,
+.vrs-shell,
+.vrs-dialog,
+.vrs-condition,
+.vrs-action,
+.vrs-settings,
+.vrs-banner,
+.vrs-effect,
+.vrs-summary {
+    border: 1px solid var(--vrs-border);
+    border-radius: 0.75rem;
+    background: var(--vrs-surface);
+    box-shadow: var(--vrs-ring);
+}
+.vrs-shell { border-radius: 1rem; }
+.vrs-shell-header {
+    border-bottom: 1px solid var(--vrs-border-soft);
+}
+.vrs-editor {
+    border-right: 0;
+}
+@media (min-width: 1024px) {
+    .vrs-editor { border-right: 1px solid var(--vrs-border-soft); }
+}
+.vrs-condition {
+    background: var(--vrs-muted);
+    box-shadow: none;
+}
+.vrs-action--then {
+    border-color: rgb(221 214 254); /* violet-200 */
+    background: rgb(245 243 255 / 0.55); /* violet-50 */
+    box-shadow: none;
+}
+.dark .vrs-action--then {
+    border-color: rgb(167 139 250 / 0.22);
+    background: rgb(167 139 250 / 0.06);
+}
+.vrs-action--else {
+    border-color: var(--vrs-border);
+    background: var(--vrs-muted);
+    box-shadow: none;
+}
+.vrs-action-icon {
+    display: inline-flex;
+    height: 2rem;
+    width: 2rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.5rem;
+    background: rgb(124 58 237 / 0.12);
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: rgb(109 40 217);
+}
+.dark .vrs-action-icon {
+    background: rgb(167 139 250 / 0.18);
+    color: rgb(196 181 253);
+}
+.vrs-logic-toggle {
+    border-radius: 0.5rem;
+    background: rgb(243 244 246);
+}
+.dark .vrs-logic-toggle { background: rgb(255 255 255 / 0.1); }
+.vrs-logic-btn { color: rgb(107 114 128); }
+.vrs-logic-btn.is-active {
+    background: #fff;
+    color: rgb(3 7 18);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+}
+.dark .vrs-logic-btn.is-active {
+    background: rgb(31 41 55);
+    color: #fff;
+}
+.vrs-settings { box-shadow: none; }
+.vrs-settings-body {
+    border-top: 1px solid var(--vrs-border-soft);
+}
+.vrs-preview {
+    background: rgb(248 250 252 / 0.9); /* slate-50 */
+}
+.dark .vrs-preview { background: rgb(255 255 255 / 0.03); }
+.vrs-summary {
+    background: rgb(255 255 255 / 0.85);
+    box-shadow: var(--vrs-ring);
+}
+.dark .vrs-summary { background: rgb(3 7 18 / 0.55); }
+.vrs-dialog { box-shadow: 0 20px 40px rgb(0 0 0 / 0.18); }
+.vrs-banner,
+.vrs-effect {
+    box-shadow: none;
+}
+.vrs-banner--idle {
+    border-color: var(--vrs-border);
+    background: var(--vrs-muted);
+    color: rgb(75 85 99);
+}
+.dark .vrs-banner--idle { color: rgb(209 213 219); }
+.vrs-banner--ok {
+    border-color: rgb(167 243 208);
+    background: rgb(236 253 245);
+    color: rgb(6 78 59);
+}
+.dark .vrs-banner--ok {
+    border-color: rgb(52 211 153 / 0.25);
+    background: rgb(52 211 153 / 0.1);
+    color: rgb(167 243 208);
+}
+.vrs-banner--warn {
+    border-color: rgb(253 230 138);
+    background: rgb(255 251 235);
+    color: rgb(120 53 15);
+}
+.dark .vrs-banner--warn {
+    border-color: rgb(251 191 36 / 0.25);
+    background: rgb(251 191 36 / 0.1);
+    color: rgb(253 230 138);
+}
+.vrs-banner--block {
+    border-color: rgb(254 205 211);
+    background: rgb(255 241 242);
+    color: rgb(136 19 55);
+}
+.dark .vrs-banner--block {
+    border-color: rgb(251 113 133 / 0.25);
+    background: rgb(251 113 133 / 0.1);
+    color: rgb(254 205 211);
+}
+.vrs-banner--pass {
+    border-color: rgb(221 214 254);
+    background: rgb(245 243 255);
+    color: rgb(76 29 149);
+}
+.dark .vrs-banner--pass {
+    border-color: rgb(167 139 250 / 0.25);
+    background: rgb(167 139 250 / 0.1);
+    color: rgb(221 214 254);
+}
+.vrs-effect--block {
+    border-color: rgb(254 205 211);
+    background: rgb(255 241 242);
+    color: rgb(76 5 25);
+}
+.dark .vrs-effect--block {
+    border-color: rgb(251 113 133 / 0.3);
+    background: rgb(251 113 133 / 0.1);
+    color: rgb(255 228 230);
+}
+.vrs-effect--warn {
+    border-color: rgb(186 230 253);
+    background: rgb(240 249 255);
+    color: rgb(12 74 110);
+}
+.dark .vrs-effect--warn {
+    border-color: rgb(56 189 248 / 0.3);
+    background: rgb(56 189 248 / 0.1);
+    color: rgb(224 242 254);
+}
+.vrs-effect--pass {
+    border-color: rgb(221 214 254);
+    background: rgb(245 243 255);
+    color: rgb(76 29 149);
+}
+.dark .vrs-effect--pass {
+    border-color: rgb(167 139 250 / 0.3);
+    background: rgb(167 139 250 / 0.1);
+    color: rgb(237 233 254);
+}
+.vrs-match--ok {
+    background: rgb(16 185 129 / 0.15);
+    color: rgb(4 120 87);
+}
+.dark .vrs-match--ok { color: rgb(52 211 153); }
+.vrs-match--idle {
+    background: rgb(107 114 128 / 0.15);
+    color: rgb(55 65 81);
+}
+.dark .vrs-match--idle { color: rgb(209 213 219); }
 .vrs-badge {
     display: inline-flex;
     align-items: center;
@@ -400,14 +594,14 @@
     font-weight: 700;
     letter-spacing: 0.04em;
 }
-.vrs-badge-if { background: #111827; color: #fff; }
-.dark .vrs-badge-if { background: rgba(255,255,255,.9); color: #111827; }
+.vrs-badge-if { background: rgb(71 85 105); color: #fff; } /* slate-600 — not near-black */
+.dark .vrs-badge-if { background: rgb(148 163 184); color: rgb(15 23 42); }
 .vrs-badge-then { background: #7c3aed; color: #fff; }
 .vrs-badge-else { background: #64748b; color: #fff; }
 .vrs-label {
     display: block;
     margin-bottom: 0.25rem;
-    padding-left: 0.75rem; /* align with .vrs-input horizontal padding */
+    padding-left: 0.75rem;
     font-size: 0.7rem;
     font-weight: 600;
     text-transform: uppercase;
@@ -415,12 +609,6 @@
     color: rgb(107 114 128);
 }
 .dark .vrs-label { color: rgb(156 163 175); }
-.vrs {
-    color-scheme: light;
-}
-.dark .vrs {
-    color-scheme: dark;
-}
 .vrs-input {
     display: block;
     width: 100%;
@@ -431,7 +619,7 @@
     font-size: 0.875rem;
     line-height: 1.4;
     color: #030712;
-    box-shadow: inset 0 0 0 1px rgb(3 7 18 / 0.1);
+    box-shadow: inset 0 0 0 1px rgb(209 213 219); /* gray-300 ring, never black */
     outline: none;
 }
 .vrs-input:focus { box-shadow: inset 0 0 0 2px var(--primary-600, #d97706); }
@@ -463,6 +651,10 @@ select.vrs-select {
     background-color: rgb(24 24 27);
     color: rgb(250 250 250);
 }
+.vrs-checkbox {
+    border: 1px solid rgb(209 213 219);
+}
+.dark .vrs-checkbox { border-color: rgb(255 255 255 / 0.2); }
 .vrs-link {
     font-size: 0.875rem;
     font-weight: 600;
@@ -1001,7 +1193,7 @@ window.vformsRulesStudio = window.vformsRulesStudio || function (cfg) {
           branchLabel: '',
           checklist: [],
           effect: null,
-          bannerClass: 'border-gray-200 bg-gray-100 text-gray-600 dark:border-white/10 dark:bg-white/5 dark:text-gray-300',
+          bannerClass: 'vrs-banner--idle',
           badgeClass: '',
         }
         return
@@ -1036,8 +1228,8 @@ window.vformsRulesStudio = window.vformsRulesStudio || function (cfg) {
           branchLabel: '',
           checklist,
           effect: null,
-          bannerClass: 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-200',
-          badgeClass: 'bg-gray-500/15 text-gray-700 dark:text-gray-300',
+          bannerClass: 'vrs-banner--ok',
+          badgeClass: 'vrs-match--idle',
         }
         return
       }
@@ -1045,14 +1237,14 @@ window.vformsRulesStudio = window.vformsRulesStudio || function (cfg) {
       const isWarn = outcome.severity === 'warn'
       const isPass = outcome.severity === 'pass'
       let effectTitle = i18n.effect_block || i18n.blocked
-      let boxClass = 'border-rose-200 bg-rose-50 text-rose-950 dark:border-rose-400/30 dark:bg-rose-400/10 dark:text-rose-100'
+      let boxClass = 'vrs-effect--block'
       if (isWarn) {
         effectTitle = i18n.effect_warn || i18n.warned
-        boxClass = 'border-sky-200 bg-sky-50 text-sky-950 dark:border-sky-400/30 dark:bg-sky-400/10 dark:text-sky-100'
+        boxClass = 'vrs-effect--warn'
       } else if (isPass) {
         const wf = this.workflowOptions.find((o) => String(o.value) === String(outcome.workflowId || ''))
         effectTitle = `${i18n.trigger_workflow || 'Workflow'}${wf ? ': ' + wf.label : ''}`
-        boxClass = 'border-violet-200 bg-violet-50 text-violet-950 dark:border-violet-400/30 dark:bg-violet-400/10 dark:text-violet-100'
+        boxClass = 'vrs-effect--pass'
       }
       this.previewState[rule.id] = {
         status: matched ? i18n.triggered : i18n.else_triggered,
@@ -1065,15 +1257,9 @@ window.vformsRulesStudio = window.vformsRulesStudio || function (cfg) {
           boxClass,
         },
         bannerClass: matched
-          ? 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-200'
-          : (isWarn
-            ? 'border-amber-200 bg-amber-50 text-amber-950 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-100'
-            : (isPass
-              ? 'border-violet-200 bg-violet-50 text-violet-950 dark:border-violet-400/20 dark:bg-violet-400/10 dark:text-violet-100'
-              : 'border-rose-200 bg-rose-50 text-rose-950 dark:border-rose-400/20 dark:bg-rose-400/10 dark:text-rose-100')),
-        badgeClass: matched
-          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
-          : 'bg-gray-500/15 text-gray-700 dark:text-gray-300',
+          ? 'vrs-banner--ok'
+          : (isWarn ? 'vrs-banner--warn' : (isPass ? 'vrs-banner--pass' : 'vrs-banner--block')),
+        badgeClass: matched ? 'vrs-match--ok' : 'vrs-match--idle',
       }
     },
   }

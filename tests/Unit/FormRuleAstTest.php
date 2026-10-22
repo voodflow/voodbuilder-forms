@@ -343,6 +343,13 @@ final class FormRuleAstTest extends TestCase
         $this->assertStringNotContainsString("Repeater::make('schema.rules')", $schema);
         $this->assertStringContainsString('vformsRulesStudio(@js($cfg))', $view);
         $this->assertStringContainsString('vrs-badge-if', $view);
+        $this->assertStringContainsString('vrs-condition', $view);
+        $this->assertStringContainsString('--vrs-border', $view);
+        $this->assertStringContainsString('vrs-action--then', $view);
+        $this->assertStringNotContainsString('border-black', $view);
+        $this->assertStringNotContainsString('border-gray-900', $view);
+        $this->assertStringNotContainsString('ring-black', $view);
+        $this->assertStringNotContainsString('#111827', $view);
         $this->assertStringContainsString('TextDecoder', $view);
         $this->assertStringContainsString('addElse', $view);
         $this->assertStringContainsString('removeElse', $view);
@@ -360,6 +367,7 @@ final class FormRuleAstTest extends TestCase
         $this->assertStringContainsString('get rule()', $view);
         $this->assertStringContainsString('checklist', $view);
         $this->assertStringContainsString('rendered_effect', $view);
+        $this->assertStringContainsString('vrs-banner--ok', $view);
     }
 
     public function test_field_editor_omits_when_this_changes_tab(): void

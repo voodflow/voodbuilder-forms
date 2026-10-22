@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.8] - 2026-10-22
+
+### Fixed
+
+- Rules studio (Regole del form): condition/action cards no longer render harsh black borders when Tailwind utilities from the package view are purged. Structural borders/surfaces now use scoped CSS (`--vrs-border` = Filament gray-200 / `dark: white/10`) with soft rings like native sections/repeaters.
+- Softened IF badge (slate, not near-black) and preview banners/effects use the same scoped palette.
+
 ## [0.0.7] - 2026-10-21
 
 ### Fixed
