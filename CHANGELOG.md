@@ -8,6 +8,12 @@
 - Scoped `.vrs` CSS now sets explicit rem padding/gap/margin (`!important`) on chrome, shell header, editor, condition cards, THEN/ELSE actions, settings, preview, labels, and nested field grids — same strategy as the border fix, independent of host Tailwind content paths.
 - Marker `data-vforms-rules-studio="0.0.10"` for hard-refresh verification.
 
+## [0.0.11] - 2026-11-03
+
+### Fixed
+
+- **Deleting translations no longer crashes.** The shared helper called `forceDeleteQuietly()`, which does not exist in Laravel (`deleteQuietly()` is a soft delete and `forceDelete()` is only available on SoftDeletes models), so "delete translation" ended in a `BadMethodCallException`. Members are now removed with a bulk force delete on their own query: quiet, hard, and valid for both soft-deleting and plain models.
+
 ## [0.0.9] - 2026-10-22
 
 ### Fixed
